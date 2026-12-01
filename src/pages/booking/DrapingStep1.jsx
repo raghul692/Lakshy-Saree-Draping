@@ -1,0 +1,201 @@
+import React, { useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { useBooking } from '../../context/BookingContext';
+import BookingSummarySidebar from '../../components/booking/BookingSummarySidebar';
+
+export default function DrapingStep1() {
+  const { drDraft, saveDrapingDraft } = useBooking();
+  const navigate = useNavigate();
+
+  const [name, setName] = useState(drDraft.name || '');
+  const [cc, setCc] = useState(drDraft.cc || '+91');
+  const [phone, setPhone] = useState(drDraft.phone || '');
+  const [email, setEmail] = useState(drDraft.email || '');
+  const [contactMethod, setContactMethod] = useState(drDraft.contactMethod || 'WhatsApp');
+  const [errors, setErrors] = useState({ banner: false, name: false, phone: false });
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    const digits = phone.replace(/\D/g, '');
+    const phoneValid = cc === '+91' ? /^[6-9]\d{9}$/.test(digits) : digits.length >= 7 && digits.length <= 15;
+    const nameValid = Boolean(name.trim());
+    const valid = nameValid && phoneValid;
+    setErrors({ banner: !valid, name: !nameValid, phone: !phoneValid });
+    if (valid) {
+      saveDrapingDraft({
+        name: name.trim(),
+        cc,
+        phone: phone.trim(),
+        email: email.trim(),
+        contactMethod,
+      });
+      navigate('/booking/draping/step-2');
+    }
+  };
+
+  return (
+    <div className="min-h-screen flex flex-col bg-background text-on-surface">
+      <header className="sticky top-0 z-40 bg-surface border-b border-antique-gold/30">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+          <button
+            type="button"
+            onClick={() => (window.history.length > 1 ? navigate(-1) : navigate('/services'))}
+            className="inline-flex items-center gap-1.5 min-h-[44px] font-label text-label-lg text-primary hover:text-secondary"
+          >
+            <span className="material-symbols-outlined text-title-md" aria-hidden="true">arrow_back</span>
+            <span>Back</span>
+          </button>
+          <span className="font-display text-title-md sm:text-headline-md text-primary truncate">Lakshy Saree Draping</span>
+        </div>
+      </header>
+
+      <main className="flex-1 py-8 md:py-12 px-4 sm:px-6">
+        <div className="max-w-6xl mx-auto flex flex-col gap-8">
+          <div>
+            <p className="font-label text-label-md uppercase tracking-[0.2em] text-antique-gold-text mb-1">
+              Bridal &amp; Event Concierge · Step 1 of 4
+            </p>
+            <h1 className="font-display text-display-md-mobile md:text-display-md text-on-surface mb-2">
+              Book Bridal &amp; Event Draping
+            </h1>
+            <p className="font-body text-body-md text-on-surface-muted">
+              Share your contact details so our team can coordinate your on-site draping schedule.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+            <div className="lg:col-span-8 flex flex-col gap-6">
+              <nav aria-label="Booking progress" className="bg-surface border border-outline rounded-lg p-4">
+                <ol className="grid grid-cols-4 gap-2 text-center">
+                  {[
+                    ['1', 'Customer', true],
+                    ['2', 'Event', false],
+                    ['3', 'Venue', false],
+                    ['4', 'Review', false],
+                  ].map(([num, label, active]) => (
+                    <li key={num} className="flex flex-col items-center gap-1">
+                      <span className={`w-8 h-8 rounded-full font-mono text-mono-md flex items-center justify-center ${active ? 'bg-primary text-on-primary' : 'bg-surface-container text-on-surface-muted'}`}>
+                        {num}
+                      </span>
+                      <span className={`font-label text-label-sm hidden sm:inline ${active ? 'text-primary' : 'text-on-surface-muted'}`}>
+                        {label}
+                      </span>
+                    </li>
+                  ))}
+                </ol>
+              </nav>
+
+              {errors.banner && (
+                <div role="alert" className="bg-error-container border border-error rounded-lg p-4 flex items-start gap-3">
+                  <span className="material-symbols-outlined text-error shrink-0" aria-hidden="true">error</span>
+                  <p className="font-body text-body-sm text-on-error-container">
+                    Please enter your full name and a valid mobile number before continuing.
+                  </p>
+                </div>
+              )}
+
+              <form onSubmit={handleSubmit} noValidate className="bg-surface border border-outline rounded-lg p-6 md:p-8 flex flex-col gap-6">
+                <h2 className="font-headline text-headline-md text-on-surface border-b border-outline pb-3">Customer Information</h2>
+
+                <label className="flex flex-col gap-1.5">
+                  <span className="font-label text-label-md text-on-surface">Full Name *</span>
+                  <input
+                    type="text"
+                    required
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    placeholder="e.g., Ananya Krishnan"
+                    className="w-full min-h-[44px] px-3.5 py-2.5 rounded bg-surface border border-outline-strong text-on-surface font-body text-body-md focus:border-primary focus:ring-1 focus:ring-primary"
+                  />
+                  {errors.name && <span className="font-body text-body-sm text-error">Please enter your full name.</span>}
+                </label>
+
+                <label className="flex flex-col gap-1.5">
+                  <span className="font-label text-label-md text-on-surface">Mobile Number *</span>
+                  <div className="flex items-center">
+                    <select
+                      aria-label="Country code"
+                      value={cc}
+                      onChange={(e) => setCc(e.target.value)}
+                      className="min-h-[44px] px-2 sm:px-2.5 shrink-0 rounded-l border border-r-0 border-outline-strong bg-surface-container text-on-surface font-mono text-mono-md focus:border-primary focus:ring-1 focus:ring-primary"
+                    >
+                      <option value="+91">+91 (IN)</option>
+                      <option value="+1">+1 (US)</option>
+                      <option value="+44">+44 (UK)</option>
+                      <option value="+65">+65 (SG)</option>
+                      <option value="+971">+971 (AE)</option>
+                    </select>
+                    <input
+                      type="tel"
+                      inputMode="numeric"
+                      required
+                      value={phone}
+                      onChange={(e) => setPhone(e.target.value)}
+                      placeholder="98450 12345"
+                      className="flex-1 min-w-0 w-full min-h-[44px] px-3.5 py-2.5 rounded-r bg-surface border border-outline-strong text-on-surface font-mono text-mono-md focus:border-primary focus:ring-1 focus:ring-primary"
+                    />
+                  </div>
+                  {errors.phone && <span className="font-body text-body-sm text-error">Please enter a valid mobile number.</span>}
+                </label>
+
+                <label className="flex flex-col gap-1.5">
+                  <span className="font-label text-label-md text-on-surface">Email Address (optional)</span>
+                  <input
+                    type="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="name@example.com"
+                    className="w-full min-h-[44px] px-3.5 py-2.5 rounded bg-surface border border-outline-strong text-on-surface font-body text-body-md focus:border-primary focus:ring-1 focus:ring-primary"
+                  />
+                </label>
+
+                <fieldset className="flex flex-col gap-2">
+                  <legend className="font-label text-label-md text-on-surface mb-1">Preferred Contact Method *</legend>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    {['WhatsApp', 'Phone Call'].map((m) => (
+                      <label
+                        key={m}
+                        className={`flex items-center gap-3 p-3.5 rounded border cursor-pointer ${
+                          contactMethod === m
+                            ? 'border-primary bg-primary-container/30'
+                            : 'border-outline-strong bg-surface-container-low'
+                        }`}
+                      >
+                        <input
+                          type="radio"
+                          name="dr-contact"
+                          value={m}
+                          checked={contactMethod === m}
+                          onChange={() => setContactMethod(m)}
+                          className="text-primary focus:ring-primary"
+                        />
+                        <span className="font-body text-body-md">{m}</span>
+                      </label>
+                    ))}
+                  </div>
+                </fieldset>
+
+                <div className="pt-4 border-t border-outline flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-between gap-3">
+                  <Link
+                    to="/services"
+                    className="min-h-[44px] px-5 py-2.5 inline-flex items-center justify-center rounded border border-outline-strong bg-surface text-primary font-label text-label-lg hover:bg-surface-container"
+                  >
+                    Back to Services
+                  </Link>
+                  <button
+                    type="submit"
+                    className="min-h-[44px] px-6 py-2.5 inline-flex items-center justify-center rounded bg-primary text-on-primary font-label text-label-lg hover:bg-secondary"
+                  >
+                    Continue to Event Information
+                  </button>
+                </div>
+              </form>
+            </div>
+
+            <BookingSummarySidebar mode="draping" liveOverrides={{ name, cc, phone, contactMethod }} />
+          </div>
+        </div>
+      </main>
+    </div>
+  );
+}

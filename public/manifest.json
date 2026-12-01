@@ -1,0 +1,17 @@
+{
+  "name": "Lakshy Saree Draping",
+  "short_name": "Lakshy Draping",
+  "description": "Bespoke saree pre-pleating, bridal saree draping, and wedding event styling by Mrs. Poonguzhali.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#F8F5EF",
+  "theme_color": "#632C43",
+  "icons": [
+    {
+      "src": "/assets/images/brand-crest.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

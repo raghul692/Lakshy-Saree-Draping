@@ -1,0 +1,134 @@
+import React, { Suspense, lazy, useEffect } from 'react';
+import { BrowserRouter, Routes, Route, useLocation } from 'react-router-dom';
+import { BookingProvider } from './context/BookingContext';
+import { ReviewsProvider } from './context/ReviewsContext';
+import { ToastProvider } from './context/ToastContext';
+import { initGA, trackPageView } from './lib/analytics';
+import ScrollToTop from './components/common/ScrollToTop';
+import FullScreenLoader from './components/loaders/FullScreenLoader';
+import TopProgressBar from './components/loaders/TopProgressBar';
+import ProtectedRoute from './components/auth/ProtectedRoute';
+
+// Eager initial route for fast LCP
+import Home from './pages/public/Home';
+
+// Secondary Public pages (lazy-loaded)
+const Services = lazy(() => import('./pages/public/Services'));
+const ServiceDetail = lazy(() => import('./pages/public/ServiceDetail'));
+const About = lazy(() => import('./pages/public/About'));
+const Gallery = lazy(() => import('./pages/public/Gallery'));
+const GalleryViewer = lazy(() => import('./pages/public/GalleryViewer'));
+const Offers = lazy(() => import('./pages/public/Offers'));
+const Contact = lazy(() => import('./pages/public/Contact'));
+const EnquiryResult = lazy(() => import('./pages/public/EnquiryResult'));
+const FAQ = lazy(() => import('./pages/public/FAQ'));
+const BookingHelp = lazy(() => import('./pages/public/BookingHelp'));
+const PrivacyPolicy = lazy(() => import('./pages/public/PrivacyPolicy'));
+const TermsConditions = lazy(() => import('./pages/public/TermsConditions'));
+const NotFound = lazy(() => import('./pages/public/NotFound'));
+
+// Booking pages (lazy-loaded)
+const PrePleatingStep1 = lazy(() => import('./pages/booking/PrePleatingStep1'));
+const PrePleatingStep2 = lazy(() => import('./pages/booking/PrePleatingStep2'));
+const PrePleatingStep3 = lazy(() => import('./pages/booking/PrePleatingStep3'));
+const PrePleatingStep4 = lazy(() => import('./pages/booking/PrePleatingStep4'));
+const DrapingForm = lazy(() => import('./pages/booking/DrapingForm'));
+const DrapingStep1 = lazy(() => import('./pages/booking/DrapingStep1'));
+const DrapingStep2 = lazy(() => import('./pages/booking/DrapingStep2'));
+const DrapingStep3 = lazy(() => import('./pages/booking/DrapingStep3'));
+const DrapingStep4 = lazy(() => import('./pages/booking/DrapingStep4'));
+const BookingSuccess = lazy(() => import('./pages/booking/BookingSuccess'));
+const ErrorRecovery = lazy(() => import('./pages/booking/ErrorRecovery'));
+
+// Admin pages (lazy-loaded)
+const AdminLogin = lazy(() => import('./pages/admin/AdminLogin'));
+const ForgotPassword = lazy(() => import('./pages/admin/ForgotPassword'));
+const SessionExpired = lazy(() => import('./pages/admin/SessionExpired'));
+const Overview = lazy(() => import('./pages/admin/Overview'));
+const Bookings = lazy(() => import('./pages/admin/Bookings'));
+const BookingDetails = lazy(() => import('./pages/admin/BookingDetails'));
+const BookingUpdateResult = lazy(() => import('./pages/admin/BookingUpdateResult'));
+const ArchivedBookings = lazy(() => import('./pages/admin/ArchivedBookings'));
+const CalendarConflicts = lazy(() => import('./pages/admin/CalendarConflicts'));
+const Notifications = lazy(() => import('./pages/admin/Notifications'));
+const NotificationDetails = lazy(() => import('./pages/admin/NotificationDetails'));
+const ProfileSettings = lazy(() => import('./pages/admin/ProfileSettings'));
+const ReviewsModeration = lazy(() => import('./pages/admin/ReviewsModeration'));
+
+function AnalyticsTracker() {
+  const { pathname, search } = useLocation();
+  useEffect(() => {
+    initGA();
+  }, []);
+  useEffect(() => {
+    trackPageView(pathname + search);
+  }, [pathname, search]);
+  return null;
+}
+
+export default function App() {
+  return (
+    <ToastProvider>
+      <BookingProvider>
+        <ReviewsProvider>
+          <BrowserRouter>
+            <AnalyticsTracker />
+            <TopProgressBar />
+          <ScrollToTop />
+          <Suspense fallback={<FullScreenLoader />}>
+            <Routes>
+              {/* Public Website */}
+              <Route path="/" element={<Home />} />
+              <Route path="/services" element={<Services />} />
+              <Route path="/services/pre-pleating" element={<ServiceDetail type="pre-pleating" />} />
+              <Route path="/services/bridal-draping" element={<ServiceDetail type="bridal-draping" />} />
+              <Route path="/services/wedding-event-draping" element={<ServiceDetail type="wedding-event-draping" />} />
+              <Route path="/about" element={<About />} />
+              <Route path="/gallery" element={<Gallery />} />
+              <Route path="/gallery/viewer" element={<GalleryViewer />} />
+              <Route path="/offers" element={<Offers />} />
+              <Route path="/contact" element={<Contact />} />
+              <Route path="/enquiry-result" element={<EnquiryResult />} />
+              <Route path="/faq" element={<FAQ />} />
+              <Route path="/booking-help" element={<BookingHelp />} />
+              <Route path="/legal/privacy-policy" element={<PrivacyPolicy />} />
+              <Route path="/legal/terms-conditions" element={<TermsConditions />} />
+
+              {/* Booking Journeys */}
+              <Route path="/booking/pre-pleating/step-1" element={<PrePleatingStep1 />} />
+              <Route path="/booking/pre-pleating/step-2" element={<PrePleatingStep2 />} />
+              <Route path="/booking/pre-pleating/step-3" element={<PrePleatingStep3 />} />
+              <Route path="/booking/pre-pleating/step-4" element={<PrePleatingStep4 />} />
+              <Route path="/booking/draping" element={<DrapingForm />} />
+              <Route path="/booking/draping/step-1" element={<DrapingStep1 />} />
+              <Route path="/booking/draping/step-2" element={<DrapingStep2 />} />
+              <Route path="/booking/draping/step-3" element={<DrapingStep3 />} />
+              <Route path="/booking/draping/step-4" element={<DrapingStep4 />} />
+              <Route path="/booking/success" element={<BookingSuccess />} />
+              <Route path="/booking/error-recovery" element={<ErrorRecovery />} />
+
+              {/* Admin Portal */}
+              <Route path="/admin/login" element={<AdminLogin />} />
+              <Route path="/admin/forgot-password" element={<ForgotPassword />} />
+              <Route path="/admin/session-expired" element={<SessionExpired />} />
+              <Route path="/admin/overview" element={<ProtectedRoute><Overview /></ProtectedRoute>} />
+              <Route path="/admin/bookings" element={<ProtectedRoute><Bookings /></ProtectedRoute>} />
+              <Route path="/admin/booking-details" element={<ProtectedRoute><BookingDetails /></ProtectedRoute>} />
+              <Route path="/admin/booking-update-result" element={<ProtectedRoute><BookingUpdateResult /></ProtectedRoute>} />
+              <Route path="/admin/archived-bookings" element={<ProtectedRoute><ArchivedBookings /></ProtectedRoute>} />
+              <Route path="/admin/calendar-conflicts" element={<ProtectedRoute><CalendarConflicts /></ProtectedRoute>} />
+              <Route path="/admin/notifications" element={<ProtectedRoute><Notifications /></ProtectedRoute>} />
+              <Route path="/admin/notification-details" element={<ProtectedRoute><NotificationDetails /></ProtectedRoute>} />
+              <Route path="/admin/reviews" element={<ProtectedRoute><ReviewsModeration /></ProtectedRoute>} />
+              <Route path="/admin/profile-settings" element={<ProtectedRoute><ProfileSettings /></ProtectedRoute>} />
+
+              {/* 404 Wildcard */}
+              <Route path="*" element={<NotFound />} />
+            </Routes>
+          </Suspense>
+        </BrowserRouter>
+        </ReviewsProvider>
+      </BookingProvider>
+    </ToastProvider>
+  );
+}
