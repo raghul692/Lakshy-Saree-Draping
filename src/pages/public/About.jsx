@@ -11,6 +11,13 @@ export default function About() {
           <BackButton fallbackTo="/" label="Back" className="self-start -mb-6" />
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
             <div className="lg:col-span-7 flex flex-col gap-4">
+              <div className="inline-flex items-center gap-4 self-start rounded-lg bg-[#310A1F] px-4 py-3 border-2 border-antique-gold/60 shadow-sm">
+                <img
+                  src="/assets/logo/lakshy-logo-full.png"
+                  alt="Lakshy Saree Draping Official Crest"
+                  className="h-16 sm:h-20 w-auto object-contain"
+                />
+              </div>
               <p className="font-label text-label-md uppercase tracking-widest text-antique-gold-text">
                 About Lakshy Saree Draping
               </p>

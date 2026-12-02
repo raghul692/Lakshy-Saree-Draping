@@ -86,6 +86,13 @@ export default function BookingSuccess() {
       <main className="flex-1 py-10 md:py-16 px-4 sm:px-6 flex items-center justify-center">
         <div className="max-w-xl w-full bg-surface border border-antique-gold/50 rounded-lg p-6 sm:p-10 flex flex-col gap-6">
           <div className="flex flex-col items-center text-center gap-3">
+            <div className="inline-flex items-center justify-center rounded-md bg-[#310A1F] px-3 py-2 border border-antique-gold/45">
+              <img
+                src="/assets/logo/lakshy-logo-full.png"
+                alt="Lakshy Saree Draping"
+                className="h-16 w-auto object-contain"
+              />
+            </div>
             <ZariConfetti active />
             <h1 className="font-display text-display-md-mobile md:text-display-md text-on-surface text-balance">
               Your Booking Request Has Been Received!

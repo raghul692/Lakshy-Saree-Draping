@@ -8,10 +8,16 @@
   "theme_color": "#632C43",
   "icons": [
     {
-      "src": "/assets/images/brand-crest.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
+      "src": "/assets/logo/lakshy-logo-mark.png",
+      "sizes": "192x192",
+      "type": "image/png",
       "purpose": "any"
+    },
+    {
+      "src": "/assets/logo/lakshy-logo-mark.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
     }
   ]
 }

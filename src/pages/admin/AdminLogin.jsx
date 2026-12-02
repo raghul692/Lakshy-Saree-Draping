@@ -45,8 +45,14 @@ export default function AdminLogin() {
     <div className="min-h-screen flex items-center justify-center p-4 bg-background text-on-surface">
       <div className="w-full max-w-md bg-surface border border-outline rounded-lg p-6 sm:p-8 flex flex-col gap-6">
         <BackButton fallbackTo="/" label="Back to Website" className="self-start -mb-3" alwaysUseFallback />
-        <div className="border-b border-outline pb-4 text-center">
-          <span className="font-display text-headline-lg text-primary block">Lakshy Saree Draping</span>
+        <div className="border-b border-outline pb-4 text-center flex flex-col items-center gap-2">
+          <div className="inline-flex items-center justify-center rounded-md bg-[#310A1F] px-3 py-2 border border-antique-gold/45">
+            <img
+              src="/assets/logo/lakshy-logo-full.png"
+              alt="Lakshy Saree Draping"
+              className="h-16 w-auto object-contain"
+            />
+          </div>
           <span className="font-label text-label-sm uppercase tracking-widest text-antique-gold-text">Admin Portal</span>
         </div>
 

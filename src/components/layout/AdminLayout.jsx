@@ -22,8 +22,14 @@ export default function AdminLayout({ title = 'Lakshy Saree Draping | Admin', ch
       {/* Desktop Sidebar */}
       <aside className="hidden lg:flex lg:flex-col w-64 shrink-0 bg-surface border-r border-outline min-h-screen justify-between p-5">
         <div className="flex flex-col gap-6">
-          <div className="border-b border-outline pb-4">
-            <span className="font-display text-headline-md text-primary block">Lakshy Saree Draping</span>
+          <div className="border-b border-outline pb-4 flex flex-col items-start gap-2">
+            <div className="inline-flex items-center justify-center rounded-md bg-[#310A1F] px-2.5 py-1.5 border border-antique-gold/40">
+              <img
+                src="/assets/logo/lakshy-logo-full.png"
+                alt="Lakshy Saree Draping"
+                className="h-11 w-auto object-contain"
+              />
+            </div>
             <span className="font-label text-label-sm uppercase tracking-widest text-antique-gold-text">Admin</span>
           </div>
           <nav aria-label="Admin Sidebar" className="flex flex-col gap-1.5">
@@ -55,7 +61,14 @@ export default function AdminLayout({ title = 'Lakshy Saree Draping | Admin', ch
 
       {/* Mobile Header */}
       <header className="lg:hidden sticky top-0 z-40 bg-surface border-b border-outline px-4 h-16 flex items-center justify-between gap-3">
-        <span className="font-display text-title-md text-primary font-semibold truncate">{title}</span>
+        <div className="flex items-center gap-2.5 min-w-0">
+          <img
+            src="/assets/logo/lakshy-logo-mark.png"
+            alt="Lakshy Saree Draping"
+            className="w-9 h-9 rounded object-contain shrink-0 border border-antique-gold/40"
+          />
+          <span className="font-display text-title-md text-primary font-semibold truncate">{title}</span>
+        </div>
         <Link
           to="/admin/login"
           onClick={clearAdminSession}

@@ -43,18 +43,15 @@ export default function PublicLayout({ children, showMobileCta = false }) {
           <div className="flex items-center justify-between gap-2 h-16 md:h-20">
             <Link
               to="/"
-              className="flex items-center gap-2.5 sm:gap-3 min-w-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded"
+              className="flex items-center gap-2.5 min-w-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-md"
+              aria-label="Lakshy Saree Draping Home"
             >
-              <img
-                src="/assets/images/brand-crest.svg"
-                alt="Lakshy Saree Draping crest"
-                className="w-8 h-8 rounded"
-              />
-              <div className="flex flex-col">
-                <span className="font-display text-headline-md text-primary leading-none tracking-tight">Lakshy</span>
-                <span className="font-label text-[10px] uppercase tracking-[0.22em] text-antique-gold-text mt-0.5">
-                  Saree Draping
-                </span>
+              <div className="inline-flex items-center justify-center rounded-md bg-[#310A1F] px-2.5 py-1 border border-antique-gold/40 shadow-xs">
+                <img
+                  src="/assets/logo/lakshy-logo-full.png"
+                  alt="Lakshy Saree Draping"
+                  className="h-10 md:h-12 w-auto object-contain"
+                />
               </div>
             </Link>
 
@@ -147,7 +144,13 @@ export default function PublicLayout({ children, showMobileCta = false }) {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
           <div className="grid grid-cols-1 md:grid-cols-4 gap-10 pb-10 border-b border-antique-gold/25">
             <div className="md:col-span-1 flex flex-col gap-3">
-              <span className="font-display text-headline-lg text-gold-container">Lakshy Saree Draping</span>
+              <div className="inline-flex self-start rounded-md bg-[#310A1F] p-2 border border-antique-gold/35">
+                <img
+                  src="/assets/logo/lakshy-logo-full.png"
+                  alt="Lakshy Saree Draping"
+                  className="h-20 md:h-24 w-auto object-contain"
+                />
+              </div>
               <p className="font-body text-body-sm text-on-primary/80">
                 Bespoke saree pre-pleating and bridal &amp; event draping atelier led by Mrs. Poonguzhali.
               </p>
