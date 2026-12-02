@@ -6,22 +6,29 @@ import PullToRefresh from '../../components/motion/PullToRefresh';
 import SkeletonLoader from '../../components/loaders/SkeletonLoader';
 import useInfiniteScroll from '../../hooks/useInfiniteScroll';
 
-const DEMO_ROWS = [
-  { ref: 'LSD-2026-0109', name: 'Ananya Krishnan (DEMO DATA)', service: 'Bridal & Event Draping', date: '2026-12-18', qtyLabel: '2 people', status: 'New', paymentStatus: 'Unpaid', statusClass: 'bg-gold-container text-on-gold-container border border-antique-gold', payClass: 'px-3 py-1 rounded-full bg-surface-container text-on-surface-muted border border-outline font-label text-label-sm' },
-  { ref: 'LSD-2026-0108', name: 'Meera Sundaram (DEMO DATA)', service: 'Saree Pre-Pleating', date: '2026-12-13', qtyLabel: '3 sarees', status: 'Contacted', paymentStatus: 'Awaiting Advance', statusClass: 'bg-info-container text-on-info-container', payClass: 'px-3 py-1 rounded-full bg-warning-container text-on-warning-container font-label text-label-sm' },
-  { ref: 'LSD-2026-0106', name: 'Divya Nair (DEMO DATA)', service: 'Bridal & Event Draping', date: '2026-12-18', qtyLabel: '1 person', status: 'Confirmed', paymentStatus: '2026-11-22', statusClass: 'bg-success-container text-on-success-container', payClass: 'font-mono text-mono-md text-on-surface-muted' },
-  { ref: 'LSD-2026-0104', name: 'Kavya Rao (DEMO DATA)', service: 'Saree Pre-Pleating', date: '2026-11-28', qtyLabel: '5 sarees', status: 'In Progress', paymentStatus: '2026-11-20', statusClass: 'bg-primary-container text-on-primary-container', payClass: 'font-mono text-mono-md text-on-surface-muted' },
-  { ref: 'LSD-2026-0101', name: 'Shreya Iyer (DEMO DATA)', service: 'Bridal & Event Draping', date: '2026-11-15', qtyLabel: '1 person', status: 'Completed', paymentStatus: '2026-11-01', statusClass: 'bg-surface-container-high text-on-surface', payClass: 'font-mono text-mono-md text-on-surface-muted' },
-  { ref: 'LSD-2026-0099', name: 'Pooja Menon (DEMO DATA)', service: 'Saree Pre-Pleating', date: '2026-11-12', qtyLabel: '2 sarees', status: 'Cancelled', paymentStatus: '2026-10-30', statusClass: 'bg-error-container text-on-error-container', payClass: 'font-mono text-mono-md text-on-surface-muted' },
-];
-
 const STATUS_TABS = ['All', 'New', 'Contacted', 'Confirmed', 'In Progress', 'Completed', 'Cancelled', 'Rejected'];
 
+const STATUS_BADGE = {
+  New: 'bg-gold-container text-on-gold-container border border-antique-gold',
+  Contacted: 'bg-info-container text-on-info-container',
+  Confirmed: 'bg-success-container text-on-success-container',
+  'In Progress': 'bg-primary-container text-on-primary-container',
+  Completed: 'bg-surface-container-high text-on-surface',
+  Cancelled: 'bg-error-container text-on-error-container',
+  Rejected: 'bg-error-container text-on-error-container',
+};
+
+const PAY_BADGE = {
+  Paid: 'px-3 py-1 rounded-full bg-success-container text-on-success-container font-label text-label-sm',
+  'Advance Paid': 'px-3 py-1 rounded-full bg-info-container text-on-info-container font-label text-label-sm',
+  'Awaiting Advance': 'px-3 py-1 rounded-full bg-warning-container text-on-warning-container font-label text-label-sm',
+  Unpaid: 'px-3 py-1 rounded-full bg-surface-container text-on-surface-muted border border-outline font-label text-label-sm',
+};
+
 export default function Bookings() {
-  const { bookings, demoOverrides } = useBooking();
+  const { bookings } = useBooking();
   const navigate = useNavigate();
 
-  const [viewState, setViewState] = useState('default');
   const [activeStatus, setActiveStatus] = useState('All');
   const [query, setQuery] = useState('');
   const [serviceFilter, setServiceFilter] = useState('All');
@@ -29,20 +36,15 @@ export default function Bookings() {
   const [sortMode, setSortMode] = useState(0);
 
   const allRows = useMemo(() => {
-    const live = bookings
+    return bookings
       .filter((b) => !b.archived)
       .map((b) => ({
         ...b,
         isLive: true,
-        statusClass: 'bg-gold-container text-on-gold-container border border-antique-gold',
-        payClass: 'px-3 py-1 rounded-full bg-surface-container text-on-surface-muted border border-outline font-label text-label-sm',
+        statusClass: STATUS_BADGE[b.status] || STATUS_BADGE.New,
+        payClass: PAY_BADGE[b.paymentStatus] || PAY_BADGE.Unpaid,
       }));
-    const demos = DEMO_ROWS.filter((d) => !demoOverrides?.[d.ref]?.archived).map((d) => ({
-      ...d,
-      ...(demoOverrides?.[d.ref] || {}),
-    }));
-    return [...live, ...demos];
-  }, [bookings, demoOverrides]);
+  }, [bookings]);
 
   const filteredRows = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -74,31 +76,8 @@ export default function Bookings() {
         <div>
           <h1 className="font-headline text-headline-lg text-on-surface">Booking Management</h1>
           <p className="font-body text-body-sm text-on-surface-muted">
-            <span className="font-label uppercase text-antique-gold-text mr-1.5">DEMO DATA</span> Sample records for UI preview. Customer phone numbers and addresses remain protected inside Admin.
+            Live Supabase booking requests. Customer phone numbers and addresses remain protected inside Admin.
           </p>
-        </div>
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setViewState('loading')}
-            className="min-h-[44px] px-3 py-2 rounded border border-outline-strong bg-surface text-on-surface font-label text-label-sm hover:bg-surface-container"
-          >
-            Loading State
-          </button>
-          <button
-            type="button"
-            onClick={() => setViewState('empty')}
-            className="min-h-[44px] px-3 py-2 rounded border border-outline-strong bg-surface text-on-surface font-label text-label-sm hover:bg-surface-container"
-          >
-            Empty State
-          </button>
-          <button
-            type="button"
-            onClick={() => setViewState('default')}
-            className="min-h-[44px] px-3 py-2 rounded bg-primary text-on-primary font-label text-label-sm"
-          >
-            Live List
-          </button>
         </div>
       </div>
 
@@ -162,16 +141,14 @@ export default function Bookings() {
         </select>
       </div>
 
-      {viewState === 'loading' ? (
-        <SkeletonLoader variant="row" count={4} />
-      ) : viewState === 'empty' || filteredRows.length === 0 ? (
+      {filteredRows.length === 0 ? (
         <div className="bg-surface border border-outline rounded-lg p-10 text-center flex flex-col items-center gap-3">
           <span className="material-symbols-outlined text-antique-gold-text text-display-md" aria-hidden="true">search_off</span>
           <h2 className="font-headline text-headline-md text-on-surface">
-            {viewState === 'empty' ? 'No Bookings Found' : 'No Matching Bookings'}
+            {allRows.length === 0 ? 'No Bookings Found' : 'No Matching Bookings'}
           </h2>
           <p className="font-body text-body-md text-on-surface-muted">
-            {viewState === 'empty'
+            {allRows.length === 0
               ? 'New booking requests will appear here once submitted.'
               : 'Try clearing your search or status filters to view all booking enquiries.'}
           </p>
@@ -198,11 +175,11 @@ export default function Bookings() {
                     key={row.ref}
                     className={`hover:bg-surface-container-low ${row.isLive ? 'bg-gold-container/20' : ''}`}
                   >
-                    <td className="px-4 py-3.5 font-mono text-mono-md">{row.ref}</td>
+                    <td className="px-4 py-3.5 font-mono text-mono-md tabular-nums">{row.ref}</td>
                     <td className="px-4 py-3.5 font-body text-body-md">{row.name}</td>
                     <td className="px-4 py-3.5 font-body text-body-md">{row.service}</td>
-                    <td className="px-4 py-3.5 font-mono text-mono-md">{row.date || 'TBD'}</td>
-                    <td className="px-4 py-3.5 font-mono text-mono-md">{row.qtyLabel || '1'}</td>
+                    <td className="px-4 py-3.5 font-mono text-mono-md tabular-nums">{row.date || 'TBD'}</td>
+                    <td className="px-4 py-3.5 font-mono text-mono-md tabular-nums">{row.qtyLabel || '1'}</td>
                     <td className="px-4 py-3.5">
                       <span className={`px-3 py-1 rounded-full font-label text-label-sm ${row.statusClass}`}>
                         {row.status}

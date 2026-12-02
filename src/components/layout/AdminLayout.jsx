@@ -2,6 +2,7 @@ import React from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import BackButton from '../common/BackButton';
 import { clearAdminSession } from '../auth/ProtectedRoute';
+import { useBooking } from '../../context/BookingContext';
 
 const SIDEBAR_ITEMS = [
   { to: '/admin/overview', icon: 'dashboard', label: 'Overview' },
@@ -15,6 +16,8 @@ const SIDEBAR_ITEMS = [
 
 export default function AdminLayout({ title = 'Lakshy Saree Draping | Admin', children }) {
   const { pathname } = useLocation();
+  const { bookings } = useBooking();
+  const newCount = bookings.filter((b) => !b.archived && b.status === 'New').length;
 
   const isActive = (to) => pathname === to;
 
@@ -45,7 +48,12 @@ export default function AdminLayout({ title = 'Lakshy Saree Draping | Admin', ch
                 }
               >
                 <span className="material-symbols-outlined text-title-md" aria-hidden="true">{item.icon}</span>
-                <span>{item.label}</span>
+                <span className="flex-1 truncate">{item.label}</span>
+                {item.to === '/admin/bookings' && newCount > 0 && (
+                  <span className="px-2 py-0.5 rounded-full bg-gold-container text-on-gold-container font-mono text-[11px] tabular-nums">
+                    {newCount}
+                  </span>
+                )}
               </Link>
             ))}
           </nav>
@@ -90,6 +98,30 @@ export default function AdminLayout({ title = 'Lakshy Saree Draping | Admin', ch
             View Public Website
           </Link>
         </div>
+        <nav aria-label="Mobile section shortcuts" className="lg:hidden flex items-center gap-2 overflow-x-auto no-scrollbar pb-1 -mx-1 px-1">
+          {SIDEBAR_ITEMS.map((item) => {
+            const active = isActive(item.to);
+            return (
+              <Link
+                key={item.to}
+                to={item.to}
+                className={`shrink-0 inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-label-sm font-medium border transition-colors min-h-[36px] ${
+                  active
+                    ? 'bg-primary text-on-primary border-primary'
+                    : 'bg-surface-container-low text-on-surface-muted border-outline-variant/40 hover:text-on-surface'
+                }`}
+              >
+                <span className="material-symbols-outlined text-[16px]">{item.icon}</span>
+                <span className="whitespace-nowrap">{item.label}</span>
+                {item.to === '/admin/bookings' && newCount > 0 && (
+                  <span className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold tabular-nums leading-none ${active ? 'bg-on-primary/20 text-on-primary' : 'bg-primary text-on-primary'}`}>
+                    {newCount}
+                  </span>
+                )}
+              </Link>
+            );
+          })}
+        </nav>
         {children}
       </main>
 

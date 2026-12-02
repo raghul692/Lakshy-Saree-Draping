@@ -11,6 +11,8 @@ export default function CmsManager() {
   const [galleryRows, setGalleryRows] = useState([]);
   const [offerRows, setOfferRows] = useState([]);
   const [busy, setBusy] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(null);
+  const [gPreviewUrl, setGPreviewUrl] = useState('');
 
   // Gallery form
   const [gTitle, setGTitle] = useState('');
@@ -18,6 +20,24 @@ export default function CmsManager() {
   const [gFabric, setGFabric] = useState('Kanjeevaram Silk');
   const [gCaption, setGCaption] = useState('');
   const [gFile, setGFile] = useState(null);
+
+  const handleFilePick = (file) => {
+    if (!file) {
+      setGFile(null);
+      setGPreviewUrl('');
+      return;
+    }
+    if (!file.type.startsWith('image/')) {
+      showToast('Please select a valid image file (WebP, JPG, or PNG).', 'error');
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      showToast('Image must be under 5 MB.', 'error');
+      return;
+    }
+    setGFile(file);
+    setGPreviewUrl(URL.createObjectURL(file));
+  };
 
   // Offer form
   const [oTitle, setOTitle] = useState('');
@@ -208,14 +228,19 @@ export default function CmsManager() {
                 />
               </label>
               <label className="flex flex-col gap-1">
-                <span className="font-label text-label-sm">Image File (WebP / JPG / PNG) *</span>
+                <span className="font-label text-label-sm">Image File (WebP / JPG / PNG, max 5 MB) *</span>
                 <input
                   type="file"
                   accept="image/*"
-                  onChange={(e) => setGFile(e.target.files?.[0] || null)}
+                  onChange={(e) => handleFilePick(e.target.files?.[0] || null)}
                   className="text-body-sm"
                 />
               </label>
+              {gPreviewUrl && (
+                <div className="rounded border border-antique-gold/40 overflow-hidden bg-surface-container">
+                  <img src={gPreviewUrl} alt="Upload preview" className="w-full h-36 object-cover" />
+                </div>
+              )}
               <button
                 type="submit"
                 disabled={busy}
@@ -245,13 +270,32 @@ export default function CmsManager() {
                     >
                       {row.is_published ? 'Published' : 'Hidden'}
                     </button>
-                    <button
-                      type="button"
-                      onClick={() => deleteGalleryRow(row.id)}
-                      className="px-3 py-1.5 rounded border border-error/40 text-error text-label-sm font-label"
-                    >
-                      Delete
-                    </button>
+                    {confirmDelete === `g-${row.id}` ? (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => { setConfirmDelete(null); deleteGalleryRow(row.id); }}
+                          className="px-3 py-1.5 rounded bg-error text-on-error text-label-sm font-label"
+                        >
+                          Confirm
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setConfirmDelete(null)}
+                          className="px-2.5 py-1.5 rounded border border-outline text-label-sm font-label"
+                        >
+                          Cancel
+                        </button>
+                      </>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => setConfirmDelete(`g-${row.id}`)}
+                        className="px-3 py-1.5 rounded border border-error/40 text-error text-label-sm font-label"
+                      >
+                        Delete
+                      </button>
+                    )}
                   </div>
                 ))
               )}

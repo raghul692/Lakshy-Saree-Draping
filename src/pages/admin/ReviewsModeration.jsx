@@ -6,6 +6,7 @@ import { useToast } from '../../context/ToastContext';
 export default function ReviewsModeration() {
   const { reviews, stats, isLiveBackend, toggleHideReview, deleteReview } = useReviews();
   const { showToast } = useToast();
+  const [confirmDeleteId, setConfirmDeleteId] = React.useState(null);
 
   const handleToggleHide = async (rev) => {
     const nextHidden = !rev.is_hidden;
@@ -15,6 +16,7 @@ export default function ReviewsModeration() {
 
   const handleDelete = async (rev) => {
     await deleteReview(rev.id);
+    setConfirmDeleteId(null);
     showToast(`Deleted review by ${rev.name}.`, 'success');
   };
 
@@ -74,13 +76,32 @@ export default function ReviewsModeration() {
                 >
                   {rev.is_hidden ? 'Unhide' : 'Hide'}
                 </button>
-                <button
-                  type="button"
-                  onClick={() => handleDelete(rev)}
-                  className="min-h-[40px] px-4 rounded border border-error/40 bg-error-container text-on-error-container font-label text-label-sm hover:opacity-90"
-                >
-                  Delete
-                </button>
+                {confirmDeleteId === rev.id ? (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => handleDelete(rev)}
+                      className="min-h-[40px] px-3 rounded bg-error text-on-error font-label text-label-sm"
+                    >
+                      Confirm Delete
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setConfirmDeleteId(null)}
+                      className="min-h-[40px] px-3 rounded border border-outline font-label text-label-sm"
+                    >
+                      Cancel
+                    </button>
+                  </>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setConfirmDeleteId(rev.id)}
+                    className="min-h-[40px] px-4 rounded border border-error/40 bg-error-container text-on-error-container font-label text-label-sm hover:opacity-90"
+                  >
+                    Delete
+                  </button>
+                )}
               </div>
             </article>
           ))}
