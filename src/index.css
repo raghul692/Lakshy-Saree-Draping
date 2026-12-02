@@ -142,6 +142,33 @@ details > summary::-webkit-details-marker {
   transform: translate3d(120%, 0, 0);
 }
 
+@keyframes review-marquee-scroll {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.review-marquee-mask {
+  -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 6%, #000 94%, transparent 100%);
+  mask-image: linear-gradient(to right, transparent 0%, #000 6%, #000 94%, transparent 100%);
+}
+
+.animate-review-marquee {
+  display: flex;
+  width: max-content;
+  animation: review-marquee-scroll 40s linear infinite;
+  will-change: transform;
+}
+
+.review-marquee-container:hover .animate-review-marquee,
+.review-marquee-container:focus-within .animate-review-marquee,
+.review-marquee-container.is-paused .animate-review-marquee {
+  animation-play-state: paused;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .reveal-section {
     opacity: 1;
@@ -154,7 +181,8 @@ details > summary::-webkit-details-marker {
   .skeleton-shimmer,
   .animate-crest-draw,
   .animate-check-draw,
-  .animate-zari-burst {
+  .animate-zari-burst,
+  .animate-review-marquee {
     animation: none !important;
   }
   .btn-sheen::after {

@@ -53,6 +53,11 @@ export default function ReviewsSection({ defaultService = 'All', compact = false
   const [starFilter, setStarFilter] = useState(null);
   const [serviceFilter, setServiceFilter] = useState(defaultService);
   const [verifiedOnly, setVerifiedOnly] = useState(false);
+  const [isTouchPaused, setIsTouchPaused] = useState(false);
+  const prefersReducedMotion =
+    typeof window !== 'undefined' &&
+    Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
+  const isFiltered = Boolean(starFilter || serviceFilter !== 'All' || verifiedOnly);
 
   const [modalOpen, setModalOpen] = useState(false);
   const [rating, setRating] = useState(5);
@@ -266,7 +271,7 @@ export default function ReviewsSection({ defaultService = 'All', compact = false
           )}
         </div>
 
-        {/* Live Review Feed */}
+        {/* Live Review Feed — Infinite Luxury Marquee (switches to grid when filtered or reduced-motion) */}
         {filteredReviews.length === 0 ? (
           <div className="bg-surface border border-outline rounded-lg p-8 text-center flex flex-col items-center gap-3">
             <p className="font-headline text-headline-md text-on-surface">No reviews match this filter yet</p>
@@ -282,65 +287,108 @@ export default function ReviewsSection({ defaultService = 'All', compact = false
               Reset Filters
             </button>
           </div>
-        ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            {filteredReviews.map((rev) => {
-              const isHelpful = helpfulIds.includes(rev.id);
-              return (
-                <article
-                  key={rev.id}
-                  className="bg-surface border border-outline rounded-lg p-6 flex flex-col justify-between gap-4 hover:border-antique-gold/70 transition-colors"
-                >
-                  <div className="flex flex-col gap-3">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <StarRow rating={rev.rating} />
-                      <span className="font-body text-body-sm text-on-surface-muted">
-                        {formatRelativeDate(rev.created_at)}
-                      </span>
-                    </div>
-
-                    <h3 className="font-headline text-headline-sm sm:text-headline-md text-on-surface">
-                      {rev.headline}
-                    </h3>
-
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="px-2.5 py-0.5 rounded-full bg-silk-warm border border-antique-gold/40 font-label text-[11px] text-primary">
-                        {rev.service_type}
-                      </span>
+        ) : (() => {
+          const renderCard = (rev, key, isMarquee) => {
+            const isHelpful = helpfulIds.includes(rev.id);
+            const initial = (rev.name || 'L').trim().charAt(0).toUpperCase();
+            return (
+              <article
+                key={key}
+                className={`${
+                  isMarquee ? 'w-[300px] sm:w-[360px] shrink-0' : ''
+                } relative bg-surface/95 backdrop-blur-xs border border-antique-gold/35 rounded-xl p-5 sm:p-6 flex flex-col justify-between gap-4 shadow-xs hover:border-antique-gold hover:shadow-md hover:-translate-y-0.5 transition-all duration-300`}
+              >
+                <div className="flex flex-col gap-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <StarRow rating={rev.rating} />
+                    <div className="flex items-center gap-1.5">
                       {rev.verified_booking && (
-                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-success-container text-on-success-container font-label text-[11px]">
-                          <span className="material-symbols-outlined text-[14px]" aria-hidden="true">verified_user</span>
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-success-container text-on-success-container font-label text-[11px]">
+                          <span className="material-symbols-outlined text-[13px]" aria-hidden="true">verified_user</span>
                           <span>Verified Booking</span>
                         </span>
                       )}
+                      <span className="px-2 py-0.5 rounded-full bg-silk-warm border border-antique-gold/40 font-label text-[11px] text-primary">
+                        {rev.service_type}
+                      </span>
                     </div>
-
-                    <p className="font-body text-body-md text-on-surface-muted text-pretty">{rev.review_text}</p>
                   </div>
 
-                  <div className="pt-3 border-t border-outline flex flex-wrap items-center justify-between gap-3">
-                    <div>
-                      <p className="font-title text-body-md text-on-surface">{rev.name}</p>
-                      <p className="font-body text-body-sm text-on-surface-muted">{rev.occasion_city}</p>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => toggleHelpful(rev.id)}
-                      className={`min-h-[38px] px-3.5 rounded-full border font-label text-label-sm inline-flex items-center gap-1.5 transition-colors ${
-                        isHelpful
-                          ? 'bg-primary text-on-primary border-primary'
-                          : 'bg-surface border-outline-strong text-on-surface-muted hover:border-antique-gold hover:text-primary'
-                      }`}
+                  <div className="relative">
+                    <span
+                      aria-hidden="true"
+                      className="font-display text-display-md text-antique-gold/25 leading-none select-none absolute -top-2 -right-1"
                     >
-                      <span className="material-symbols-outlined text-[16px]" aria-hidden="true">thumb_up</span>
-                      <span>Helpful ({rev.helpful_count || 0})</span>
-                    </button>
+                      &rdquo;
+                    </span>
+                    <h3 className="font-headline text-headline-sm sm:text-headline-md text-on-surface pr-5">
+                      {rev.headline}
+                    </h3>
                   </div>
-                </article>
-              );
-            })}
-          </div>
-        )}
+
+                  <p className="font-body text-body-md text-on-surface-muted text-pretty line-clamp-4">
+                    {rev.review_text}
+                  </p>
+                </div>
+
+                <div className="pt-3 border-t border-outline flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <span
+                      aria-hidden="true"
+                      className="w-9 h-9 rounded-full bg-plum-deep text-gold-container font-display text-title-md font-semibold flex items-center justify-center shrink-0 border border-antique-gold/40"
+                    >
+                      {initial}
+                    </span>
+                    <div className="min-w-0">
+                      <p className="font-title text-body-md text-on-surface truncate">{rev.name}</p>
+                      <p className="font-body text-[12px] text-on-surface-muted truncate">
+                        {rev.occasion_city} · {formatRelativeDate(rev.created_at)}
+                      </p>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => toggleHelpful(rev.id)}
+                    className={`min-h-[36px] px-3 rounded-full border font-label text-[12px] inline-flex items-center gap-1 shrink-0 transition-colors ${
+                      isHelpful
+                        ? 'bg-primary text-on-primary border-primary'
+                        : 'bg-surface border-outline-strong text-on-surface-muted hover:border-antique-gold hover:text-primary'
+                    }`}
+                  >
+                    <span className="material-symbols-outlined text-[15px]" aria-hidden="true">thumb_up</span>
+                    <span>({rev.helpful_count || 0})</span>
+                  </button>
+                </div>
+              </article>
+            );
+          };
+
+          if (isFiltered || prefersReducedMotion) {
+            return (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                {filteredReviews.map((rev) => renderCard(rev, rev.id, false))}
+              </div>
+            );
+          }
+
+          const trackItems = [...filteredReviews, ...filteredReviews];
+          return (
+            <div
+              className={`overflow-hidden review-marquee-mask review-marquee-container py-2 ${
+                isTouchPaused ? 'is-paused' : ''
+              }`}
+              onTouchStart={() => setIsTouchPaused(true)}
+              onTouchEnd={() => setIsTouchPaused(false)}
+              onTouchCancel={() => setIsTouchPaused(false)}
+            >
+              <div className="animate-review-marquee gap-5">
+                {trackItems.map((rev, idx) =>
+                  renderCard(rev, `${rev.id}-${idx < filteredReviews.length ? 'a' : 'b'}`, true)
+                )}
+              </div>
+            </div>
+          );
+        })()}
       </div>
 
       {/* Write a Review Modal */}
