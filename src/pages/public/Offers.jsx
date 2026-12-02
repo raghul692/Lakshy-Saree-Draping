@@ -1,13 +1,32 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import PublicLayout from '../../components/layout/PublicLayout';
 import BackButton from '../../components/common/BackButton';
 import PullToRefresh from '../../components/motion/PullToRefresh';
 import TiltCard from '../../components/motion/TiltCard';
 import { trackEvent } from '../../lib/analytics';
+import { supabase, isSupabaseConfigured } from '../../lib/supabaseClient';
+import usePageMeta from '../../hooks/usePageMeta';
 
 export default function Offers() {
+  usePageMeta({
+    title: 'Seasonal & Muhurtham Offers | Lakshy Saree Draping',
+    description: 'View active bridal trousseau pre-pleating and seasonal wedding draping offers from Lakshy Saree Draping.',
+  });
   const [showingCats, setShowingCats] = useState(false);
+  const [cmsOffers, setCmsOffers] = useState([]);
+
+  useEffect(() => {
+    if (!isSupabaseConfigured || !supabase) return;
+    supabase
+      .from('seasonal_offers')
+      .select('*')
+      .eq('is_active', true)
+      .order('created_at', { ascending: false })
+      .then(({ data, error }) => {
+        if (!error && Array.isArray(data)) setCmsOffers(data);
+      });
+  }, []);
 
   return (
     <PublicLayout>
@@ -35,6 +54,39 @@ export default function Offers() {
               {showingCats ? 'Show Pending Offer Notice' : 'Preview Category Placeholders'}
             </button>
           </div>
+
+          {cmsOffers.length > 0 && (
+            <section aria-label="Active Seasonal Offers" className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              {cmsOffers.map((offer) => (
+                <article
+                  key={offer.id}
+                  className="bg-surface border border-antique-gold/50 rounded-lg p-6 flex flex-col justify-between gap-4 shadow-xs"
+                >
+                  <div className="flex flex-col gap-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="px-2.5 py-0.5 rounded-full bg-gold-container text-on-gold-container font-label text-label-sm">
+                        {offer.badge}
+                      </span>
+                      {offer.valid_until && (
+                        <span className="font-mono text-label-sm text-on-surface-muted">{offer.valid_until}</span>
+                      )}
+                    </div>
+                    <h2 className="font-headline text-headline-md text-on-surface">{offer.title}</h2>
+                    {offer.discount_note && (
+                      <p className="font-label text-label-md text-primary">{offer.discount_note}</p>
+                    )}
+                    <p className="font-body text-body-md text-on-surface-muted">{offer.description}</p>
+                  </div>
+                  <Link
+                    to={offer.cta_route || '/services'}
+                    className="min-h-[44px] px-5 py-2 inline-flex items-center justify-center rounded bg-primary text-on-primary font-label text-label-md hover:bg-secondary self-start"
+                  >
+                    Book With Offer
+                  </Link>
+                </article>
+              ))}
+            </section>
+          )}
 
           {!showingCats ? (
             <section className="bg-surface border border-outline rounded-lg p-8 md:p-12 text-center flex flex-col items-center gap-5">

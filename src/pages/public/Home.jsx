@@ -1,12 +1,15 @@
-import React from 'react';
+import React, { Suspense, lazy } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import PublicLayout from '../../components/layout/PublicLayout';
 import ZariDivider from '../../components/common/ZariDivider';
-import BeforeAfterSlider from '../../components/common/BeforeAfterSlider';
 import HeroParallax from '../../components/motion/HeroParallax';
 import PulseBadge from '../../components/loaders/PulseBadge';
-import ReviewsSection from '../../components/reviews/ReviewsSection';
 import useRevealOnScroll from '../../hooks/useRevealOnScroll';
+import usePageMeta from '../../hooks/usePageMeta';
+import JsonLd from '../../components/seo/JsonLd';
+
+const BeforeAfterSlider = lazy(() => import('../../components/common/BeforeAfterSlider'));
+const ReviewsSection = lazy(() => import('../../components/reviews/ReviewsSection'));
 
 const JOURNEY_STEPS = [
   {
@@ -88,6 +91,11 @@ const FAQS = [
 ];
 
 export default function Home() {
+  usePageMeta({
+    title: 'Lakshy Saree Draping — Bespoke Pre-Pleating & Bridal Draping',
+    description:
+      'Bespoke saree pre-pleating, travel box-folding, and signature bridal & wedding draping by Mrs. Poonguzhali across Chengalpattu and Chennai.',
+  });
   const navigate = useNavigate();
   const [journeyRef, journeyVisible] = useRevealOnScroll();
   const [sliderRef, sliderVisible] = useRevealOnScroll();
@@ -95,6 +103,7 @@ export default function Home() {
 
   return (
     <PublicLayout showMobileCta>
+      <JsonLd />
       {/* Asymmetric Editorial Couture Hero */}
       <section className="relative overflow-hidden bg-surface border-b border-antique-gold/30">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 md:py-24">
@@ -158,7 +167,7 @@ export default function Home() {
                 imageSlot={
                   <div className="relative aspect-[4/5] w-full rounded-lg overflow-hidden border border-antique-gold/60 bg-surface-container">
                     <img
-                      src="/assets/images/hero-kanjeevaram-drape.jpg"
+                      src="/assets/images/hero-kanjeevaram-drape.webp"
                       alt="Deep plum and antique gold Kanjeevaram silk saree draped on a boutique form"
                       className="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03]"
                       decoding="async"
@@ -230,7 +239,7 @@ export default function Home() {
               <div className="flex flex-col gap-5">
                 <div className="aspect-[16/10] rounded overflow-hidden border border-outline bg-surface-container">
                   <img
-                    src="/assets/images/pre-pleating-box-folded.jpg"
+                    src="/assets/images/pre-pleating-box-folded.webp"
                     alt="Neatly pre-pleated and box-folded Indian silk sarees arranged for handover"
                     className="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03]"
                     loading="lazy"
@@ -264,7 +273,7 @@ export default function Home() {
               <div className="flex flex-col gap-5">
                 <div className="aspect-[16/10] rounded overflow-hidden border border-outline bg-surface-container">
                   <img
-                    src="/assets/images/bridal-kanjeevaram-pallu.jpg"
+                    src="/assets/images/bridal-kanjeevaram-pallu.webp"
                     alt="South Indian bridal Kanjeevaram silk saree pallu with antique gold zari border"
                     className="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03]"
                     loading="lazy"
@@ -353,7 +362,9 @@ export default function Home() {
             </Link>
           </div>
           <div className="lg:col-span-7">
-            <BeforeAfterSlider />
+            <Suspense fallback={<div className="h-72 rounded-lg bg-surface-container animate-pulse" />}>
+              <BeforeAfterSlider />
+            </Suspense>
           </div>
         </div>
       </section>
@@ -384,7 +395,7 @@ export default function Home() {
             >
               <div className="aspect-[4/5] w-full overflow-hidden">
                 <img
-                  src="/assets/images/bridal-kanjeevaram-pallu.jpg"
+                  src="/assets/images/bridal-kanjeevaram-pallu.webp"
                   alt="Illustrative bridal Kanjeevaram silk saree preparation"
                   className="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.04]"
                   loading="lazy"
@@ -404,7 +415,7 @@ export default function Home() {
               >
                 <div className="aspect-[4/3] w-full overflow-hidden bg-surface-container">
                   <img
-                    src="/assets/images/pre-pleating-box-folded.jpg"
+                    src="/assets/images/pre-pleating-box-folded.webp"
                     alt="Illustrative pre-pleated silk sarees arranged for handover"
                     className="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.04]"
                     loading="lazy"
@@ -423,7 +434,7 @@ export default function Home() {
               >
                 <div className="aspect-[4/3] w-full overflow-hidden bg-surface-container">
                   <img
-                    src="/assets/images/wedding-guest-silk-collection.jpg"
+                    src="/assets/images/wedding-guest-silk-collection.webp"
                     alt="Wedding silk saree collection"
                     className="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.04]"
                     loading="lazy"
@@ -442,7 +453,7 @@ export default function Home() {
               >
                 <div className="sm:col-span-6 aspect-[16/10] w-full overflow-hidden bg-surface-container">
                   <img
-                    src="/assets/images/traditional-temple-drape.jpg"
+                    src="/assets/images/traditional-temple-drape.webp"
                     alt="Illustrative traditional South Indian silk saree pleated on boutique form"
                     className="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.04]"
                     loading="lazy"
@@ -463,7 +474,9 @@ export default function Home() {
       </section>
 
       {/* Interactive Client Reviews & Ratings */}
-      <ReviewsSection />
+      <Suspense fallback={<div className="h-64" />}>
+        <ReviewsSection />
+      </Suspense>
 
       {/* FAQ Preview */}
       <section className="border-t border-outline bg-surface py-16 md:py-20">

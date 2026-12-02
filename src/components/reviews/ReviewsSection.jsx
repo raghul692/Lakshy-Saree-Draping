@@ -74,11 +74,43 @@ export default function ReviewsSection({ defaultService = 'All', compact = false
 
   useEffect(() => {
     if (!modalOpen) return undefined;
+    const prevFocus = document.activeElement;
+    const dialog = document.querySelector('[role="dialog"][aria-labelledby="write-review-title"]');
+    const getFocusable = () =>
+      dialog
+        ? Array.from(
+            dialog.querySelectorAll(
+              'button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+            )
+          )
+        : [];
+    const focusables = getFocusable();
+    if (focusables.length > 0) focusables[0].focus();
+
     const onKeyDown = (e) => {
-      if (e.key === 'Escape') setModalOpen(false);
+      if (e.key === 'Escape') {
+        setModalOpen(false);
+        return;
+      }
+      if (e.key === 'Tab') {
+        const items = getFocusable();
+        if (items.length === 0) return;
+        const first = items[0];
+        const last = items[items.length - 1];
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
+      }
     };
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      if (prevFocus && typeof prevFocus.focus === 'function') prevFocus.focus();
+    };
   }, [modalOpen]);
 
   const normalizedRef = bookingRef.trim().toUpperCase();

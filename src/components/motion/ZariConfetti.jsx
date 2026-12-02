@@ -17,26 +17,31 @@ const PARTICLES = [
 
 export default function ZariConfetti({ active = true }) {
   if (!active) return null;
+  const reducedMotion =
+    typeof window !== 'undefined' &&
+    window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
   return (
     <div className="relative inline-flex items-center justify-center">
-      <div aria-hidden="true" className="pointer-events-none absolute inset-0 flex items-center justify-center">
-        {PARTICLES.map((p, idx) => (
-          <span
-            key={idx}
-            className="absolute rounded-sm animate-zari-burst"
-            style={{
-              width: `${p.size}px`,
-              height: `${p.size}px`,
-              backgroundColor: p.color,
-              '--tx': p.tx,
-              '--ty': p.ty,
-              '--rot': p.rot,
-              animationDelay: p.delay,
-            }}
-          />
-        ))}
-      </div>
+      {!reducedMotion && (
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 flex items-center justify-center">
+          {PARTICLES.map((p, idx) => (
+            <span
+              key={idx}
+              className="absolute rounded-sm animate-zari-burst"
+              style={{
+                width: `${p.size}px`,
+                height: `${p.size}px`,
+                backgroundColor: p.color,
+                '--tx': p.tx,
+                '--ty': p.ty,
+                '--rot': p.rot,
+                animationDelay: p.delay,
+              }}
+            />
+          ))}
+        </div>
+      )}
       <div className="relative w-16 h-16 rounded-full bg-success-container border border-success/40 text-success flex items-center justify-center shadow-sm">
         <svg viewBox="0 0 36 36" className="w-9 h-9" fill="none" aria-hidden="true">
           <path

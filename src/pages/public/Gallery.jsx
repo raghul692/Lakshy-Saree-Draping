@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import PublicLayout from '../../components/layout/PublicLayout';
 import BackButton from '../../components/common/BackButton';
@@ -8,15 +8,51 @@ import SkeletonLoader from '../../components/loaders/SkeletonLoader';
 import useInfiniteScroll from '../../hooks/useInfiniteScroll';
 import useSimulatedHydration from '../../hooks/useSimulatedHydration';
 import { GALLERY_CATEGORIES, GALLERY_ITEMS } from '../../data/galleryItems';
+import { supabase, isSupabaseConfigured } from '../../lib/supabaseClient';
+import usePageMeta from '../../hooks/usePageMeta';
 
 export default function Gallery() {
+  usePageMeta({
+    title: '50+ Saree Styling Gallery | Lakshy Saree Draping',
+    description: 'Browse curated Kanjeevaram, Banarasi, organza, and bridal saree draping transformations.',
+  });
   const [showingGrid, setShowingGrid] = useState(true);
   const [activeCat, setActiveCat] = useState('All');
+  const [cmsItems, setCmsItems] = useState([]);
+
+  useEffect(() => {
+    if (!isSupabaseConfigured || !supabase) return;
+    supabase
+      .from('gallery_items')
+      .select('*')
+      .eq('is_published', true)
+      .order('created_at', { ascending: false })
+      .then(({ data, error }) => {
+        if (!error && Array.isArray(data) && data.length > 0) {
+          setCmsItems(
+            data.map((r, idx) => ({
+              id: `cms-${r.id}`,
+              category: r.category || 'Bridal Draping',
+              title: r.title,
+              fabric: r.fabric || 'Pure Silk',
+              caption: r.caption || '',
+              image: r.image_url,
+              serviceRoute: r.service_route || '/services/bridal-draping',
+              viewerIndex: idx,
+              alt: r.title,
+              aspect: r.aspect || 'aspect-[4/5]',
+            }))
+          );
+        }
+      });
+  }, []);
+
+  const allItems = cmsItems.length > 0 ? [...cmsItems, ...GALLERY_ITEMS] : GALLERY_ITEMS;
 
   const filtered =
     activeCat === 'All'
-      ? GALLERY_ITEMS
-      : GALLERY_ITEMS.filter((item) => item.category === activeCat);
+      ? allItems
+      : allItems.filter((item) => item.category === activeCat);
 
   const isHydrating = useSimulatedHydration([activeCat], 220);
   const { visibleCount, isLoadingMore, hasMore, sentinelRef, reset } = useInfiniteScroll({

@@ -1,20 +1,21 @@
 import React, { useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import BackButton from '../../components/common/BackButton';
+import { supabase, isSupabaseConfigured } from '../../lib/supabaseClient';
 
 export default function AdminLogin() {
   const navigate = useNavigate();
   const location = useLocation();
   const [showPass, setShowPass] = useState(false);
-  const [email, setEmail] = useState('owner@lakshydraping.example');
-  const [password, setPassword] = useState('••••••••••••');
+  const [email, setEmail] = useState('admin@lakshysareedraping.com');
+  const [password, setPassword] = useState('');
   const [remember, setRemember] = useState(true);
   const [alert, setAlert] = useState(null);
   const [signingIn, setSigningIn] = useState(false);
 
   const from = location.state?.from?.pathname || '/admin/overview';
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     if (!email.trim() || !password.trim()) {
       setAlert({
@@ -26,6 +27,24 @@ export default function AdminLogin() {
     if (signingIn) return;
     setAlert(null);
     setSigningIn(true);
+
+    if (isSupabaseConfigured && supabase) {
+      const { error } = await supabase.auth.signInWithPassword({
+        email: email.trim(),
+        password,
+      });
+      if (error) {
+        setAlert({
+          icon: 'error',
+          text: error.message || 'Invalid admin credentials. Please try again.',
+        });
+        setSigningIn(false);
+        return;
+      }
+      navigate(from, { replace: true });
+      return;
+    }
+
     try {
       const tokenPayload = JSON.stringify({ email: email.trim(), ts: Date.now() });
       if (remember) {

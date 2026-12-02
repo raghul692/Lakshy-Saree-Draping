@@ -11,7 +11,7 @@ const SERVICE_CONFIG = {
     ctaText: 'Request Pre-Pleating',
     ctaTo: '/booking/pre-pleating/step-1',
     secondaryText: 'Ask a Question',
-    img: '/assets/images/pre-pleating-box-folded.jpg',
+    img: '/assets/images/pre-pleating-box-folded.webp',
     imgAlt: 'Neatly pre-pleated silk sarees arranged for handover',
     highlights: [
       ['Tailored Measurements', 'Shoulder pallu width and waist-to-floor pleats matched to your height and comfort.'],
@@ -29,7 +29,7 @@ const SERVICE_CONFIG = {
     ctaText: 'Request Bridal Draping',
     ctaTo: '/booking/draping/step-1',
     secondaryText: 'Enquire on Contact Page',
-    img: '/assets/images/bridal-kanjeevaram-pallu.jpg',
+    img: '/assets/images/bridal-kanjeevaram-pallu.webp',
     imgAlt: 'Crimson and gold bridal Kanjeevaram silk saree with traditional bridal jewellery',
     highlights: [
       ['Muhurtham Punctuality', 'Early-morning venue arrival planned around your Muhurtham and makeup schedule.'],
@@ -47,7 +47,7 @@ const SERVICE_CONFIG = {
     ctaText: 'Request Event Draping',
     ctaTo: '/booking/draping/step-1',
     secondaryText: 'Contact Business',
-    img: '/assets/images/wedding-guest-silk-collection.jpg',
+    img: '/assets/images/wedding-guest-silk-collection.webp',
     imgAlt: 'Royal blue and antique gold silk saree styled for wedding and event occasions',
     highlights: [
       ['Group Coordination', 'Specify the number of people requiring draping so we can plan timing accurately.'],

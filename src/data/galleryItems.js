@@ -14,7 +14,7 @@ const RAW_ITEMS = [
     title: 'Box-Folded Silk Sarees',
     fabric: 'Kanjeevaram Pure Zari',
     caption: 'Crease-controlled travel preparation with acid-free tissue interleaving for effortless 3-minute wearing.',
-    image: '/assets/images/pre-pleating-box-folded.jpg',
+    image: '/assets/images/pre-pleating-box-folded.webp',
     serviceRoute: '/services/pre-pleating',
   },
   {
@@ -23,7 +23,7 @@ const RAW_ITEMS = [
     title: 'Kanjeevaram Bridal Preparation',
     fabric: 'Kanjeevaram Pure Zari',
     caption: 'Structured Muhurtham shoulder pallu and crisp waist pleats tailored for heirloom temple ceremonies.',
-    image: '/assets/images/bridal-kanjeevaram-pallu.jpg',
+    image: '/assets/images/bridal-kanjeevaram-pallu.webp',
     serviceRoute: '/services/bridal-draping',
   },
   {
@@ -32,7 +32,7 @@ const RAW_ITEMS = [
     title: 'Wedding Silk Collection',
     fabric: 'Soft Silk Brocade',
     caption: 'Coordinated saree draping support for family members, bridesmaids, and multi-session wedding celebrations.',
-    image: '/assets/images/wedding-guest-silk-collection.jpg',
+    image: '/assets/images/wedding-guest-silk-collection.webp',
     serviceRoute: '/services/wedding-event-draping',
   },
   {
@@ -41,7 +41,7 @@ const RAW_ITEMS = [
     title: 'Classic Temple Border Drape',
     fabric: 'Kanjeevaram Pure Zari',
     caption: 'Traditional South Indian silk saree styling with balanced vertical temple pleats and clean border alignment.',
-    image: '/assets/images/traditional-temple-drape.jpg',
+    image: '/assets/images/traditional-temple-drape.webp',
     serviceRoute: '/services/bridal-draping',
   },
   {
@@ -50,7 +50,7 @@ const RAW_ITEMS = [
     title: 'Royal Crimson Kanjeevaram',
     fabric: 'Kanjeevaram Pure Zari',
     caption: 'Signature bridal Muhurtham drape balancing heavy antique gold zari borders with graceful movement.',
-    image: '/assets/images/hero-kanjeevaram-drape.jpg',
+    image: '/assets/images/hero-kanjeevaram-drape.webp',
     serviceRoute: '/services/bridal-draping',
   },
   {
@@ -59,7 +59,7 @@ const RAW_ITEMS = [
     title: 'Zari Pallu Pleat Precision',
     fabric: 'Kanjeevaram Pure Zari',
     caption: 'Uniformly measured shoulder pleats micro-pinned invisibly from underneath so temple jewelry shines unobstructed.',
-    image: '/assets/images/bridal-pallu-pleat-closeup.jpg',
+    image: '/assets/images/bridal-pallu-pleat-closeup.webp',
     serviceRoute: '/services/bridal-draping',
   },
   {
@@ -68,7 +68,7 @@ const RAW_ITEMS = [
     title: 'Banarasi & Silk Box Stack',
     fabric: 'Banarasi Katan Silk',
     caption: 'Multi-saree trousseau pre-pleating interleaved with acid-free tissue for destination wedding travel.',
-    image: '/assets/images/banarasi-box-folded-stack.jpg',
+    image: '/assets/images/banarasi-box-folded-stack.webp',
     serviceRoute: '/services/pre-pleating',
   },
   {
@@ -77,7 +77,7 @@ const RAW_ITEMS = [
     title: '9-Yard Madisar Ceremonial Drape',
     fabric: '9-Yard Madisar',
     caption: 'Authentic Iyer and Iyengar 9-yard Madisar styling tailored for comfort through long wedding rituals.',
-    image: '/assets/images/madisar-traditional-drape.jpg',
+    image: '/assets/images/madisar-traditional-drape.webp',
     serviceRoute: '/services/bridal-draping',
   },
   {
@@ -86,7 +86,7 @@ const RAW_ITEMS = [
     title: 'Blush Organza Floating Pallu',
     fabric: 'Pastel Tissue Organza',
     caption: 'Softly sculpted floating pallu with concealed waist tucks for contemporary reception and sangeet evenings.',
-    image: '/assets/images/pastel-organza-reception.jpg',
+    image: '/assets/images/pastel-organza-reception.webp',
     serviceRoute: '/services/bridal-draping',
   },
   {
@@ -95,7 +95,7 @@ const RAW_ITEMS = [
     title: 'Bridesmaid Silk Coordination',
     fabric: 'Kanjeevaram Pure Zari',
     caption: 'Synchronized pleat heights and pallu widths across sisters, bridesmaids, and close family.',
-    image: '/assets/images/bridesmaid-silk-draping.jpg',
+    image: '/assets/images/bridesmaid-silk-draping.webp',
     serviceRoute: '/services/wedding-event-draping',
   },
   {
@@ -104,7 +104,7 @@ const RAW_ITEMS = [
     title: 'Handloom Zari Border Pressing',
     fabric: 'Kanjeevaram Pure Zari',
     caption: 'Zari-safe controlled steam pressing that preserves heirloom silk sheen without creasing metallic threads.',
-    image: '/assets/images/about-silk-zari-folds.jpg',
+    image: '/assets/images/about-silk-zari-folds.webp',
     serviceRoute: '/services/pre-pleating',
   },
 
@@ -115,7 +115,7 @@ const RAW_ITEMS = [
     title: 'Atelier Pre-Pleat Finish Look I',
     fabric: 'Kanjeevaram Pure Zari',
     caption: 'Crisp boutique pre-pleating showcase featuring aligned border folds ready for quick pinning.',
-    image: '/assets/images/Screenshot_20261030_120927.jpg',
+    image: '/assets/images/Screenshot_20261030_120927.webp',
     serviceRoute: '/services/pre-pleating',
   },
   {
@@ -124,7 +124,7 @@ const RAW_ITEMS = [
     title: 'Bridal Zari Silhouette Look II',
     fabric: 'Banarasi Katan Silk',
     caption: 'Real client styling showcase with balanced shoulder pallu fall and structured waist pleats.',
-    image: '/assets/images/Screenshot_20261106_085658.jpg',
+    image: '/assets/images/Screenshot_20261106_085658.webp',
     serviceRoute: '/services/bridal-draping',
   },
   {
@@ -133,7 +133,7 @@ const RAW_ITEMS = [
     title: 'Ceremonial Guest Drape Look III',
     fabric: 'Mysore Silk',
     caption: 'Lightweight ceremonial silk drape prepared for effortless all-day wedding comfort.',
-    image: '/assets/images/Screenshot_20261106_142256.jpg',
+    image: '/assets/images/Screenshot_20261106_142256.webp',
     serviceRoute: '/services/wedding-event-draping',
   },
   {
@@ -142,7 +142,7 @@ const RAW_ITEMS = [
     title: 'Heritage Silk Pleating Look IV',
     fabric: 'Gadwal Cotton-Silk',
     caption: 'Traditional heritage weave styled with neat lower pleats and pin-safe border anchoring.',
-    image: '/assets/images/Screenshot_20261114_195911.jpg',
+    image: '/assets/images/Screenshot_20261114_195911.webp',
     serviceRoute: '/services/bridal-draping',
   },
 
@@ -153,7 +153,7 @@ const RAW_ITEMS = [
     title: 'Peacock-Blue Linen Table Pleat',
     fabric: 'Kanjeevaram Pure Zari',
     caption: 'Peacock-blue pure silk pre-pleated on ivory linen with brass pins calibrated to shoulder width.',
-    image: '/assets/images/peacock-blue-prepleated.jpg',
+    image: '/assets/images/peacock-blue-prepleated.webp',
     serviceRoute: '/services/pre-pleating',
   },
   {
@@ -162,7 +162,7 @@ const RAW_ITEMS = [
     title: 'Maroon Muhurtham Courtyard Bride',
     fabric: 'Kanjeevaram Pure Zari',
     caption: 'Deep maroon bridal Kanjeevaram paired with temple jewelry and fresh jasmine gajra.',
-    image: '/assets/images/maroon-bridal-kanjeevaram.jpg',
+    image: '/assets/images/maroon-bridal-kanjeevaram.webp',
     serviceRoute: '/services/bridal-draping',
   },
   {
@@ -171,7 +171,7 @@ const RAW_ITEMS = [
     title: 'Pastel Trousseau Box Trio',
     fabric: 'Pastel Tissue Organza',
     caption: 'Mint, champagne gold, and rose pastel silks box-folded with tissue for destination weddings.',
-    image: '/assets/images/pastel-trousseau-box-stack.jpg',
+    image: '/assets/images/pastel-trousseau-box-stack.webp',
     serviceRoute: '/services/pre-pleating',
   },
 
@@ -182,7 +182,7 @@ const RAW_ITEMS = [
     title: 'Kanchipuram Handloom Weave',
     fabric: 'Kanjeevaram Pure Zari',
     caption: 'Authentic Kanchipuram silk loom craftsmanship showcasing rich border tension and pure zari.',
-    image: '/assets/images/saree-editorial-01.jpg',
+    image: '/assets/images/saree-editorial-01.webp',
     serviceRoute: '/services/pre-pleating',
   },
   {
@@ -191,7 +191,7 @@ const RAW_ITEMS = [
     title: 'Mango Paisley Zari Motif',
     fabric: 'Kanjeevaram Pure Zari',
     caption: 'Traditional manga (mango paisley) zari weave styled to highlight the intricate pallu.',
-    image: '/assets/images/saree-editorial-02.jpg',
+    image: '/assets/images/saree-editorial-02.webp',
     serviceRoute: '/services/bridal-draping',
   },
   {
@@ -200,7 +200,7 @@ const RAW_ITEMS = [
     title: 'Temple Gold Kanchipuram Silk',
     fabric: 'Kanjeevaram Pure Zari',
     caption: 'Lustrous Kanchipuram bridal silk prepared with crisp box-pleated center folds.',
-    image: '/assets/images/saree-editorial-03.jpg',
+    image: '/assets/images/saree-editorial-03.webp',
     serviceRoute: '/services/bridal-draping',
   },
   {
@@ -209,7 +209,7 @@ const RAW_ITEMS = [
     title: 'Festive Chennai Silk Showcase',
     fabric: 'Soft Silk Brocade',
     caption: 'Vibrant festive silk draping suited for engagements, naming ceremonies, and family gatherings.',
-    image: '/assets/images/saree-editorial-04.jpg',
+    image: '/assets/images/saree-editorial-04.webp',
     serviceRoute: '/services/wedding-event-draping',
   },
   {
@@ -218,7 +218,7 @@ const RAW_ITEMS = [
     title: 'T. Nagar Celebration Silks',
     fabric: 'Mysore Silk',
     caption: 'Bright celebratory silk palette tailored for multi-guest wedding morning draping.',
-    image: '/assets/images/saree-editorial-05.jpg',
+    image: '/assets/images/saree-editorial-05.webp',
     serviceRoute: '/services/wedding-event-draping',
   },
   {
@@ -227,7 +227,7 @@ const RAW_ITEMS = [
     title: 'Loom-Fresh Silk Preparation',
     fabric: 'Kanjeevaram Pure Zari',
     caption: 'Freshly woven Kanchipuram silk pre-pressed gently to soften stiff folds before the wedding.',
-    image: '/assets/images/saree-editorial-06.jpg',
+    image: '/assets/images/saree-editorial-06.webp',
     serviceRoute: '/services/pre-pleating',
   },
   {
@@ -236,7 +236,7 @@ const RAW_ITEMS = [
     title: 'Full-Body Zari Brocade Drape',
     fabric: 'Kanjeevaram Pure Zari',
     caption: 'Heavy all-over zari brocade Kanjeevaram anchored securely for effortless stage poise.',
-    image: '/assets/images/saree-editorial-07.jpg',
+    image: '/assets/images/saree-editorial-07.webp',
     serviceRoute: '/services/bridal-draping',
   },
   {
@@ -245,7 +245,7 @@ const RAW_ITEMS = [
     title: 'Pure Pattu Zari Care Fold',
     fabric: 'Kanjeevaram Pure Zari',
     caption: 'Delicate pure pattu border alignment with zero sharp iron creases.',
-    image: '/assets/images/saree-editorial-08.jpg',
+    image: '/assets/images/saree-editorial-08.webp',
     serviceRoute: '/services/pre-pleating',
   },
   {
@@ -254,7 +254,7 @@ const RAW_ITEMS = [
     title: 'Curated Trousseau Silk Palette',
     fabric: 'Banarasi Katan Silk',
     caption: 'Rich jewel-toned silks organized and pre-pleated for sangeet and reception functions.',
-    image: '/assets/images/saree-editorial-09.jpg',
+    image: '/assets/images/saree-editorial-09.webp',
     serviceRoute: '/services/wedding-event-draping',
   },
   {
@@ -263,7 +263,7 @@ const RAW_ITEMS = [
     title: 'Timeless Kanchipuram Elegance',
     fabric: 'Kanjeevaram Pure Zari',
     caption: 'Classic South Indian heirloom styling balancing shoulder pallu drape and ankle-length pleats.',
-    image: '/assets/images/saree-editorial-10.jpg',
+    image: '/assets/images/saree-editorial-10.webp',
     serviceRoute: '/services/bridal-draping',
   },
   {
@@ -272,7 +272,7 @@ const RAW_ITEMS = [
     title: 'Muhurtham Contrast Border Drape',
     fabric: 'Kanjeevaram Pure Zari',
     caption: 'Traditional bridal contrast korvai border styled for morning auspicious ceremonies.',
-    image: '/assets/images/saree-editorial-11.jpg',
+    image: '/assets/images/saree-editorial-11.webp',
     serviceRoute: '/services/bridal-draping',
   },
   {
@@ -281,7 +281,7 @@ const RAW_ITEMS = [
     title: 'Heirloom Bridal Silk Ensemble',
     fabric: 'Kanjeevaram Pure Zari',
     caption: 'Grand bridal silk drape with sculpted pleats that frame waistbands (oddiyanam) cleanly.',
-    image: '/assets/images/saree-editorial-12.jpg',
+    image: '/assets/images/saree-editorial-12.webp',
     serviceRoute: '/services/bridal-draping',
   },
   {
@@ -290,7 +290,7 @@ const RAW_ITEMS = [
     title: 'Emerald & Maroon Zari Border',
     fabric: 'Kanjeevaram Pure Zari',
     caption: 'Dark emerald silk with maroon zari temple border styled in classic Nivi proportions.',
-    image: '/assets/images/saree-editorial-13.jpg',
+    image: '/assets/images/saree-editorial-13.webp',
     serviceRoute: '/services/bridal-draping',
   },
   {
@@ -299,7 +299,7 @@ const RAW_ITEMS = [
     title: 'Banarasi Katan Gold Brocade',
     fabric: 'Banarasi Katan Silk',
     caption: 'Intricate Banarasi katan silk pre-pleated to prevent brocade snagging during travel.',
-    image: '/assets/images/saree-editorial-14.jpg',
+    image: '/assets/images/saree-editorial-14.webp',
     serviceRoute: '/services/pre-pleating',
   },
   {
@@ -308,7 +308,7 @@ const RAW_ITEMS = [
     title: 'Banarasi Bandhani Crepe Silk',
     fabric: 'Banarasi Katan Silk',
     caption: 'Fluid crepe-silk bandhani saree styled for mehendi and haldi celebrations.',
-    image: '/assets/images/saree-editorial-15.jpg',
+    image: '/assets/images/saree-editorial-15.webp',
     serviceRoute: '/services/wedding-event-draping',
   },
   {
@@ -317,7 +317,7 @@ const RAW_ITEMS = [
     title: 'Satin-Finish Silk Pleat Set',
     fabric: 'Mysore Silk',
     caption: 'Smooth Mysore silk pre-pleated with narrow waist folds for sleek reception silhouettes.',
-    image: '/assets/images/saree-editorial-16.jpg',
+    image: '/assets/images/saree-editorial-16.webp',
     serviceRoute: '/services/pre-pleating',
   },
   {
@@ -326,7 +326,7 @@ const RAW_ITEMS = [
     title: 'Reception Jewel-Tone Silk',
     fabric: 'Soft Silk Brocade',
     caption: 'Evening reception silk drape with pin-safe concealed shoulder anchoring.',
-    image: '/assets/images/saree-editorial-17.jpg',
+    image: '/assets/images/saree-editorial-17.webp',
     serviceRoute: '/services/wedding-event-draping',
   },
   {
@@ -335,7 +335,7 @@ const RAW_ITEMS = [
     title: 'Crimson Banarasi Bridal Weave',
     fabric: 'Banarasi Katan Silk',
     caption: 'Rich crimson Banarasi bridal drape with structured pleats and floating pallu option.',
-    image: '/assets/images/saree-editorial-18.jpg',
+    image: '/assets/images/saree-editorial-18.webp',
     serviceRoute: '/services/bridal-draping',
   },
   {
@@ -344,7 +344,7 @@ const RAW_ITEMS = [
     title: 'Mirpur Banarasi Artisan Loom',
     fabric: 'Banarasi Katan Silk',
     caption: 'Hand-loomed Banarasi zari silk prepared with gentle steam finishing.',
-    image: '/assets/images/saree-editorial-19.jpg',
+    image: '/assets/images/saree-editorial-19.webp',
     serviceRoute: '/services/pre-pleating',
   },
   {
@@ -353,7 +353,7 @@ const RAW_ITEMS = [
     title: 'Classic Nivi Pleated Drape',
     fabric: 'Mysore Silk',
     caption: 'Crisp Nivi style draping with even hip tucks and graceful diagonal pallu sweep.',
-    image: '/assets/images/saree-editorial-20.jpg',
+    image: '/assets/images/saree-editorial-20.webp',
     serviceRoute: '/services/wedding-event-draping',
   },
   {
@@ -362,7 +362,7 @@ const RAW_ITEMS = [
     title: 'Gold Tissue Bridal Pallu',
     fabric: 'Pastel Tissue Organza',
     caption: 'Luminous gold tissue drape calibrated for reception spotlights and photography.',
-    image: '/assets/images/saree-editorial-21.jpg',
+    image: '/assets/images/saree-editorial-21.webp',
     serviceRoute: '/services/bridal-draping',
   },
   {
@@ -371,7 +371,7 @@ const RAW_ITEMS = [
     title: 'Family Matron Silk Styling',
     fabric: 'Gadwal Cotton-Silk',
     caption: 'Dignified, comfortable silk draping for mothers and elders through long ceremonies.',
-    image: '/assets/images/saree-editorial-22.jpg',
+    image: '/assets/images/saree-editorial-22.webp',
     serviceRoute: '/services/wedding-event-draping',
   },
   {
@@ -380,7 +380,7 @@ const RAW_ITEMS = [
     title: 'Paithani Peacock Pallu Drape',
     fabric: 'Paithani Handloom',
     caption: 'Handwoven Paithani peacock pallu showcased with open-arm traditional pleating.',
-    image: '/assets/images/saree-editorial-23.jpg',
+    image: '/assets/images/saree-editorial-23.webp',
     serviceRoute: '/services/bridal-draping',
   },
   {
@@ -389,7 +389,7 @@ const RAW_ITEMS = [
     title: 'Sangeet Festive Silk Ensemble',
     fabric: 'Soft Silk Brocade',
     caption: 'Lightweight dance-ready pleat anchoring for sangeet and cocktail evenings.',
-    image: '/assets/images/saree-editorial-24.jpg',
+    image: '/assets/images/saree-editorial-24.webp',
     serviceRoute: '/services/wedding-event-draping',
   },
   {
@@ -398,7 +398,7 @@ const RAW_ITEMS = [
     title: 'Express 12-Hour Pre-Pleat Pack',
     fabric: 'Mysore Silk',
     caption: 'Priority 12-hour pre-pleated silk folded compactly for last-minute travel.',
-    image: '/assets/images/saree-editorial-25.jpg',
+    image: '/assets/images/saree-editorial-25.webp',
     serviceRoute: '/services/pre-pleating',
   },
   {
@@ -407,7 +407,7 @@ const RAW_ITEMS = [
     title: 'Temple Gold Border Alignment',
     fabric: 'Kanjeevaram Pure Zari',
     caption: 'Precision-aligned lower border pleats ensuring uniform hem height around the ankles.',
-    image: '/assets/images/saree-editorial-26.jpg',
+    image: '/assets/images/saree-editorial-26.webp',
     serviceRoute: '/services/bridal-draping',
   },
   {
@@ -416,7 +416,7 @@ const RAW_ITEMS = [
     title: 'Ivory & Gold Muhurtham Silk',
     fabric: 'Kanjeevaram Pure Zari',
     caption: 'Serene ivory and antique gold bridal silk with soft pleated shoulder fall.',
-    image: '/assets/images/saree-editorial-27.jpg',
+    image: '/assets/images/saree-editorial-27.webp',
     serviceRoute: '/services/bridal-draping',
   },
   {
@@ -425,7 +425,7 @@ const RAW_ITEMS = [
     title: 'Sister-of-Bride Silk Drape',
     fabric: 'Pastel Tissue Organza',
     caption: 'Contemporary pastel silk-organza drape styled with slim shoulder pleats.',
-    image: '/assets/images/saree-editorial-28.jpg',
+    image: '/assets/images/saree-editorial-28.webp',
     serviceRoute: '/services/wedding-event-draping',
   },
   {
@@ -434,7 +434,7 @@ const RAW_ITEMS = [
     title: 'Gadwal Zari Box Fold',
     fabric: 'Gadwal Cotton-Silk',
     caption: 'Crisp Gadwal silk-cotton pre-pleated for humid outdoor temple weddings.',
-    image: '/assets/images/saree-editorial-29.jpg',
+    image: '/assets/images/saree-editorial-29.webp',
     serviceRoute: '/services/pre-pleating',
   },
   {
@@ -443,7 +443,7 @@ const RAW_ITEMS = [
     title: 'Heritage Courtyard Silk Drape',
     fabric: 'Kanjeevaram Pure Zari',
     caption: 'Traditional courtyard ceremony drape with balanced front pleats and neat pallu pin.',
-    image: '/assets/images/saree-editorial-30.jpg',
+    image: '/assets/images/saree-editorial-30.webp',
     serviceRoute: '/services/bridal-draping',
   },
   {
@@ -452,7 +452,7 @@ const RAW_ITEMS = [
     title: 'Multi-Session Trousseau Ready',
     fabric: 'Banarasi Katan Silk',
     caption: 'Coordinated multi-event silk styling prepared for Engagement and Reception.',
-    image: '/assets/images/saree-editorial-31.jpg',
+    image: '/assets/images/saree-editorial-31.webp',
     serviceRoute: '/services/wedding-event-draping',
   },
   {
@@ -461,7 +461,7 @@ const RAW_ITEMS = [
     title: 'Heirloom Zari Pallu Showcase',
     fabric: 'Kanjeevaram Pure Zari',
     caption: 'Grand heirloom zari pallu styled to display traditional woven motifs cleanly.',
-    image: '/assets/images/saree-editorial-32.jpg',
+    image: '/assets/images/saree-editorial-32.webp',
     serviceRoute: '/services/bridal-draping',
   },
 ];

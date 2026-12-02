@@ -3,8 +3,14 @@ import { Link } from 'react-router-dom';
 import PublicLayout from '../../components/layout/PublicLayout';
 import BackButton from '../../components/common/BackButton';
 import TiltCard from '../../components/motion/TiltCard';
+import PriceEstimator from '../../components/services/PriceEstimator';
+import usePageMeta from '../../hooks/usePageMeta';
 
 export default function Services() {
+  usePageMeta({
+    title: 'Services & Price Estimator | Lakshy Saree Draping',
+    description: 'Explore bespoke saree pre-pleating, bridal draping, and wedding guest draping packages with our interactive price estimator.',
+  });
   return (
     <PublicLayout>
       <section className="py-12 md:py-20 border-b border-outline bg-surface">
@@ -53,7 +59,7 @@ export default function Services() {
           <section className="group bg-surface border border-outline rounded-lg p-6 md:p-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center hover:border-antique-gold transition-colors duration-state-change">
             <div className="lg:col-span-5 aspect-[4/3] rounded overflow-hidden border border-outline bg-surface-container">
               <img
-                src="/assets/images/pre-pleating-box-folded.jpg"
+                src="/assets/images/pre-pleating-box-folded.webp"
                 alt="Neatly pre-pleated and box-folded traditional silk sarees"
                 className="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03]"
                 loading="lazy"
@@ -105,7 +111,7 @@ export default function Services() {
           <section className="group bg-surface border border-outline rounded-lg p-6 md:p-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center hover:border-antique-gold transition-colors duration-state-change">
             <div className="lg:col-span-5 aspect-[4/3] rounded overflow-hidden border border-outline bg-surface-container lg:order-2">
               <img
-                src="/assets/images/bridal-kanjeevaram-pallu.jpg"
+                src="/assets/images/bridal-kanjeevaram-pallu.webp"
                 alt="South Indian bridal Kanjeevaram silk saree pallu with antique gold zari"
                 className="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03]"
                 loading="lazy"
@@ -156,7 +162,7 @@ export default function Services() {
           <section className="group bg-surface border border-outline rounded-lg p-6 md:p-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center hover:border-antique-gold transition-colors duration-state-change">
             <div className="lg:col-span-5 aspect-[4/3] rounded overflow-hidden border border-outline bg-surface-container">
               <img
-                src="/assets/images/wedding-guest-silk-collection.jpg"
+                src="/assets/images/wedding-guest-silk-collection.webp"
                 alt="Curated wedding silk sarees draped neatly in boutique lighting"
                 className="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03]"
                 loading="lazy"
@@ -250,6 +256,8 @@ export default function Services() {
               </div>
             </article>
           </section>
+
+          <PriceEstimator />
         </div>
       </section>
     </PublicLayout>

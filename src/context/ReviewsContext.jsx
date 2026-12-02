@@ -214,7 +214,10 @@ export function ReviewsProvider({ children }) {
       });
 
       if (isSupabaseConfigured && supabase) {
-        await supabase.from('reviews').update({ helpful_count: updatedCount }).eq('id', id);
+        await supabase.rpc('increment_review_helpful', {
+          p_review_id: id,
+          p_delta: delta,
+        });
       }
     },
     [helpfulIds]

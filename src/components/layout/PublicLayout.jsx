@@ -7,6 +7,7 @@ const NAV_ITEMS = [
   { to: '/services', label: 'Services' },
   { to: '/offers', label: 'Offers' },
   { to: '/gallery', label: 'Gallery' },
+  { to: '/track-booking', label: 'Track Booking' },
   { to: '/about', label: 'About' },
   { to: '/contact', label: 'Contact' },
 ];
@@ -46,13 +47,11 @@ export default function PublicLayout({ children, showMobileCta = false }) {
               className="flex items-center gap-2.5 min-w-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-md"
               aria-label="Lakshy Saree Draping Home"
             >
-              <div className="inline-flex items-center justify-center rounded-md bg-[#310A1F] px-2.5 py-1 border border-antique-gold/40 shadow-xs">
-                <img
-                  src="/assets/logo/lakshy-logo-full.png"
-                  alt="Lakshy Saree Draping"
-                  className="h-10 md:h-12 w-auto object-contain"
-                />
-              </div>
+              <img
+                src="/assets/logo/lakshy-logo-transparent.png"
+                alt="Lakshy Saree Draping"
+                className="h-11 md:h-14 w-auto object-contain"
+              />
             </Link>
 
             <nav aria-label="Primary" className="hidden md:flex items-center gap-8">

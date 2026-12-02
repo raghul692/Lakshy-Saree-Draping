@@ -23,6 +23,7 @@ const Contact = lazy(() => import('./pages/public/Contact'));
 const EnquiryResult = lazy(() => import('./pages/public/EnquiryResult'));
 const FAQ = lazy(() => import('./pages/public/FAQ'));
 const BookingHelp = lazy(() => import('./pages/public/BookingHelp'));
+const TrackBooking = lazy(() => import('./pages/public/TrackBooking'));
 const PrivacyPolicy = lazy(() => import('./pages/public/PrivacyPolicy'));
 const TermsConditions = lazy(() => import('./pages/public/TermsConditions'));
 const NotFound = lazy(() => import('./pages/public/NotFound'));
@@ -54,6 +55,7 @@ const Notifications = lazy(() => import('./pages/admin/Notifications'));
 const NotificationDetails = lazy(() => import('./pages/admin/NotificationDetails'));
 const ProfileSettings = lazy(() => import('./pages/admin/ProfileSettings'));
 const ReviewsModeration = lazy(() => import('./pages/admin/ReviewsModeration'));
+const CmsManager = lazy(() => import('./pages/admin/CmsManager'));
 
 function AnalyticsTracker() {
   const { pathname, search } = useLocation();
@@ -91,6 +93,7 @@ export default function App() {
               <Route path="/enquiry-result" element={<EnquiryResult />} />
               <Route path="/faq" element={<FAQ />} />
               <Route path="/booking-help" element={<BookingHelp />} />
+              <Route path="/track-booking" element={<TrackBooking />} />
               <Route path="/legal/privacy-policy" element={<PrivacyPolicy />} />
               <Route path="/legal/terms-conditions" element={<TermsConditions />} />
 
@@ -120,6 +123,7 @@ export default function App() {
               <Route path="/admin/notifications" element={<ProtectedRoute><Notifications /></ProtectedRoute>} />
               <Route path="/admin/notification-details" element={<ProtectedRoute><NotificationDetails /></ProtectedRoute>} />
               <Route path="/admin/reviews" element={<ProtectedRoute><ReviewsModeration /></ProtectedRoute>} />
+              <Route path="/admin/cms" element={<ProtectedRoute><CmsManager /></ProtectedRoute>} />
               <Route path="/admin/profile-settings" element={<ProtectedRoute><ProfileSettings /></ProtectedRoute>} />
 
               {/* 404 Wildcard */}

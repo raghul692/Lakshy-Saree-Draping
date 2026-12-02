@@ -2,10 +2,15 @@ import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import PublicLayout from '../../components/layout/PublicLayout';
 import BackButton from '../../components/common/BackButton';
+import usePageMeta from '../../hooks/usePageMeta';
 import { useToast } from '../../context/ToastContext';
 import { trackEvent } from '../../lib/analytics';
 
 export default function Contact() {
+  usePageMeta({
+    title: 'Contact & Studio Location | Lakshy Saree Draping',
+    description: 'Reach Mrs. Poonguzhali on WhatsApp or phone for saree pre-pleating and bridal draping enquiries in Chengalpattu and Chennai.',
+  });
   const [submitting, setSubmitting] = useState(false);
   const navigate = useNavigate();
   const { showToast } = useToast();

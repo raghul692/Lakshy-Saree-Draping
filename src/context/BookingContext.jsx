@@ -1,5 +1,6 @@
-import React, { createContext, useContext, useState, useCallback } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { trackEvent } from '../lib/analytics';
+import { supabase, isSupabaseConfigured } from '../lib/supabaseClient';
 
 const KEYS = {
   PP_DRAFT: 'lsd_pp_draft',
@@ -32,6 +33,32 @@ function writeJson(key, val) {
   }
 }
 
+function mapDbRowToBooking(row) {
+  if (!row) return null;
+  return {
+    ...(row.details || {}),
+    id: row.id,
+    ref: row.ref,
+    service: row.service,
+    serviceMode: row.service_mode,
+    name: row.name,
+    cc: row.cc,
+    phone: row.phone,
+    email: row.email,
+    contactMethod: row.contact_method,
+    date: row.date,
+    time: row.time,
+    qtyLabel: row.qty_label,
+    extra: row.extra,
+    submittedAt: row.submitted_at,
+    status: row.status,
+    paymentStatus: row.payment_status,
+    quotedAmount: row.quoted_amount || '',
+    advanceAmount: row.advance_amount || '',
+    archived: Boolean(row.archived),
+  };
+}
+
 const BookingContext = createContext(null);
 
 export function BookingProvider({ children }) {
@@ -40,6 +67,66 @@ export function BookingProvider({ children }) {
   const [bookings, setBookings] = useState(() => readJson(KEYS.BOOKINGS, []));
   const [lastBooking, setLastBooking] = useState(() => readJson(KEYS.LAST_BOOKING, null));
   const [demoOverrides, setDemoOverrides] = useState(() => readJson(KEYS.DEMO_OVERRIDES, {}));
+
+  useEffect(() => {
+    if (!isSupabaseConfigured || !supabase) return undefined;
+    let active = true;
+    let channel = null;
+
+    const loadCloudBookings = async () => {
+      const { data: sessionData } = await supabase.auth.getSession();
+      if (!sessionData?.session || !active) return;
+
+      const { data, error } = await supabase
+        .from('bookings')
+        .select('*')
+        .order('created_at', { ascending: false });
+
+      if (!error && data && active) {
+        const mapped = data.map(mapDbRowToBooking).filter(Boolean);
+        setBookings(mapped);
+        writeJson(KEYS.BOOKINGS, mapped);
+      }
+
+      if (!channel && active) {
+        channel = supabase
+          .channel('public:bookings')
+          .on(
+            'postgres_changes',
+            { event: '*', schema: 'public', table: 'bookings' },
+            (payload) => {
+              if (payload.eventType === 'INSERT' && payload.new) {
+                const rec = mapDbRowToBooking(payload.new);
+                setBookings((prev) => (prev.some((b) => b.ref === rec.ref) ? prev : [rec, ...prev]));
+              } else if (payload.eventType === 'UPDATE' && payload.new) {
+                const rec = mapDbRowToBooking(payload.new);
+                setBookings((prev) => prev.map((b) => (b.ref === rec.ref ? rec : b)));
+              } else if (payload.eventType === 'DELETE' && payload.old) {
+                setBookings((prev) => prev.filter((b) => b.id !== payload.old.id));
+              }
+            }
+          )
+          .subscribe();
+      }
+    };
+
+    loadCloudBookings();
+
+    const { data: authSub } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (session) {
+        loadCloudBookings();
+      } else if (channel) {
+        supabase.removeChannel(channel);
+        channel = null;
+      }
+    });
+
+    return () => {
+      active = false;
+      authSub?.subscription?.unsubscribe();
+      if (channel) supabase.removeChannel(channel);
+    };
+  }, []);
 
   const savePrePleatingDraft = useCallback((patch) => {
     setPpDraft((prev) => {
@@ -67,7 +154,7 @@ export function BookingProvider({ children }) {
     try { localStorage.removeItem(KEYS.DR_DRAFT); } catch {}
   }, []);
 
-  const submitBooking = useCallback((payload) => {
+  const submitBooking = useCallback(async (payload) => {
     const existing = new Set(readJson(KEYS.BOOKINGS, []).map((b) => b.ref));
     let ref;
     do {
@@ -86,6 +173,46 @@ export function BookingProvider({ children }) {
       ...payload,
     };
 
+    if (isSupabaseConfigured && supabase) {
+      const dbPayload = {
+        ref: record.ref,
+        service: record.service || 'Saree Service',
+        service_mode: record.serviceMode || (String(record.service || '').toLowerCase().includes('drap') ? 'draping' : 'pre-pleating'),
+        name: record.name || 'Customer',
+        cc: record.cc || '+91',
+        phone: record.phone || '',
+        email: record.email || '',
+        contact_method: record.contactMethod || 'WhatsApp',
+        date: record.date || '',
+        time: record.time || '',
+        qty_label: record.qtyLabel || '',
+        extra: record.extra || '',
+        submitted_at: submittedAt,
+        status: 'New',
+        payment_status: 'Unpaid',
+        archived: false,
+        details: payload,
+      };
+      // Non-blocking cloud insert + email notification
+      supabase.from('bookings').insert([dbPayload]).then(({ error }) => {
+        if (!error) {
+          supabase.functions
+            .invoke('booking-notify', {
+              body: {
+                ref: record.ref,
+                name: record.name,
+                email: record.email,
+                phone: `${record.cc || '+91'} ${record.phone || ''}`.trim(),
+                service: record.service,
+                date: record.date,
+                extra: record.extra || record.qtyLabel,
+              },
+            })
+            .catch(() => {});
+        }
+      });
+    }
+
     const nextList = [record, ...readJson(KEYS.BOOKINGS, [])];
     writeJson(KEYS.BOOKINGS, nextList);
     writeJson(KEYS.LAST_BOOKING, record);
@@ -98,7 +225,7 @@ export function BookingProvider({ children }) {
     return record;
   }, []);
 
-  const mutateBooking = useCallback((ref, patch) => {
+  const mutateBooking = useCallback(async (ref, patch) => {
     if (!ref) return;
     const current = readJson(KEYS.BOOKINGS, []);
     const idx = current.findIndex((b) => b.ref === ref);
@@ -113,6 +240,18 @@ export function BookingProvider({ children }) {
         writeJson(KEYS.DEMO_OVERRIDES, next);
         return next;
       });
+    }
+
+    if (isSupabaseConfigured && supabase) {
+      const dbPatch = {};
+      if ('status' in patch) dbPatch.status = patch.status;
+      if ('paymentStatus' in patch) dbPatch.payment_status = patch.paymentStatus;
+      if ('quotedAmount' in patch) dbPatch.quoted_amount = patch.quotedAmount;
+      if ('advanceAmount' in patch) dbPatch.advance_amount = patch.advanceAmount;
+      if ('archived' in patch) dbPatch.archived = patch.archived;
+      if (Object.keys(dbPatch).length > 0) {
+        await supabase.from('bookings').update(dbPatch).eq('ref', ref);
+      }
     }
   }, []);
 

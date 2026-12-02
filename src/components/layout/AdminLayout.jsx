@@ -9,6 +9,7 @@ const SIDEBAR_ITEMS = [
   { to: '/admin/calendar-conflicts', icon: 'calendar_month', label: 'Calendar / Conflicts' },
   { to: '/admin/notifications', icon: 'notifications', label: 'Notifications' },
   { to: '/admin/reviews', icon: 'star', label: 'Reviews' },
+  { to: '/admin/cms', icon: 'photo_library', label: 'CMS (Gallery & Offers)' },
   { to: '/admin/profile-settings', icon: 'manage_accounts', label: 'Profile & Settings' },
 ];
 

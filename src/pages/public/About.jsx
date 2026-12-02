@@ -2,8 +2,13 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import PublicLayout from '../../components/layout/PublicLayout';
 import BackButton from '../../components/common/BackButton';
+import usePageMeta from '../../hooks/usePageMeta';
 
 export default function About() {
+  usePageMeta({
+    title: 'About Mrs. Poonguzhali | Lakshy Saree Draping',
+    description: 'Learn about Lakshy Saree Draping, founded by Mrs. Poonguzhali for bespoke saree pre-pleating and bridal draping.',
+  });
   return (
     <PublicLayout>
       <div className="py-12 md:py-16">
@@ -31,7 +36,7 @@ export default function About() {
             <div className="lg:col-span-5">
               <div className="aspect-[4/3] rounded-lg overflow-hidden border border-outline bg-surface-container">
                 <img
-                  src="/assets/images/about-silk-zari-folds.jpg"
+                  src="/assets/images/about-silk-zari-folds.webp"
                   alt="Fine Indian silk saree fabric folds and zari detailing in boutique daylight"
                   className="w-full h-full object-cover"
                   decoding="async"

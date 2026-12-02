@@ -1,10 +1,10 @@
 import React, { useState } from 'react';
 
 export default function BeforeAfterSlider({
-  beforeImg = '/assets/images/about-silk-zari-folds.jpg',
+  beforeImg = '/assets/images/about-silk-zari-folds.webp',
   beforeAlt = 'Unpleated handwoven Kanjeevaram silk saree folds',
   beforeLabel = 'Unpleated Silk',
-  afterImg = '/assets/images/pre-pleating-box-folded.jpg',
+  afterImg = '/assets/images/pre-pleating-box-folded.webp',
   afterAlt = 'Precision pre-pleated and box-folded silk sarees ready to wear',
   afterLabel = 'Pre-Pleated & Box-Folded',
 }) {

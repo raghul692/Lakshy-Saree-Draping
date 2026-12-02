@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import PublicLayout from '../../components/layout/PublicLayout';
 import BackButton from '../../components/common/BackButton';
+import usePageMeta from '../../hooks/usePageMeta';
 import AnimatedAccordion from '../../components/motion/AnimatedAccordion';
 
 const FAQ_TABS = [
@@ -51,6 +52,10 @@ const FAQ_ITEMS = [
 ];
 
 export default function FAQ() {
+  usePageMeta({
+    title: 'Frequently Asked Questions | Lakshy Saree Draping',
+    description: 'Answers about saree pre-pleating turnaround, box-folding, bridal draping timings, and booking confirmation.',
+  });
   const [activeCat, setActiveCat] = useState('all');
   const visible = activeCat === 'all' ? FAQ_ITEMS : FAQ_ITEMS.filter((i) => i.cat === activeCat);
 
