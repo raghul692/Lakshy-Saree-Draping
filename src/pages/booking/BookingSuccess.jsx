@@ -167,6 +167,14 @@ export default function BookingSuccess() {
                 <span>Add to Calendar (.ics)</span>
               </button>
             </div>
+            <Link
+              to={`/track-booking?ref=${encodeURIComponent(displayRef)}`}
+              className="min-h-[44px] w-full inline-flex items-center justify-center gap-2 px-6 py-3 rounded bg-primary text-on-primary font-label text-label-lg hover:bg-secondary"
+            >
+              <span className="material-symbols-outlined text-title-md" aria-hidden="true">track_changes</span>
+              <span>Track Live Booking Status</span>
+            </Link>
+
             <a
               href={waUrl}
               target="_blank"

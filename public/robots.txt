@@ -2,4 +2,4 @@ User-agent: *
 Allow: /
 Disallow: /admin/
 
-Sitemap: https://lakshydraping.com/sitemap.xml
+Sitemap: https://lakshysareedraping.vercel.app/sitemap.xml

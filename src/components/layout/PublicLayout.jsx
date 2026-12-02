@@ -172,6 +172,9 @@ export default function PublicLayout({ children, showMobileCta = false }) {
               <Link to="/booking/draping" className="font-body text-body-sm text-on-primary/80 hover:text-gold-container">
                 Bridal &amp; Event Draping
               </Link>
+              <Link to="/track-booking" className="font-body text-body-sm text-on-primary/80 hover:text-gold-container">
+                Track Your Booking
+              </Link>
               <Link to="/booking-help" className="font-body text-body-sm text-on-primary/80 hover:text-gold-container">
                 Booking Help
               </Link>
