@@ -154,7 +154,7 @@ export function BookingProvider({ children }) {
     try { localStorage.removeItem(KEYS.DR_DRAFT); } catch {}
   }, []);
 
-  const submitBooking = useCallback(async (payload) => {
+  const submitBooking = useCallback((payload) => {
     const existing = new Set(readJson(KEYS.BOOKINGS, []).map((b) => b.ref));
     let ref;
     do {
