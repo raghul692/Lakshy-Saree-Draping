@@ -17,13 +17,21 @@ export default function Offers() {
 
   useEffect(() => {
     if (!isSupabaseConfigured || !supabase) return;
+    const today = new Date().toISOString().split('T')[0];
     supabase
       .from('seasonal_offers')
       .select('*')
       .eq('is_active', true)
       .order('created_at', { ascending: false })
       .then(({ data, error }) => {
-        if (!error && Array.isArray(data)) setCmsOffers(data);
+        if (!error && Array.isArray(data)) {
+          const valid = data.filter((o) => {
+            if (o.starts_at && o.starts_at > today) return false;
+            if (o.ends_at && o.ends_at < today) return false;
+            return true;
+          });
+          setCmsOffers(valid);
+        }
       });
   }, []);
 

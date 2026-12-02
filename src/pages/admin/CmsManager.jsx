@@ -1,9 +1,22 @@
 import React, { useEffect, useState } from 'react';
 import AdminLayout from '../../components/layout/AdminLayout';
+import ModalDialog from '../../components/common/ModalDialog';
 import { supabase, isSupabaseConfigured } from '../../lib/supabaseClient';
 import { useToast } from '../../context/ToastContext';
+import { compressImageFile } from '../../lib/imageCompress';
+import { logAdminAction } from '../../lib/auditLogger';
 
 const CATEGORIES = ['Bridal Draping', 'Saree Pre-Pleating', 'Wedding Draping', 'Traditional Saree Styling'];
+
+function extractStoragePath(row) {
+  if (row?.storage_path) return row.storage_path;
+  const marker = '/gallery-media/';
+  const idx = String(row?.image_url || '').indexOf(marker);
+  if (idx >= 0) {
+    return decodeURIComponent(row.image_url.slice(idx + marker.length).split('?')[0]);
+  }
+  return '';
+}
 
 export default function CmsManager() {
   const { showToast } = useToast();
@@ -11,15 +24,49 @@ export default function CmsManager() {
   const [galleryRows, setGalleryRows] = useState([]);
   const [offerRows, setOfferRows] = useState([]);
   const [busy, setBusy] = useState(false);
-  const [confirmDelete, setConfirmDelete] = useState(null);
-  const [gPreviewUrl, setGPreviewUrl] = useState('');
 
-  // Gallery form
+  // Add gallery form
   const [gTitle, setGTitle] = useState('');
   const [gCategory, setGCategory] = useState(CATEGORIES[0]);
   const [gFabric, setGFabric] = useState('Kanjeevaram Silk');
   const [gCaption, setGCaption] = useState('');
+  const [gFeatured, setGFeatured] = useState(false);
   const [gFile, setGFile] = useState(null);
+  const [gPreviewUrl, setGPreviewUrl] = useState('');
+
+  // Edit gallery modal
+  const [editGallery, setEditGallery] = useState(null);
+  const [deleteTarget, setDeleteTarget] = useState(null); // { kind: 'gallery' | 'offer', row }
+
+  // Add offer form
+  const [oTitle, setOTitle] = useState('');
+  const [oBadge, setOBadge] = useState('Muhurtham Special');
+  const [oDesc, setODesc] = useState('');
+  const [oDiscount, setODiscount] = useState('');
+  const [oValid, setOValid] = useState('');
+  const [oStartsAt, setOStartsAt] = useState('');
+  const [oEndsAt, setOEndsAt] = useState('');
+
+  // Edit offer modal
+  const [editOffer, setEditOffer] = useState(null);
+
+  const loadData = async () => {
+    if (!isSupabaseConfigured || !supabase) return;
+    const [gRes, oRes] = await Promise.all([
+      supabase
+        .from('gallery_items')
+        .select('*')
+        .order('sort_order', { ascending: true })
+        .order('created_at', { ascending: false }),
+      supabase.from('seasonal_offers').select('*').order('created_at', { ascending: false }),
+    ]);
+    if (!gRes.error && gRes.data) setGalleryRows(gRes.data);
+    if (!oRes.error && oRes.data) setOfferRows(oRes.data);
+  };
+
+  useEffect(() => {
+    loadData();
+  }, []);
 
   const handleFilePick = (file) => {
     if (!file) {
@@ -31,65 +78,69 @@ export default function CmsManager() {
       showToast('Please select a valid image file (WebP, JPG, or PNG).', 'error');
       return;
     }
-    if (file.size > 5 * 1024 * 1024) {
-      showToast('Image must be under 5 MB.', 'error');
+    if (file.size > 10 * 1024 * 1024) {
+      showToast('Source image must be under 10 MB.', 'error');
       return;
     }
     setGFile(file);
     setGPreviewUrl(URL.createObjectURL(file));
   };
 
-  // Offer form
-  const [oTitle, setOTitle] = useState('');
-  const [oBadge, setOBadge] = useState('Muhurtham Special');
-  const [oDesc, setODesc] = useState('');
-  const [oDiscount, setODiscount] = useState('');
-  const [oValid, setOValid] = useState('');
-
-  const loadData = async () => {
-    if (!isSupabaseConfigured || !supabase) return;
-    const [gRes, oRes] = await Promise.all([
-      supabase.from('gallery_items').select('*').order('created_at', { ascending: false }),
-      supabase.from('seasonal_offers').select('*').order('created_at', { ascending: false }),
-    ]);
-    if (!gRes.error && gRes.data) setGalleryRows(gRes.data);
-    if (!oRes.error && oRes.data) setOfferRows(oRes.data);
-  };
-
-  useEffect(() => {
-    loadData();
-  }, []);
-
   const handleAddPhoto = async (e) => {
     e.preventDefault();
     if (!gTitle.trim() || !gFile) {
-      showToast('Please enter a title and choose an image file', 'error');
+      showToast('Please enter a title and choose an image file.', 'error');
       return;
     }
     setBusy(true);
     try {
-      const ext = gFile.name.split('.').pop() || 'webp';
+      const optimized = await compressImageFile(gFile, { maxWidth: 1600, quality: 0.85 });
+      const ext = optimized.name.split('.').pop() || 'webp';
       const path = `cms-${Date.now()}.${ext}`;
-      const { error: upErr } = await supabase.storage.from('gallery-media').upload(path, gFile, { upsert: true });
+      const { error: upErr } = await supabase.storage
+        .from('gallery-media')
+        .upload(path, optimized, { upsert: true, contentType: optimized.type || 'image/webp' });
       if (upErr) throw upErr;
 
       const { data: pub } = supabase.storage.from('gallery-media').getPublicUrl(path);
-      const { error: insErr } = await supabase.from('gallery_items').insert([
-        {
-          title: gTitle.trim(),
-          category: gCategory,
-          fabric: gFabric.trim() || 'Pure Silk',
-          caption: gCaption.trim(),
-          image_url: pub.publicUrl,
-          is_published: true,
-        },
-      ]);
-      if (insErr) throw insErr;
+      const nextSort = galleryRows.length > 0 ? Math.max(...galleryRows.map((r) => Number(r.sort_order || 0))) + 1 : 1;
+
+      const { data: inserted, error: insErr } = await supabase
+        .from('gallery_items')
+        .insert([
+          {
+            title: gTitle.trim(),
+            category: gCategory,
+            fabric: gFabric.trim() || 'Pure Silk',
+            caption: gCaption.trim(),
+            image_url: pub.publicUrl,
+            storage_path: path,
+            is_featured: gFeatured,
+            is_published: true,
+            sort_order: nextSort,
+          },
+        ])
+        .select()
+        .single();
+      if (insErr) {
+        await supabase.storage.from('gallery-media').remove([path]).catch(() => {});
+        throw insErr;
+      }
+
+      await logAdminAction({
+        action: 'GALLERY_CREATED',
+        targetType: 'gallery_items',
+        targetId: inserted.id,
+        summary: `Uploaded gallery photo "${inserted.title}" (${path})`,
+        afterData: inserted,
+      });
 
       setGTitle('');
       setGCaption('');
+      setGFeatured(false);
       setGFile(null);
-      showToast('Gallery photo published to live site');
+      setGPreviewUrl('');
+      showToast('Compressed image uploaded & published to live gallery!', 'success');
       await loadData();
     } catch (err) {
       showToast(err.message || 'Upload failed', 'error');
@@ -98,30 +149,98 @@ export default function CmsManager() {
     }
   };
 
+  const handleSaveGalleryEdit = async (e) => {
+    e.preventDefault();
+    if (!editGallery) return;
+    const { id, title, category, fabric, caption, is_featured } = editGallery;
+    const { error } = await supabase
+      .from('gallery_items')
+      .update({
+        title: title.trim(),
+        category,
+        fabric: fabric.trim(),
+        caption: caption.trim(),
+        is_featured: Boolean(is_featured),
+      })
+      .eq('id', id);
+    if (error) {
+      showToast(error.message || 'Could not update photo details', 'error');
+      return;
+    }
+    await logAdminAction({
+      action: 'GALLERY_UPDATED',
+      targetType: 'gallery_items',
+      targetId: id,
+      summary: `Edited gallery item "${title}"`,
+    });
+    setEditGallery(null);
+    showToast('Gallery details updated.', 'success');
+    loadData();
+  };
+
+  const moveGalleryItem = async (idx, dir) => {
+    const targetIdx = idx + dir;
+    if (targetIdx < 0 || targetIdx >= galleryRows.length) return;
+    const a = galleryRows[idx];
+    const b = galleryRows[targetIdx];
+    const orderA = Number(a.sort_order ?? idx);
+    const orderB = Number(b.sort_order ?? targetIdx);
+    const finalB = orderA === orderB ? targetIdx + (dir > 0 ? 1 : -1) : orderA;
+
+    await Promise.all([
+      supabase.from('gallery_items').update({ sort_order: orderB === orderA ? targetIdx : orderB }).eq('id', a.id),
+      supabase.from('gallery_items').update({ sort_order: finalB }).eq('id', b.id),
+    ]);
+    loadData();
+  };
+
+  const toggleGalleryPublish = async (row) => {
+    const { error } = await supabase
+      .from('gallery_items')
+      .update({ is_published: !row.is_published })
+      .eq('id', row.id);
+    if (!error) loadData();
+  };
+
   const handleAddOffer = async (e) => {
     e.preventDefault();
     if (!oTitle.trim() || !oDesc.trim()) {
-      showToast('Please enter offer title and description', 'error');
+      showToast('Please enter offer title and description.', 'error');
       return;
     }
     setBusy(true);
     try {
-      const { error } = await supabase.from('seasonal_offers').insert([
-        {
-          title: oTitle.trim(),
-          badge: oBadge.trim() || 'Seasonal Offer',
-          description: oDesc.trim(),
-          discount_note: oDiscount.trim(),
-          valid_until: oValid.trim(),
-          is_active: true,
-        },
-      ]);
+      const { data: inserted, error } = await supabase
+        .from('seasonal_offers')
+        .insert([
+          {
+            title: oTitle.trim(),
+            badge: oBadge.trim() || 'Seasonal Offer',
+            description: oDesc.trim(),
+            discount_note: oDiscount.trim(),
+            valid_until: oValid.trim(),
+            starts_at: oStartsAt || null,
+            ends_at: oEndsAt || null,
+            is_active: true,
+          },
+        ])
+        .select()
+        .single();
       if (error) throw error;
+      await logAdminAction({
+        action: 'OFFER_CREATED',
+        targetType: 'seasonal_offers',
+        targetId: inserted.id,
+        summary: `Published seasonal offer "${inserted.title}"`,
+        afterData: inserted,
+      });
       setOTitle('');
       setODesc('');
       setODiscount('');
       setOValid('');
-      showToast('Seasonal offer published');
+      setOStartsAt('');
+      setOEndsAt('');
+      showToast('Seasonal offer published live.', 'success');
       await loadData();
     } catch (err) {
       showToast(err.message || 'Failed to save offer', 'error');
@@ -130,14 +249,34 @@ export default function CmsManager() {
     }
   };
 
-  const toggleGalleryPublish = async (row) => {
-    await supabase.from('gallery_items').update({ is_published: !row.is_published }).eq('id', row.id);
-    loadData();
-  };
-
-  const deleteGalleryRow = async (id) => {
-    await supabase.from('gallery_items').delete().eq('id', id);
-    showToast('Gallery item removed');
+  const handleSaveOfferEdit = async (e) => {
+    e.preventDefault();
+    if (!editOffer) return;
+    const { id, title, badge, description, discount_note, valid_until, starts_at, ends_at } = editOffer;
+    const { error } = await supabase
+      .from('seasonal_offers')
+      .update({
+        title: title.trim(),
+        badge: badge.trim(),
+        description: description.trim(),
+        discount_note: discount_note.trim(),
+        valid_until: valid_until.trim(),
+        starts_at: starts_at || null,
+        ends_at: ends_at || null,
+      })
+      .eq('id', id);
+    if (error) {
+      showToast(error.message || 'Failed to update offer', 'error');
+      return;
+    }
+    await logAdminAction({
+      action: 'OFFER_UPDATED',
+      targetType: 'seasonal_offers',
+      targetId: id,
+      summary: `Updated seasonal offer "${title}"`,
+    });
+    setEditOffer(null);
+    showToast('Offer updated.', 'success');
     loadData();
   };
 
@@ -146,9 +285,46 @@ export default function CmsManager() {
     loadData();
   };
 
-  const deleteOfferRow = async (id) => {
-    await supabase.from('seasonal_offers').delete().eq('id', id);
-    showToast('Offer deleted');
+  const confirmDeleteAction = async () => {
+    if (!deleteTarget) return;
+    const { kind, row } = deleteTarget;
+    if (kind === 'gallery') {
+      const storagePath = extractStoragePath(row);
+      if (storagePath) {
+        const { error: stErr } = await supabase.storage.from('gallery-media').remove([storagePath]);
+        if (stErr) {
+          showToast(`Storage warning (${stErr.message}); removing DB record.`, 'warning');
+        }
+      }
+      const { error: dbErr } = await supabase.from('gallery_items').delete().eq('id', row.id);
+      if (dbErr) {
+        showToast(dbErr.message || 'Failed to delete gallery item', 'error');
+        return;
+      }
+      await logAdminAction({
+        action: 'GALLERY_DELETED',
+        targetType: 'gallery_items',
+        targetId: row.id,
+        summary: `Deleted gallery item "${row.title}" and storage object "${storagePath}"`,
+        beforeData: row,
+      });
+      showToast('Gallery photo & Storage file deleted cleanly.', 'success');
+    } else if (kind === 'offer') {
+      const { error } = await supabase.from('seasonal_offers').delete().eq('id', row.id);
+      if (error) {
+        showToast(error.message || 'Failed to delete offer', 'error');
+        return;
+      }
+      await logAdminAction({
+        action: 'OFFER_DELETED',
+        targetType: 'seasonal_offers',
+        targetId: row.id,
+        summary: `Deleted seasonal offer "${row.title}"`,
+        beforeData: row,
+      });
+      showToast('Offer deleted.', 'success');
+    }
+    setDeleteTarget(null);
     loadData();
   };
 
@@ -158,10 +334,10 @@ export default function CmsManager() {
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
             <h1 className="font-display text-display-md-mobile md:text-display-md text-on-surface">
-              Boutique CMS Manager
+              Boutique CMS &amp; Media Storage
             </h1>
             <p className="font-body text-body-sm text-on-surface-muted">
-              Publish new bridal photos and seasonal Muhurtham offers directly to the live website without code changes.
+              Auto-compressed WebP uploads, drag-free ordering, featured flags, atomic Storage cleanup, and scheduled Muhurtham offers.
             </p>
           </div>
           <div className="inline-flex rounded border border-outline-strong bg-surface p-1">
@@ -185,8 +361,8 @@ export default function CmsManager() {
 
         {tab === 'gallery' ? (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-            <form onSubmit={handleAddPhoto} className="lg:col-span-5 bg-surface border border-outline rounded-lg p-5 flex flex-col gap-4">
-              <h2 className="font-headline text-headline-md text-on-surface">Add New Gallery Photo</h2>
+            <form onSubmit={handleAddPhoto} className="lg:col-span-5 bg-surface border border-outline rounded-lg p-5 flex flex-col gap-4 h-fit">
+              <h2 className="font-headline text-headline-md text-on-surface">Upload New Gallery Photo</h2>
               <label className="flex flex-col gap-1">
                 <span className="font-label text-label-sm">Title *</span>
                 <input
@@ -197,27 +373,29 @@ export default function CmsManager() {
                   className="min-h-[44px] px-3 rounded border border-outline-strong bg-surface"
                 />
               </label>
-              <label className="flex flex-col gap-1">
-                <span className="font-label text-label-sm">Category</span>
-                <select
-                  value={gCategory}
-                  onChange={(e) => setGCategory(e.target.value)}
-                  className="min-h-[44px] px-3 rounded border border-outline-strong bg-surface"
-                >
-                  {CATEGORIES.map((c) => (
-                    <option key={c} value={c}>{c}</option>
-                  ))}
-                </select>
-              </label>
-              <label className="flex flex-col gap-1">
-                <span className="font-label text-label-sm">Fabric</span>
-                <input
-                  type="text"
-                  value={gFabric}
-                  onChange={(e) => setGFabric(e.target.value)}
-                  className="min-h-[44px] px-3 rounded border border-outline-strong bg-surface"
-                />
-              </label>
+              <div className="grid grid-cols-2 gap-3">
+                <label className="flex flex-col gap-1">
+                  <span className="font-label text-label-sm">Category</span>
+                  <select
+                    value={gCategory}
+                    onChange={(e) => setGCategory(e.target.value)}
+                    className="min-h-[44px] px-3 rounded border border-outline-strong bg-surface"
+                  >
+                    {CATEGORIES.map((c) => (
+                      <option key={c} value={c}>{c}</option>
+                    ))}
+                  </select>
+                </label>
+                <label className="flex flex-col gap-1">
+                  <span className="font-label text-label-sm">Fabric</span>
+                  <input
+                    type="text"
+                    value={gFabric}
+                    onChange={(e) => setGFabric(e.target.value)}
+                    className="min-h-[44px] px-3 rounded border border-outline-strong bg-surface"
+                  />
+                </label>
+              </div>
               <label className="flex flex-col gap-1">
                 <span className="font-label text-label-sm">Caption</span>
                 <textarea
@@ -227,8 +405,12 @@ export default function CmsManager() {
                   className="p-3 rounded border border-outline-strong bg-surface"
                 />
               </label>
+              <label className="inline-flex items-center gap-2 cursor-pointer">
+                <input type="checkbox" checked={gFeatured} onChange={(e) => setGFeatured(e.target.checked)} className="rounded text-primary" />
+                <span className="font-label text-label-sm text-on-surface">Mark as Featured Portfolio Piece</span>
+              </label>
               <label className="flex flex-col gap-1">
-                <span className="font-label text-label-sm">Image File (WebP / JPG / PNG, max 5 MB) *</span>
+                <span className="font-label text-label-sm">Image File (Auto-compressed to WebP) *</span>
                 <input
                   type="file"
                   accept="image/*"
@@ -246,56 +428,75 @@ export default function CmsManager() {
                 disabled={busy}
                 className="min-h-[44px] px-5 rounded bg-primary text-on-primary font-label text-label-lg hover:bg-secondary disabled:opacity-60"
               >
-                {busy ? 'Uploading...' : 'Publish Photo'}
+                {busy ? 'Compressing & Uploading...' : 'Publish Photo'}
               </button>
             </form>
 
             <div className="lg:col-span-7 flex flex-col gap-3">
               {galleryRows.length === 0 ? (
                 <div className="bg-surface border border-outline rounded-lg p-6 text-center text-on-surface-muted font-body text-body-sm">
-                  No custom CMS photos yet. The 50 curated portfolio photos remain active on `/gallery`.
+                  No custom CMS photos uploaded yet. Static curated portfolio remains live on `/gallery`.
                 </div>
               ) : (
-                galleryRows.map((row) => (
-                  <div key={row.id} className="bg-surface border border-outline rounded-lg p-4 flex items-center gap-4">
-                    <img src={row.image_url} alt={row.title} className="w-16 h-16 rounded object-cover shrink-0 border border-outline" />
-                    <div className="flex-1 min-w-0">
-                      <p className="font-title text-title-md text-on-surface truncate">{row.title}</p>
-                      <p className="font-body text-body-sm text-on-surface-muted truncate">{row.category} · {row.fabric}</p>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => toggleGalleryPublish(row)}
-                      className="px-3 py-1.5 rounded border border-outline text-label-sm font-label"
-                    >
-                      {row.is_published ? 'Published' : 'Hidden'}
-                    </button>
-                    {confirmDelete === `g-${row.id}` ? (
-                      <>
-                        <button
-                          type="button"
-                          onClick={() => { setConfirmDelete(null); deleteGalleryRow(row.id); }}
-                          className="px-3 py-1.5 rounded bg-error text-on-error text-label-sm font-label"
-                        >
-                          Confirm
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setConfirmDelete(null)}
-                          className="px-2.5 py-1.5 rounded border border-outline text-label-sm font-label"
-                        >
-                          Cancel
-                        </button>
-                      </>
-                    ) : (
+                galleryRows.map((row, idx) => (
+                  <div key={row.id} className="bg-surface border border-outline rounded-lg p-4 flex flex-wrap sm:flex-nowrap items-center gap-3">
+                    <div className="flex sm:flex-col gap-1 shrink-0">
                       <button
                         type="button"
-                        onClick={() => setConfirmDelete(`g-${row.id}`)}
+                        disabled={idx === 0}
+                        onClick={() => moveGalleryItem(idx, -1)}
+                        aria-label="Move up"
+                        className="w-7 h-7 rounded border border-outline flex items-center justify-center disabled:opacity-30"
+                      >
+                        <span className="material-symbols-outlined text-[16px]">arrow_upward</span>
+                      </button>
+                      <button
+                        type="button"
+                        disabled={idx === galleryRows.length - 1}
+                        onClick={() => moveGalleryItem(idx, 1)}
+                        aria-label="Move down"
+                        className="w-7 h-7 rounded border border-outline flex items-center justify-center disabled:opacity-30"
+                      >
+                        <span className="material-symbols-outlined text-[16px]">arrow_downward</span>
+                      </button>
+                    </div>
+                    <img src={row.image_url} alt={row.title} className="w-16 h-16 rounded object-cover shrink-0 border border-outline" />
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center gap-2">
+                        <p className="font-title text-title-md text-on-surface truncate">{row.title}</p>
+                        {row.is_featured && (
+                          <span className="px-2 py-0.5 rounded-full bg-gold-container text-on-gold-container font-label text-[10px]">
+                            Featured
+                          </span>
+                        )}
+                      </div>
+                      <p className="font-body text-body-sm text-on-surface-muted truncate">
+                        {row.category} · {row.fabric}
+                      </p>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => setEditGallery({ ...row })}
+                        className="px-3 py-1.5 rounded border border-outline-strong text-label-sm font-label text-primary"
+                      >
+                        Edit
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => toggleGalleryPublish(row)}
+                        className="px-3 py-1.5 rounded border border-outline text-label-sm font-label"
+                      >
+                        {row.is_published ? 'Published' : 'Hidden'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setDeleteTarget({ kind: 'gallery', row })}
                         className="px-3 py-1.5 rounded border border-error/40 text-error text-label-sm font-label"
                       >
                         Delete
                       </button>
-                    )}
+                    </div>
                   </div>
                 ))
               )}
@@ -303,7 +504,7 @@ export default function CmsManager() {
           </div>
         ) : (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-            <form onSubmit={handleAddOffer} className="lg:col-span-5 bg-surface border border-outline rounded-lg p-5 flex flex-col gap-4">
+            <form onSubmit={handleAddOffer} className="lg:col-span-5 bg-surface border border-outline rounded-lg p-5 flex flex-col gap-4 h-fit">
               <h2 className="font-headline text-headline-md text-on-surface">Publish Seasonal Offer</h2>
               <label className="flex flex-col gap-1">
                 <span className="font-label text-label-sm">Offer Title *</span>
@@ -326,16 +527,36 @@ export default function CmsManager() {
                   />
                 </label>
                 <label className="flex flex-col gap-1">
-                  <span className="font-label text-label-sm">Discount Highlight</span>
+                  <span className="font-label text-label-sm">Valid Text</span>
                   <input
                     type="text"
-                    value={oDiscount}
-                    onChange={(e) => setODiscount(e.target.value)}
-                    placeholder="e.g., 15% Off 10+ Sarees"
+                    value={oValid}
+                    onChange={(e) => setOValid(e.target.value)}
+                    placeholder="Till Dec 31"
                     className="min-h-[44px] px-3 rounded border border-outline-strong bg-surface"
                   />
                 </label>
               </div>
+              <div className="grid grid-cols-2 gap-3">
+                <label className="flex flex-col gap-1">
+                  <span className="font-label text-label-sm">Start Date</span>
+                  <input type="date" value={oStartsAt} onChange={(e) => setOStartsAt(e.target.value)} className="min-h-[44px] px-3 rounded border border-outline-strong bg-surface font-mono" />
+                </label>
+                <label className="flex flex-col gap-1">
+                  <span className="font-label text-label-sm">End Date</span>
+                  <input type="date" value={oEndsAt} onChange={(e) => setOEndsAt(e.target.value)} className="min-h-[44px] px-3 rounded border border-outline-strong bg-surface font-mono" />
+                </label>
+              </div>
+              <label className="flex flex-col gap-1">
+                <span className="font-label text-label-sm">Discount Highlight</span>
+                <input
+                  type="text"
+                  value={oDiscount}
+                  onChange={(e) => setODiscount(e.target.value)}
+                  placeholder="e.g., Flat ₹500 Off on 8+ Sarees"
+                  className="min-h-[44px] px-3 rounded border border-outline-strong bg-surface"
+                />
+              </label>
               <label className="flex flex-col gap-1">
                 <span className="font-label text-label-sm">Description *</span>
                 <textarea
@@ -345,39 +566,44 @@ export default function CmsManager() {
                   className="p-3 rounded border border-outline-strong bg-surface"
                 />
               </label>
-              <label className="flex flex-col gap-1">
-                <span className="font-label text-label-sm">Valid Until</span>
-                <input
-                  type="text"
-                  value={oValid}
-                  onChange={(e) => setOValid(e.target.value)}
-                  placeholder="e.g., Valid through Feb 2027"
-                  className="min-h-[44px] px-3 rounded border border-outline-strong bg-surface"
-                />
-              </label>
               <button
                 type="submit"
                 disabled={busy}
                 className="min-h-[44px] px-5 rounded bg-primary text-on-primary font-label text-label-lg hover:bg-secondary disabled:opacity-60"
               >
-                {busy ? 'Saving...' : 'Publish Offer'}
+                {busy ? 'Publishing...' : 'Publish Offer'}
               </button>
             </form>
 
             <div className="lg:col-span-7 flex flex-col gap-3">
               {offerRows.length === 0 ? (
                 <div className="bg-surface border border-outline rounded-lg p-6 text-center text-on-surface-muted font-body text-body-sm">
-                  No active CMS offers yet. `/offers` shows the default enquiry notice.
+                  No seasonal offers published yet. `/offers` shows the direct enquiry card when empty.
                 </div>
               ) : (
                 offerRows.map((row) => (
-                  <div key={row.id} className="bg-surface border border-outline rounded-lg p-4 flex items-center justify-between gap-4">
-                    <div className="min-w-0">
-                      <span className="font-label text-label-sm text-antique-gold-text">{row.badge}</span>
-                      <p className="font-title text-title-md text-on-surface">{row.title}</p>
-                      <p className="font-body text-body-sm text-on-surface-muted">{row.description}</p>
+                  <div key={row.id} className="bg-surface border border-outline rounded-lg p-4 flex flex-wrap items-start justify-between gap-4">
+                    <div className="flex-1 min-w-0">
+                      <span className="px-2 py-0.5 rounded bg-gold-container text-on-gold-container font-label text-[11px]">
+                        {row.badge}
+                      </span>
+                      <p className="font-headline text-headline-sm text-on-surface mt-1">{row.title}</p>
+                      {row.discount_note && <p className="font-label text-label-sm text-primary">{row.discount_note}</p>}
+                      <p className="font-body text-body-sm text-on-surface-muted mt-1">{row.description}</p>
+                      {(row.starts_at || row.ends_at) && (
+                        <p className="font-mono text-[12px] text-on-surface-muted mt-1 tabular-nums">
+                          Window: {row.starts_at || 'Now'} → {row.ends_at || 'Ongoing'}
+                        </p>
+                      )}
                     </div>
-                    <div className="flex items-center gap-2 shrink-0">
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setEditOffer({ ...row })}
+                        className="px-3 py-1.5 rounded border border-outline-strong text-label-sm font-label text-primary"
+                      >
+                        Edit
+                      </button>
                       <button
                         type="button"
                         onClick={() => toggleOfferActive(row)}
@@ -387,7 +613,7 @@ export default function CmsManager() {
                       </button>
                       <button
                         type="button"
-                        onClick={() => deleteOfferRow(row.id)}
+                        onClick={() => setDeleteTarget({ kind: 'offer', row })}
                         className="px-3 py-1.5 rounded border border-error/40 text-error text-label-sm font-label"
                       >
                         Delete
@@ -400,6 +626,104 @@ export default function CmsManager() {
           </div>
         )}
       </div>
+
+      {/* Edit Gallery Modal */}
+      <ModalDialog open={Boolean(editGallery)} onClose={() => setEditGallery(null)} titleId="edit-gallery-title">
+        <h2 id="edit-gallery-title" className="font-headline text-headline-md text-on-surface">Edit Gallery Photo</h2>
+        {editGallery && (
+          <form onSubmit={handleSaveGalleryEdit} className="flex flex-col gap-3.5">
+            <label className="flex flex-col gap-1">
+              <span className="font-label text-label-sm">Title *</span>
+              <input type="text" required value={editGallery.title} onChange={(e) => setEditGallery({ ...editGallery, title: e.target.value })} className="min-h-[44px] px-3 rounded border border-outline-strong bg-surface" />
+            </label>
+            <div className="grid grid-cols-2 gap-3">
+              <label className="flex flex-col gap-1">
+                <span className="font-label text-label-sm">Category</span>
+                <select value={editGallery.category} onChange={(e) => setEditGallery({ ...editGallery, category: e.target.value })} className="min-h-[44px] px-3 rounded border border-outline-strong bg-surface">
+                  {CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
+                </select>
+              </label>
+              <label className="flex flex-col gap-1">
+                <span className="font-label text-label-sm">Fabric</span>
+                <input type="text" value={editGallery.fabric} onChange={(e) => setEditGallery({ ...editGallery, fabric: e.target.value })} className="min-h-[44px] px-3 rounded border border-outline-strong bg-surface" />
+              </label>
+            </div>
+            <label className="flex flex-col gap-1">
+              <span className="font-label text-label-sm">Caption</span>
+              <textarea rows={2} value={editGallery.caption || ''} onChange={(e) => setEditGallery({ ...editGallery, caption: e.target.value })} className="p-3 rounded border border-outline-strong bg-surface" />
+            </label>
+            <label className="inline-flex items-center gap-2 cursor-pointer">
+              <input type="checkbox" checked={Boolean(editGallery.is_featured)} onChange={(e) => setEditGallery({ ...editGallery, is_featured: e.target.checked })} className="rounded text-primary" />
+              <span className="font-label text-label-sm">Featured Portfolio Item</span>
+            </label>
+            <div className="flex justify-end gap-3 pt-2">
+              <button type="button" onClick={() => setEditGallery(null)} className="min-h-[44px] px-4 rounded border border-outline-strong font-label text-label-md">Cancel</button>
+              <button type="submit" className="min-h-[44px] px-5 rounded bg-primary text-on-primary font-label text-label-md">Save Changes</button>
+            </div>
+          </form>
+        )}
+      </ModalDialog>
+
+      {/* Edit Offer Modal */}
+      <ModalDialog open={Boolean(editOffer)} onClose={() => setEditOffer(null)} titleId="edit-offer-title">
+        <h2 id="edit-offer-title" className="font-headline text-headline-md text-on-surface">Edit Seasonal Offer</h2>
+        {editOffer && (
+          <form onSubmit={handleSaveOfferEdit} className="flex flex-col gap-3.5">
+            <label className="flex flex-col gap-1">
+              <span className="font-label text-label-sm">Title *</span>
+              <input type="text" required value={editOffer.title} onChange={(e) => setEditOffer({ ...editOffer, title: e.target.value })} className="min-h-[44px] px-3 rounded border border-outline-strong bg-surface" />
+            </label>
+            <div className="grid grid-cols-2 gap-3">
+              <label className="flex flex-col gap-1">
+                <span className="font-label text-label-sm">Badge</span>
+                <input type="text" value={editOffer.badge} onChange={(e) => setEditOffer({ ...editOffer, badge: e.target.value })} className="min-h-[44px] px-3 rounded border border-outline-strong bg-surface" />
+              </label>
+              <label className="flex flex-col gap-1">
+                <span className="font-label text-label-sm">Valid Text</span>
+                <input type="text" value={editOffer.valid_until || ''} onChange={(e) => setEditOffer({ ...editOffer, valid_until: e.target.value })} className="min-h-[44px] px-3 rounded border border-outline-strong bg-surface" />
+              </label>
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <label className="flex flex-col gap-1">
+                <span className="font-label text-label-sm">Start Date</span>
+                <input type="date" value={editOffer.starts_at || ''} onChange={(e) => setEditOffer({ ...editOffer, starts_at: e.target.value })} className="min-h-[44px] px-3 rounded border border-outline-strong bg-surface font-mono" />
+              </label>
+              <label className="flex flex-col gap-1">
+                <span className="font-label text-label-sm">End Date</span>
+                <input type="date" value={editOffer.ends_at || ''} onChange={(e) => setEditOffer({ ...editOffer, ends_at: e.target.value })} className="min-h-[44px] px-3 rounded border border-outline-strong bg-surface font-mono" />
+              </label>
+            </div>
+            <label className="flex flex-col gap-1">
+              <span className="font-label text-label-sm">Discount Note</span>
+              <input type="text" value={editOffer.discount_note || ''} onChange={(e) => setEditOffer({ ...editOffer, discount_note: e.target.value })} className="min-h-[44px] px-3 rounded border border-outline-strong bg-surface" />
+            </label>
+            <label className="flex flex-col gap-1">
+              <span className="font-label text-label-sm">Description *</span>
+              <textarea rows={3} required value={editOffer.description} onChange={(e) => setEditOffer({ ...editOffer, description: e.target.value })} className="p-3 rounded border border-outline-strong bg-surface" />
+            </label>
+            <div className="flex justify-end gap-3 pt-2">
+              <button type="button" onClick={() => setEditOffer(null)} className="min-h-[44px] px-4 rounded border border-outline-strong font-label text-label-md">Cancel</button>
+              <button type="submit" className="min-h-[44px] px-5 rounded bg-primary text-on-primary font-label text-label-md">Save Changes</button>
+            </div>
+          </form>
+        )}
+      </ModalDialog>
+
+      {/* Atomic Delete Confirmation Modal */}
+      <ModalDialog open={Boolean(deleteTarget)} onClose={() => setDeleteTarget(null)} titleId="cms-delete-title" maxWidthClass="max-w-md">
+        <h2 id="cms-delete-title" className="font-headline text-headline-md text-on-surface">
+          {deleteTarget?.kind === 'gallery' ? 'Delete Gallery Photo & Storage File?' : 'Delete Seasonal Offer?'}
+        </h2>
+        <p className="font-body text-body-md text-on-surface-muted">
+          {deleteTarget?.kind === 'gallery'
+            ? `This permanently deletes "${deleteTarget?.row?.title}" from Supabase DB and removes its image file from gallery-media Storage.`
+            : `This permanently deletes "${deleteTarget?.row?.title}" from live offers.`}
+        </p>
+        <div className="flex justify-end gap-3 pt-2">
+          <button type="button" onClick={() => setDeleteTarget(null)} className="min-h-[44px] px-4 rounded border border-outline-strong font-label text-label-md">Cancel</button>
+          <button type="button" onClick={confirmDeleteAction} className="min-h-[44px] px-4 rounded bg-error text-on-error font-label text-label-md">Confirm Delete</button>
+        </div>
+      </ModalDialog>
     </AdminLayout>
   );
 }

@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link, useNavigate, Navigate } from 'react-router-dom';
 import { useBooking } from '../../context/BookingContext';
+import { useSiteConfig } from '../../context/SiteConfigContext';
 import BookingSummarySidebar from '../../components/booking/BookingSummarySidebar';
 
 const DRAPE_STYLES = [
@@ -11,7 +12,8 @@ const DRAPE_STYLES = [
 ];
 
 export default function DrapingStep2() {
-  const { drDraft, saveDrapingDraft, getDateLoad } = useBooking();
+  const { drDraft, saveDrapingDraft } = useBooking();
+  const { getPublicAvailability } = useSiteConfig();
   const navigate = useNavigate();
 
   if (!drDraft?.name) {
@@ -26,11 +28,30 @@ export default function DrapingStep2() {
   const [muhurthamTime, setMuhurthamTime] = useState(drDraft.muhurthamTime || '');
   const [peopleCount, setPeopleCount] = useState(drDraft.peopleCount || '');
   const [notes, setNotes] = useState(drDraft.notes || '');
+  const [availability, setAvailability] = useState(null);
+  const [blockErr, setBlockErr] = useState('');
 
-  const slotLoad = getDateLoad(eventDate);
+  useEffect(() => {
+    let active = true;
+    if (!eventDate) {
+      setAvailability(null);
+      return undefined;
+    }
+    getPublicAvailability(eventDate).then((res) => {
+      if (active) setAvailability(res);
+    });
+    return () => { active = false; };
+  }, [eventDate, getPublicAvailability]);
 
   const handleSubmit = (e) => {
     e.preventDefault();
+    if (availability?.is_blocked) {
+      setBlockErr(
+        `Event date ${eventDate} is unavailable: ${availability.block_reason || 'Fully booked / Studio blackout'}. Please select another date or message us on WhatsApp.`
+      );
+      return;
+    }
+    setBlockErr('');
     saveDrapingDraft({
       eventType,
       drapeStyle,
@@ -147,11 +168,26 @@ export default function DrapingStep2() {
                     />
                   </label>
 
-                  {slotLoad.count > 0 && (
+                  {blockErr && (
+                    <div role="alert" className="sm:col-span-2 bg-error-container border border-error rounded p-3.5 text-body-sm text-on-error-container">
+                      {blockErr}
+                    </div>
+                  )}
+
+                  {availability?.is_blocked ? (
+                    <div role="alert" className="sm:col-span-2 bg-error-container border border-error rounded p-3.5 flex items-start gap-2.5 text-body-sm text-on-error-container">
+                      <span className="material-symbols-outlined text-error shrink-0" aria-hidden="true">block</span>
+                      <span>
+                        <strong>Date Unavailable ({eventDate}):</strong> {availability.block_reason || 'This Muhurtham date is blocked or fully booked.'} Please pick an alternate date.
+                      </span>
+                    </div>
+                  ) : (availability?.blocked_slots?.length > 0 || availability?.booked_count > 0) && (
                     <div className="sm:col-span-2 bg-warning-container border border-warning/60 rounded p-3.5 flex items-start gap-2.5 text-body-sm text-on-warning-container">
                       <span className="material-symbols-outlined text-warning shrink-0" aria-hidden="true">event_busy</span>
                       <span>
-                        <strong>Muhurtham Slot Notice:</strong> {slotLoad.count} existing request{slotLoad.count > 1 ? 's' : ''} noted on {eventDate}. Submit your preferred timing so Mrs. Poonguzhali can verify travel buffer.
+                        <strong>Slot Notice ({eventDate}):</strong>{' '}
+                        {availability.blocked_slots?.length > 0 && `Blocked window(s): ${availability.blocked_slots.join(', ')}. `}
+                        {availability.booked_count > 0 && `${availability.booked_count} of ${availability.max_capacity} daily slots requested.`}
                       </span>
                     </div>
                   )}

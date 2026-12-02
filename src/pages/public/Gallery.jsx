@@ -25,6 +25,8 @@ export default function Gallery() {
       .from('gallery_items')
       .select('*')
       .eq('is_published', true)
+      .order('is_featured', { ascending: false })
+      .order('sort_order', { ascending: true })
       .order('created_at', { ascending: false })
       .then(({ data, error }) => {
         if (!error && Array.isArray(data) && data.length > 0) {

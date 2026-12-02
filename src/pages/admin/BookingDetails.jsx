@@ -1,352 +1,390 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import AdminLayout from '../../components/layout/AdminLayout';
+import ModalDialog from '../../components/common/ModalDialog';
 import { useBooking } from '../../context/BookingContext';
+import { useSiteConfig } from '../../context/SiteConfigContext';
 import { useToast } from '../../context/ToastContext';
+
+const PIPELINE_STATUSES = [
+  'New',
+  'Contacted',
+  'Confirmed',
+  'Pre-Pleating',
+  'Ready for Pickup',
+  'Completed',
+  'Cancelled',
+  'Rejected',
+];
+
+const PAYMENT_STATUSES = ['Unpaid', 'Awaiting Advance', 'Advance Paid', 'Full Paid'];
 
 export default function BookingDetails() {
   const [searchParams] = useSearchParams();
-  const { getBookingByRef, updateBookingStatus, updatePaymentStatus, archiveBooking, demoOverrides } = useBooking();
+  const {
+    bookings,
+    loadingBookings,
+    getBookingByRef,
+    updateBookingStatus,
+    updatePaymentStatus,
+    updateBookingDetails,
+    archiveBooking,
+  } = useBooking();
+  const { settings } = useSiteConfig();
   const { showToast } = useToast();
+
   const refParam = searchParams.get('ref');
   const liveRec = getBookingByRef(refParam);
-  const isKnownDemoRef = !refParam || refParam === 'LSD-2026-0109' || refParam === 'LSD-2026-0108';
-  const notFound = Boolean(refParam && !liveRec && !isKnownDemoRef);
 
-  const [sampleType, setSampleType] = useState(refParam === 'LSD-2026-0108' ? 'pre-pleating' : 'draping');
-  const displayRef = liveRec ? liveRec.ref : sampleType === 'draping' ? 'LSD-2026-0109' : 'LSD-2026-0108';
-  const activeOverride = !liveRec ? demoOverrides?.[displayRef] : null;
+  const [opStatus, setOpStatus] = useState('New');
+  const [notifyOnStatus, setNotifyOnStatus] = useState(true);
+  const [savingStatus, setSavingStatus] = useState(false);
 
-  const [opStatus, setOpStatus] = useState(liveRec?.status || activeOverride?.status || 'New');
-  const [payStatus, setPayStatus] = useState(liveRec?.paymentStatus || activeOverride?.paymentStatus || 'Unpaid');
-  const [paySelect, setPaySelect] = useState(liveRec?.paymentStatus || activeOverride?.paymentStatus || 'Unpaid');
+  const [paySelect, setPaySelect] = useState('Unpaid');
   const [payQuoted, setPayQuoted] = useState('');
   const [payAdvance, setPayAdvance] = useState('');
-  const [payFeedback, setPayFeedback] = useState(null);
+  const [savingPay, setSavingPay] = useState(false);
+
   const [archiveModal, setArchiveModal] = useState(false);
   const [editModal, setEditModal] = useState(false);
-  const [editReason, setEditReason] = useState('Customer requested earlier draping time via WhatsApp');
-  const [editReasonErr, setEditReasonErr] = useState(false);
-  const [timeline, setTimeline] = useState([
-    {
-      title: 'Request Submitted',
-      desc: 'Status set to New · Email sent via Resend',
-      time: '2026-11-26 10:15 AM',
-      primary: false,
-    },
-  ]);
+  const [editDate, setEditDate] = useState('');
+  const [editTime, setEditTime] = useState('');
+  const [editExtra, setEditExtra] = useState('');
+  const [editVenue, setEditVenue] = useState('');
+  const [editReason, setEditReason] = useState('');
+  const [savingEdit, setSavingEdit] = useState(false);
 
   useEffect(() => {
-    if (liveRec) {
-      setOpStatus(liveRec.status || 'New');
-      setPayStatus(liveRec.paymentStatus || 'Unpaid');
-      setPaySelect(liveRec.paymentStatus || 'Unpaid');
-    } else if (activeOverride) {
-      setOpStatus(activeOverride.status || 'New');
-      setPayStatus(activeOverride.paymentStatus || 'Unpaid');
-      setPaySelect(activeOverride.paymentStatus || 'Unpaid');
-    }
-  }, [liveRec, activeOverride]);
+    if (!liveRec) return;
+    setOpStatus(liveRec.status || 'New');
+    setPaySelect(liveRec.paymentStatus || 'Unpaid');
+    setPayQuoted(liveRec.quotedAmount || '');
+    setPayAdvance(liveRec.advanceAmount || '');
+    setEditDate(liveRec.date || '');
+    setEditTime(liveRec.time || '');
+    setEditExtra(liveRec.extra || '');
+    setEditVenue(liveRec.venueAddress || [liveRec.venueName, liveRec.venueArea].filter(Boolean).join(', '));
+  }, [liveRec]);
 
-  useEffect(() => {
-    if (!archiveModal && !editModal) return undefined;
-    const onKeyDown = (e) => {
-      if (e.key === 'Escape') {
-        setArchiveModal(false);
-        setEditModal(false);
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [archiveModal, editModal]);
-
-  const addTimeline = (title, desc) => {
-    setTimeline((prev) => [{ title, desc, time: 'Just now (Admin)', primary: true }, ...prev]);
-  };
-
-  const handleStatusChange = (val) => {
-    setOpStatus(val);
-    updateBookingStatus(displayRef, val);
-    addTimeline('Status Updated', `Operational status changed to ${val}`);
-    showToast(`Operational status updated to ${val}`);
-  };
-
-  const handleSavePayment = () => {
-    if ((payQuoted && Number(payQuoted) < 0) || (payAdvance && Number(payAdvance) < 0)) {
-      setPayFeedback({ kind: 'error', msg: 'Amounts cannot be negative.' });
-      showToast('Amounts cannot be negative', 'error');
-      return;
-    }
-    setPayStatus(paySelect);
-    updatePaymentStatus(displayRef, paySelect, payQuoted, payAdvance);
-    setPayFeedback({
-      kind: 'success',
-      msg: `Payment status updated to ${paySelect}${payQuoted ? ` (Quoted: INR ${payQuoted})` : ''}. Operational booking status remains unchanged.`,
-    });
-    addTimeline(
-      'Payment Status Updated',
-      `Payment set to ${paySelect}${payQuoted ? ` · Quoted INR ${payQuoted}` : ''}${payAdvance ? ` · Advance INR ${payAdvance}` : ''}`
+  const sameDayOthers = useMemo(() => {
+    if (!liveRec?.date) return [];
+    return bookings.filter(
+      (b) =>
+        !b.archived &&
+        b.ref !== liveRec.ref &&
+        b.date === liveRec.date &&
+        b.status !== 'Cancelled' &&
+        b.status !== 'Rejected'
     );
-    showToast(`Payment status saved (${paySelect})`);
-  };
+  }, [bookings, liveRec]);
 
-  const handleConfirmArchive = () => {
-    setArchiveModal(false);
-    archiveBooking(displayRef, true);
-    addTimeline('Record Archived', 'Moved to Archived Records (operational status unchanged)');
-    showToast(`${displayRef} moved to Archived Records`);
-  };
+  const computedBalance = useMemo(() => {
+    const q = Number(String(payQuoted || '').replace(/[^0-9]/g, '') || 0);
+    const a = Number(String(payAdvance || '').replace(/[^0-9]/g, '') || 0);
+    return Math.max(0, q - a);
+  }, [payQuoted, payAdvance]);
 
-  const handleSaveEdit = () => {
-    if (!editReason.trim()) {
-      setEditReasonErr(true);
+  const handleStatusChange = async (val) => {
+    if (!liveRec || savingStatus) return;
+    setOpStatus(val);
+    setSavingStatus(true);
+    const res = await updateBookingStatus(liveRec.ref, val, {
+      notifyCustomer: notifyOnStatus && Boolean(liveRec.email),
+    });
+    setSavingStatus(false);
+
+    if (!res.ok) {
+      setOpStatus(liveRec.status);
+      showToast(res.error || 'Failed to update status', 'error');
       return;
     }
-    setEditReasonErr(false);
-    setEditModal(false);
-    addTimeline('Details Modified by Admin', editReason.trim());
-    showToast('Modification logged to timeline');
+
+    if (notifyOnStatus && liveRec.email && res.notifyResult && !res.notifyResult.ok) {
+      showToast(`Status saved (${val}), but customer email failed — use WhatsApp fallback.`, 'warning');
+    } else {
+      showToast(`Status updated to ${val}`, 'success');
+    }
   };
 
-  const displaySub = liveRec
-    ? `${liveRec.service} · Submitted ${liveRec.submittedAt || 'Recently'}`
-    : 'Bridal & Event Draping · Submitted 2026-11-26 10:15 AM';
-  const displayName = liveRec ? liveRec.name : 'Ananya Krishnan (DEMO DATA)';
+  const handleSavePayment = async () => {
+    if (!liveRec || savingPay) return;
+    if ((payQuoted && Number(payQuoted) < 0) || (payAdvance && Number(payAdvance) < 0)) {
+      showToast('Quoted or advance amount cannot be negative.', 'error');
+      return;
+    }
+    setSavingPay(true);
+    const res = await updatePaymentStatus(liveRec.ref, paySelect, payQuoted, payAdvance);
+    setSavingPay(false);
+    if (!res.ok) {
+      showToast(res.error || 'Could not update payment status.', 'error');
+      return;
+    }
+    showToast(`Payment saved (${paySelect} · Bal ₹${computedBalance.toLocaleString('en-IN')})`, 'success');
+  };
 
-  if (notFound) {
+  const handleConfirmArchive = async () => {
+    if (!liveRec) return;
+    setArchiveModal(false);
+    const nextArch = !liveRec.archived;
+    const res = await archiveBooking(liveRec.ref, nextArch);
+    if (!res.ok) {
+      showToast(res.error || 'Archive action failed', 'error');
+      return;
+    }
+    showToast(`${liveRec.ref} ${nextArch ? 'archived' : 'restored'}.`, 'success');
+  };
+
+  const handleSaveEdit = async (e) => {
+    e.preventDefault();
+    if (!liveRec || !editReason.trim()) {
+      showToast('Please enter a modification reason for the audit trail.', 'error');
+      return;
+    }
+    setSavingEdit(true);
+    const res = await updateBookingDetails(liveRec.ref, {
+      date: editDate,
+      timeSlot: editTime.trim(),
+      extra: editExtra.trim(),
+      detailsPatch: { venueAddress: editVenue.trim() },
+      reason: editReason.trim(),
+    });
+    setSavingEdit(false);
+    if (!res.ok) {
+      showToast(res.error || 'Failed to update details', 'error');
+      return;
+    }
+    setEditReason('');
+    setEditModal(false);
+    showToast('Booking details updated and logged to audit trail.', 'success');
+  };
+
+  if (loadingBookings && !liveRec) {
+    return (
+      <AdminLayout title="Loading Booking...">
+        <div className="bg-surface border border-outline rounded-lg p-10 text-center text-body-md text-on-surface-muted">
+          Loading live Supabase booking record...
+        </div>
+      </AdminLayout>
+    );
+  }
+
+  if (!refParam || !liveRec) {
     return (
       <AdminLayout title="Booking Not Found">
         <div className="max-w-lg mx-auto my-8 bg-surface border border-outline rounded-lg p-8 text-center flex flex-col items-center gap-4">
           <span className="material-symbols-outlined text-error text-display-md" aria-hidden="true">search_off</span>
           <h1 className="font-headline text-headline-lg text-on-surface">Booking Reference Not Found</h1>
           <p className="font-body text-body-md text-on-surface-muted">
-            No booking matching <span className="font-mono text-primary">{refParam}</span> was found in active records.
+            {refParam
+              ? <>No live record matching <span className="font-mono text-primary">{refParam}</span> was found.</>
+              : 'Select any booking from the Bookings ledger to view or modify its details.'}
           </p>
           <Link
             to="/admin/bookings"
             className="min-h-[44px] px-6 py-2.5 inline-flex items-center justify-center rounded bg-primary text-on-primary font-label text-label-lg"
           >
-            Back to Bookings
+            Open Bookings Ledger
           </Link>
         </div>
       </AdminLayout>
     );
   }
 
+  const cleanWa = `${liveRec.cc || '+91'}${liveRec.phone || ''}`.replace(/\D/g, '');
+  const isDraping = liveRec.serviceMode === 'draping' || String(liveRec.service || '').toLowerCase().includes('drap');
+
   return (
-    <AdminLayout title={displayRef}>
-      <div className="flex items-center justify-between">
+    <AdminLayout title={liveRec.ref}>
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <Link to="/admin/bookings" className="inline-flex items-center gap-1.5 font-label text-label-lg text-primary hover:underline">
           <span className="material-symbols-outlined text-title-md" aria-hidden="true">arrow_back</span>
           <span>Back to Bookings</span>
         </Link>
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setSampleType('draping')}
-            className="min-h-[40px] px-3 rounded bg-primary text-on-primary font-label text-label-sm"
-          >
-            Bridal Sample
-          </button>
-          <button
-            type="button"
-            onClick={() => setSampleType('prepleating')}
-            className="min-h-[40px] px-3 rounded border border-outline-strong bg-surface text-on-surface font-label text-label-sm"
-          >
-            Pre-Pleating Sample
-          </button>
-        </div>
+        <span className="font-mono text-label-sm text-on-surface-muted uppercase">
+          Source: {liveRec.source || 'website'} {liveRec.archived ? '· ARCHIVED' : ''}
+        </span>
       </div>
 
+      {/* Header + Pipeline Control */}
       <section className="bg-surface border border-outline rounded-lg p-5 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="flex flex-col gap-1">
           <div className="flex flex-wrap items-center gap-3">
-            <h1 className="font-mono text-headline-md text-primary font-semibold">{displayRef}</h1>
+            <h1 className="font-mono text-headline-md text-primary font-semibold tabular-nums">{liveRec.ref}</h1>
             <span className="px-3 py-1 rounded-full bg-gold-container text-on-gold-container border border-antique-gold font-label text-label-sm">
               {opStatus}
             </span>
           </div>
-          <p className="font-body text-body-sm text-on-surface-muted">
-            {!liveRec && <span className="font-label uppercase text-antique-gold-text mr-1.5">DEMO DATA</span>}
-            {displaySub}
+          <p className="font-body text-body-sm text-on-surface-muted tabular-nums">
+            {liveRec.service} · Submitted {liveRec.submittedAt || 'Recently'}
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3">
-          <label className="flex items-center gap-2">
-            <span className="font-label text-label-sm text-on-surface-muted">Operational Status:</span>
-            <select
-              value={opStatus}
-              onChange={(e) => handleStatusChange(e.target.value)}
-              className="min-h-[44px] px-3 rounded bg-surface border border-outline-strong font-label text-label-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary"
+        <div className="flex flex-col items-start md:items-end gap-2">
+          <div className="flex flex-wrap items-center gap-3">
+            <label className="flex items-center gap-2">
+              <span className="font-label text-label-sm text-on-surface-muted">Pipeline:</span>
+              <select
+                value={opStatus}
+                disabled={savingStatus}
+                onChange={(e) => handleStatusChange(e.target.value)}
+                className="min-h-[44px] px-3 rounded bg-surface border border-outline-strong font-label text-label-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary"
+              >
+                {PIPELINE_STATUSES.map((st) => (
+                  <option key={st} value={st}>{st}</option>
+                ))}
+              </select>
+            </label>
+            <button
+              type="button"
+              onClick={() => setArchiveModal(true)}
+              className="min-h-[44px] px-4 rounded border border-outline-strong bg-surface-container text-on-surface font-label text-label-md hover:border-error hover:text-error inline-flex items-center gap-1.5"
             >
-              {['New', 'Contacted', 'Confirmed', 'In Progress', 'Completed', 'Cancelled', 'Rejected'].map((st) => (
-                <option key={st} value={st}>{st}</option>
-              ))}
-            </select>
-          </label>
-          <button
-            type="button"
-            onClick={() => setArchiveModal(true)}
-            className="min-h-[44px] px-4 rounded border border-outline-strong bg-surface-container text-on-surface font-label text-label-md hover:border-error hover:text-error inline-flex items-center gap-1.5"
-          >
-            <span className="material-symbols-outlined text-title-md" aria-hidden="true">inventory_2</span>
-            <span>Archive Record</span>
-          </button>
+              <span className="material-symbols-outlined text-title-md" aria-hidden="true">
+                {liveRec.archived ? 'unarchive' : 'inventory_2'}
+              </span>
+              <span>{liveRec.archived ? 'Restore Record' : 'Archive'}</span>
+            </button>
+          </div>
+          {liveRec.email && (
+            <label className="inline-flex items-center gap-2 text-body-sm text-on-surface-muted cursor-pointer">
+              <input
+                type="checkbox"
+                checked={notifyOnStatus}
+                onChange={(e) => setNotifyOnStatus(e.target.checked)}
+                className="rounded text-primary"
+              />
+              <span>Send customer status update email on change</span>
+            </label>
+          )}
         </div>
       </section>
 
-      <div className="bg-warning-container border border-warning rounded-lg p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="flex items-start gap-3">
-          <span className="material-symbols-outlined text-warning shrink-0" aria-hidden="true">warning</span>
-          <div>
-            <p className="font-title text-title-md text-on-warning-container">Potential Scheduling Overlap on 18 Dec 2026</p>
-            <p className="font-body text-body-sm text-on-warning-container">
-              Requested 06:00 AM (Jayanagar) is near Confirmed booking LSD-2026-0106 at 07:30 AM (Indiranagar).
-            </p>
+      {sameDayOthers.length > 0 && (
+        <div className="bg-warning-container border border-warning rounded-lg p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-start gap-3">
+            <span className="material-symbols-outlined text-warning shrink-0" aria-hidden="true">warning</span>
+            <div>
+              <p className="font-title text-title-md text-on-warning-container">
+                Same-Day Overlap on {liveRec.date} ({sameDayOthers.length} other active booking{sameDayOthers.length > 1 ? 's' : ''})
+              </p>
+              <p className="font-body text-body-sm text-on-warning-container">
+                Also booked: {sameDayOthers.map((o) => `${o.ref} (${o.name} · ${o.time || 'TBD'})`).join(', ')}
+              </p>
+            </div>
           </div>
+          <Link
+            to="/admin/calendar-conflicts"
+            className="min-h-[40px] px-4 inline-flex items-center justify-center rounded border border-warning bg-surface text-on-warning-container font-label text-label-sm shrink-0"
+          >
+            Inspect Calendar
+          </Link>
         </div>
-        <Link
-          to="/admin/calendar-conflicts"
-          className="min-h-[44px] px-4 inline-flex items-center justify-center rounded border border-warning bg-surface text-on-warning-container font-label text-label-md shrink-0"
-        >
-          Review Conflict
-        </Link>
-      </div>
+      )}
 
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-6">
         <div className="xl:col-span-8 flex flex-col gap-6">
+          {/* Customer Contact */}
           <section className="bg-surface border border-outline rounded-lg p-6 flex flex-col gap-4">
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-outline pb-3">
               <h2 className="font-headline text-headline-md text-on-surface">Customer Information</h2>
               <div className="flex flex-wrap items-center gap-2">
                 <a
-                  href={`https://wa.me/91${(liveRec?.phone || '9845012345').replace(/\D/g, '')}?text=${encodeURIComponent(`Hello ${displayName}, regarding your Lakshy Saree Draping request ${displayRef}`)}`}
+                  href={`https://wa.me/${cleanWa}?text=${encodeURIComponent(`Hello ${liveRec.name}, regarding your Lakshy Saree Draping request ${liveRec.ref} (${opStatus}). Studio contact: ${settings.studio_phone}`)}`}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="min-h-[44px] px-4 inline-flex items-center gap-1.5 rounded bg-success text-on-success font-label text-label-md"
                 >
                   <span className="material-symbols-outlined text-title-md" aria-hidden="true">chat</span>
-                  <span>WhatsApp (wa.me)</span>
+                  <span>WhatsApp Client</span>
                 </a>
                 <a
-                  href={`tel:+91${(liveRec?.phone || '9845012345').replace(/\D/g, '')}`}
+                  href={`tel:+${cleanWa}`}
                   className="min-h-[44px] px-4 inline-flex items-center gap-1.5 rounded border border-outline-strong bg-surface text-primary font-label text-label-md"
                 >
                   <span className="material-symbols-outlined text-title-md" aria-hidden="true">call</span>
-                  <span>Call Customer</span>
+                  <span>Call</span>
                 </a>
               </div>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div>
                 <span className="font-label text-label-sm uppercase text-on-surface-muted block">Name</span>
-                <p className="font-body text-body-md text-on-surface font-medium">{displayName}</p>
+                <p className="font-body text-body-md text-on-surface font-medium">{liveRec.name}</p>
               </div>
               <div>
-                <span className="font-label text-label-sm uppercase text-on-surface-muted block">Mobile (Admin Only)</span>
-                <p className="font-mono text-mono-md text-on-surface">{liveRec ? `${liveRec.cc || '+91'} ${liveRec.phone}` : '+91 98450 12345'}</p>
+                <span className="font-label text-label-sm uppercase text-on-surface-muted block">Mobile</span>
+                <p className="font-mono text-mono-md text-on-surface tabular-nums">
+                  {liveRec.cc || '+91'} {liveRec.phone}
+                </p>
               </div>
               <div>
                 <span className="font-label text-label-sm uppercase text-on-surface-muted block">Email</span>
-                <p className="font-body text-body-md text-on-surface">{liveRec?.email || 'ananya.k@example.in'}</p>
+                <p className="font-body text-body-md text-on-surface break-all">
+                  {liveRec.email || 'Not provided'}
+                </p>
               </div>
             </div>
           </section>
 
-          {sampleType === 'draping' ? (
-            <section className="bg-surface border border-outline rounded-lg p-6 flex flex-col gap-5">
-              <div className="flex items-center justify-between border-b border-outline pb-3">
-                <h2 className="font-headline text-headline-md text-on-surface">Bridal &amp; Event Details</h2>
-                <button
-                  type="button"
-                  onClick={() => setEditModal(true)}
-                  className="min-h-[40px] px-3 rounded border border-outline-strong font-label text-label-sm text-primary hover:bg-surface-container"
-                >
-                  Edit Details
-                </button>
+          {/* Service & Schedule Details */}
+          <section className="bg-surface border border-outline rounded-lg p-6 flex flex-col gap-5">
+            <div className="flex items-center justify-between border-b border-outline pb-3">
+              <h2 className="font-headline text-headline-md text-on-surface">
+                {isDraping ? 'Bridal & Event Schedule' : 'Pre-Pleating Schedule & Fabric'}
+              </h2>
+              <button
+                type="button"
+                onClick={() => setEditModal(true)}
+                className="min-h-[40px] px-3.5 rounded border border-outline-strong font-label text-label-sm text-primary hover:bg-surface-container"
+              >
+                Edit Schedule / Notes
+              </button>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <span className="font-label text-label-sm uppercase text-on-surface-muted block">Date &amp; Time</span>
+                <p className="font-mono text-mono-md text-on-surface tabular-nums">
+                  {liveRec.date || 'TBD'}{liveRec.time ? ` · ${liveRec.time}` : ''}
+                </p>
               </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <span className="font-label text-label-sm uppercase text-on-surface-muted block">Event Type</span>
-                  <p className="font-body text-body-md text-on-surface">{liveRec?.extra || 'Wedding (2 people)'}</p>
-                </div>
-                <div>
-                  <span className="font-label text-label-sm uppercase text-on-surface-muted block">Event Date &amp; Preferred Time</span>
-                  <p className="font-mono text-mono-md text-on-surface">
-                    {liveRec ? `${liveRec.date} ${liveRec.time ? `· ${liveRec.time}` : ''}` : '2026-12-18 · 06:00 AM (Muhurtham: 08:15 AM)'}
-                  </p>
-                </div>
+              <div>
+                <span className="font-label text-label-sm uppercase text-on-surface-muted block">Quantity / Scope</span>
+                <p className="font-body text-body-md text-on-surface">
+                  {liveRec.qtyLabel || liveRec.extra || 'Standard Request'}
+                </p>
+              </div>
+              {(liveRec.venueAddress || liveRec.venueName || liveRec.venueArea) && (
                 <div className="sm:col-span-2">
                   <span className="font-label text-label-sm uppercase text-on-surface-muted block">Venue Address</span>
                   <p className="font-body text-body-md text-on-surface">
-                    Sri Lakshmi Narasimha Kalyana Mantapa, 14th Main Road, Jayanagar 4th Block, Bengaluru (Near Cool Joint · Bridal Room 204)
+                    {liveRec.venueAddress || [liveRec.venueName, liveRec.venueArea].filter(Boolean).join(', ')}
                   </p>
                 </div>
-              </div>
-            </section>
-          ) : (
-            <section className="bg-surface border border-outline rounded-lg p-6 flex flex-col gap-4">
-              <div className="flex items-center justify-between border-b border-outline pb-3">
-                <h2 className="font-headline text-headline-md text-on-surface">Pre-Pleating Details</h2>
-                <button
-                  type="button"
-                  onClick={() => setEditModal(true)}
-                  className="min-h-[40px] px-3 rounded border border-outline-strong font-label text-label-sm text-primary"
-                >
-                  Edit Details
-                </button>
-              </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <span className="font-label text-label-sm uppercase text-on-surface-muted block">Saree Quantity</span>
-                  <p className="font-mono text-mono-md text-on-surface">3 Sarees</p>
-                </div>
-                <div>
-                  <span className="font-label text-label-sm uppercase text-on-surface-muted block">Handover Method</span>
-                  <p className="font-body text-body-md text-on-surface">Customer drop-off and collection</p>
-                </div>
-                <div>
-                  <span className="font-label text-label-sm uppercase text-on-surface-muted block">Customer Drop-off Date</span>
-                  <p className="font-mono text-mono-md text-on-surface">2026-12-10</p>
-                </div>
-                <div>
-                  <span className="font-label text-label-sm uppercase text-on-surface-muted block">Required Ready Date</span>
-                  <p className="font-mono text-mono-md text-on-surface">2026-12-13</p>
-                </div>
+              )}
+              {(liveRec.extra || liveRec.notes) && (
                 <div className="sm:col-span-2">
-                  <span className="font-label text-label-sm uppercase text-on-surface-muted block">Fabric &amp; Handling</span>
-                  <p className="font-body text-body-md text-on-surface">2 Kanjeevaram silk sarees, 1 Organza saree — Box folding preferred for travel</p>
+                  <span className="font-label text-label-sm uppercase text-on-surface-muted block">Additional Details / Handover</span>
+                  <p className="font-body text-body-md text-on-surface">
+                    {[liveRec.extra, liveRec.handoverMethod, liveRec.notes].filter(Boolean).join(' · ')}
+                  </p>
                 </div>
-              </div>
-            </section>
-          )}
+              )}
+            </div>
+          </section>
 
-          <section aria-label="Payment Status Management" className="bg-surface border border-outline rounded-lg p-6 flex flex-col gap-4">
+          {/* Financial Ledger */}
+          <section aria-label="Financial Ledger" className="bg-surface border border-outline rounded-lg p-6 flex flex-col gap-4">
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-outline pb-3">
               <div>
-                <h2 className="font-headline text-headline-md text-on-surface">Payment Status &amp; Advance (Independent)</h2>
+                <h2 className="font-headline text-headline-md text-on-surface">Payment &amp; Financial Ledger</h2>
                 <p className="font-body text-body-sm text-on-surface-muted">
-                  Managed separately from operational booking status. Offline UPI/cash handling only.
+                  Updates live revenue KPIs on Overview and shows balance summary on Track Booking.
                 </p>
               </div>
-              <span className="px-3 py-1 rounded-full bg-surface-container text-on-surface-muted border border-outline font-label text-label-sm">
-                {payStatus}
+              <span className="px-3 py-1 rounded-full bg-surface-container text-on-surface border border-outline font-label text-label-sm">
+                Balance Due: <strong className="font-mono tabular-nums text-primary">₹{computedBalance.toLocaleString('en-IN')}</strong>
               </span>
             </div>
-
-            {payFeedback && (
-              <div
-                role="alert"
-                className={`rounded p-3 text-body-sm border ${
-                  payFeedback.kind === 'error'
-                    ? 'bg-error-container border-error text-on-error-container'
-                    : 'bg-success-container border-success text-on-success-container'
-                }`}
-              >
-                {payFeedback.msg}
-              </div>
-            )}
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <label className="flex flex-col gap-1.5">
@@ -354,9 +392,9 @@ export default function BookingDetails() {
                 <select
                   value={paySelect}
                   onChange={(e) => setPaySelect(e.target.value)}
-                  className="min-h-[44px] px-3 rounded bg-surface border border-outline-strong font-label text-label-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary"
+                  className="min-h-[44px] px-3 rounded bg-surface border border-outline-strong font-label text-label-md text-on-surface"
                 >
-                  {['Unpaid', 'Awaiting Advance', 'Partially Paid', 'Fully Paid'].map((p) => (
+                  {PAYMENT_STATUSES.map((p) => (
                     <option key={p} value={p}>{p}</option>
                   ))}
                 </select>
@@ -368,102 +406,133 @@ export default function BookingDetails() {
                   min="0"
                   value={payQuoted}
                   onChange={(e) => setPayQuoted(e.target.value)}
-                  placeholder="Admin-set quote"
-                  className="min-h-[44px] px-3 rounded bg-surface border border-outline-strong font-mono text-mono-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary"
+                  placeholder="0"
+                  className="min-h-[44px] px-3 rounded bg-surface border border-outline-strong font-mono text-mono-md tabular-nums"
                 />
               </label>
               <label className="flex flex-col gap-1.5">
-                <span className="font-label text-label-sm text-on-surface">Advance Amount (INR)</span>
+                <span className="font-label text-label-sm text-on-surface">Advance Received (INR)</span>
                 <input
                   type="number"
                   min="0"
                   value={payAdvance}
                   onChange={(e) => setPayAdvance(e.target.value)}
-                  placeholder="Optional per booking"
-                  className="min-h-[44px] px-3 rounded bg-surface border border-outline-strong font-mono text-mono-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary"
+                  placeholder="0"
+                  className="min-h-[44px] px-3 rounded bg-surface border border-outline-strong font-mono text-mono-md tabular-nums"
                 />
               </label>
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-              <span className="font-body text-body-sm text-on-surface-muted">
-                Standard advance % and payment deadline: Not decided (owner sets per booking).
-              </span>
+            <div className="flex justify-end">
               <button
                 type="button"
+                disabled={savingPay}
                 onClick={handleSavePayment}
-                className="min-h-[44px] px-5 py-2 rounded bg-primary text-on-primary font-label text-label-md hover:bg-secondary"
+                className="min-h-[44px] px-5 py-2 rounded bg-primary text-on-primary font-label text-label-md hover:bg-secondary disabled:opacity-60"
               >
-                Save Payment Status
+                {savingPay ? 'Saving...' : 'Save Ledger Entry'}
               </button>
             </div>
           </section>
         </div>
 
+        {/* Live Persisted Booking Timeline */}
         <aside className="xl:col-span-4 bg-surface border border-outline rounded-lg p-6 flex flex-col gap-4 h-fit">
-          <h2 className="font-headline text-headline-md text-on-surface border-b border-outline pb-3">Booking Timeline</h2>
-          <ol className="flex flex-col gap-4 text-body-sm">
-            {timeline.map((item, i) => (
-              <li
-                key={i}
-                className={`flex flex-col gap-0.5 border-l-2 pl-3 ${item.primary ? 'border-primary' : 'border-antique-gold'}`}
-              >
-                <span className="font-title text-on-surface">{item.title}</span>
-                <span className="font-body text-on-surface-muted">{item.desc}</span>
-                <span className="font-mono text-on-surface-muted">{item.time}</span>
-              </li>
-            ))}
-          </ol>
+          <h2 className="font-headline text-headline-md text-on-surface border-b border-outline pb-3">
+            Booking Timeline
+          </h2>
+          {(!liveRec.timeline || liveRec.timeline.length === 0) ? (
+            <p className="font-body text-body-sm text-on-surface-muted">
+              Submitted {liveRec.submittedAt}. Subsequent status and payment changes log here automatically.
+            </p>
+          ) : (
+            <ol className="flex flex-col gap-4 text-body-sm">
+              {liveRec.timeline.map((item, i) => (
+                <li
+                  key={`${item.title}-${i}`}
+                  className={`flex flex-col gap-0.5 border-l-2 pl-3 ${i === 0 ? 'border-primary' : 'border-antique-gold'}`}
+                >
+                  <span className="font-title text-on-surface">{item.title}</span>
+                  <span className="font-body text-on-surface-muted">{item.desc}</span>
+                  <span className="font-mono text-[12px] text-on-surface-muted tabular-nums">{item.time}</span>
+                </li>
+              ))}
+            </ol>
+          )}
         </aside>
       </div>
 
-      {archiveModal && (
-        <div className="fixed inset-0 z-50 bg-on-surface/50 flex items-center justify-center p-4" role="dialog" aria-modal="true">
-          <div className="bg-surface border border-outline rounded-lg max-w-md w-full max-h-[90dvh] overflow-y-auto p-6 flex flex-col gap-4">
-            <h2 className="font-headline text-headline-md text-on-surface">Archive This Record?</h2>
-            <p className="font-body text-body-md text-on-surface-muted">
-              Archiving removes this record from active booking lists without changing its operational status ({opStatus}). You can still view it under Archived Records.
-            </p>
-            <div className="flex items-center justify-end gap-3 pt-2">
-              <button type="button" onClick={() => setArchiveModal(false)} className="min-h-[44px] px-4 rounded border border-outline-strong font-label text-label-md text-on-surface">
-                Cancel
-              </button>
-              <button type="button" onClick={handleConfirmArchive} className="min-h-[44px] px-4 rounded bg-error text-on-error font-label text-label-md">
-                Confirm Archive
-              </button>
-            </div>
-          </div>
+      {/* Archive / Restore Confirmation Modal */}
+      <ModalDialog open={archiveModal} onClose={() => setArchiveModal(false)} titleId="archive-booking-title" maxWidthClass="max-w-md">
+        <h2 id="archive-booking-title" className="font-headline text-headline-md text-on-surface">
+          {liveRec.archived ? 'Restore Archived Record?' : 'Archive This Record?'}
+        </h2>
+        <p className="font-body text-body-md text-on-surface-muted">
+          {liveRec.archived
+            ? `Restoring ${liveRec.ref} returns it to the active Bookings ledger.`
+            : `Archiving removes ${liveRec.ref} from active bookings while preserving all data under Archived Records.`}
+        </p>
+        <div className="flex items-center justify-end gap-3 pt-2">
+          <button type="button" onClick={() => setArchiveModal(false)} className="min-h-[44px] px-4 rounded border border-outline-strong font-label text-label-md">
+            Cancel
+          </button>
+          <button
+            type="button"
+            onClick={handleConfirmArchive}
+            className={`min-h-[44px] px-4 rounded font-label text-label-md ${liveRec.archived ? 'bg-primary text-on-primary' : 'bg-error text-on-error'}`}
+          >
+            {liveRec.archived ? 'Confirm Restore' : 'Confirm Archive'}
+          </button>
         </div>
-      )}
+      </ModalDialog>
 
-      {editModal && (
-        <div className="fixed inset-0 z-50 bg-on-surface/50 flex items-center justify-center p-4" role="dialog" aria-modal="true">
-          <div className="bg-surface border border-outline rounded-lg max-w-lg w-full max-h-[90dvh] overflow-y-auto p-6 flex flex-col gap-4">
-            <h2 className="font-headline text-headline-md text-on-surface">Admin-Mediated Modification</h2>
-            <p className="font-body text-body-sm text-on-surface-muted">All owner-applied edits are logged to the booking timeline.</p>
+      {/* Edit Schedule & Details Modal */}
+      <ModalDialog open={editModal} onClose={() => setEditModal(false)} titleId="edit-booking-title">
+        <h2 id="edit-booking-title" className="font-headline text-headline-md text-on-surface">
+          Edit Schedule &amp; Details ({liveRec.ref})
+        </h2>
+        <form onSubmit={handleSaveEdit} className="flex flex-col gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <label className="flex flex-col gap-1">
-              <span className="font-label text-label-sm text-on-surface">Reason for Modification *</span>
-              <input
-                type="text"
-                value={editReason}
-                onChange={(e) => setEditReason(e.target.value)}
-                className="min-h-[44px] px-3 rounded border border-outline-strong bg-surface font-body text-body-md"
-              />
-              {editReasonErr && (
-                <span className="font-body text-body-sm text-error">Please enter a reason for this modification before saving.</span>
-              )}
+              <span className="font-label text-label-sm">Requested Date</span>
+              <input type="date" value={editDate} onChange={(e) => setEditDate(e.target.value)} className="min-h-[44px] px-3 rounded border border-outline-strong bg-surface font-mono" />
             </label>
-            <div className="flex items-center justify-end gap-3 pt-2">
-              <button type="button" onClick={() => setEditModal(false)} className="min-h-[44px] px-4 rounded border border-outline-strong font-label text-label-md">
-                Cancel
-              </button>
-              <button type="button" onClick={handleSaveEdit} className="min-h-[44px] px-4 rounded bg-primary text-on-primary font-label text-label-md">
-                Save &amp; Log Change
-              </button>
-            </div>
+            <label className="flex flex-col gap-1">
+              <span className="font-label text-label-sm">Time Slot</span>
+              <input type="text" value={editTime} onChange={(e) => setEditTime(e.target.value)} placeholder="e.g., 05:30 AM" className="min-h-[44px] px-3 rounded border border-outline-strong bg-surface font-mono" />
+            </label>
           </div>
-        </div>
-      )}
+          <label className="flex flex-col gap-1">
+            <span className="font-label text-label-sm">Service Notes / Fabric Details</span>
+            <textarea rows={2} value={editExtra} onChange={(e) => setEditExtra(e.target.value)} className="p-3 rounded border border-outline-strong bg-surface" />
+          </label>
+          {isDraping && (
+            <label className="flex flex-col gap-1">
+              <span className="font-label text-label-sm">Venue Address</span>
+              <input type="text" value={editVenue} onChange={(e) => setEditVenue(e.target.value)} className="min-h-[44px] px-3 rounded border border-outline-strong bg-surface" />
+            </label>
+          )}
+          <label className="flex flex-col gap-1">
+            <span className="font-label text-label-sm">Reason for Modification (Audit Log) *</span>
+            <input
+              type="text"
+              required
+              value={editReason}
+              onChange={(e) => setEditReason(e.target.value)}
+              placeholder="e.g., Client requested earlier Muhurtham timing via WhatsApp"
+              className="min-h-[44px] px-3 rounded border border-outline-strong bg-surface"
+            />
+          </label>
+          <div className="flex items-center justify-end gap-3 pt-2 border-t border-outline">
+            <button type="button" onClick={() => setEditModal(false)} className="min-h-[44px] px-4 rounded border border-outline-strong font-label text-label-md">
+              Cancel
+            </button>
+            <button type="submit" disabled={savingEdit} className="min-h-[44px] px-5 rounded bg-primary text-on-primary font-label text-label-md hover:bg-secondary disabled:opacity-60">
+              {savingEdit ? 'Saving...' : 'Save & Log Change'}
+            </button>
+          </div>
+        </form>
+      </ModalDialog>
     </AdminLayout>
   );
 }

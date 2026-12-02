@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { trackEvent } from '../../lib/analytics';
+import { useSiteConfig } from '../../context/SiteConfigContext';
 
 const NAV_ITEMS = [
   { to: '/', label: 'Home', icon: 'home' },
@@ -15,6 +16,8 @@ const NAV_ITEMS = [
 export default function PublicLayout({ children, showMobileCta = false }) {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const { pathname } = useLocation();
+  const { settings } = useSiteConfig();
+  const waNum = String(settings.studio_whatsapp || '918946092718').replace(/\D/g, '') || '918946092718';
 
   const isActive = (to) => (to === '/' ? pathname === '/' : pathname.startsWith(to));
 
@@ -38,6 +41,11 @@ export default function PublicLayout({ children, showMobileCta = false }) {
 
   return (
     <div className="min-h-screen flex flex-col bg-background text-on-surface overflow-x-clip">
+      {settings.maintenance_banner_enabled && settings.maintenance_banner_text && (
+        <div role="status" className="bg-plum-deep text-gold-container border-b border-antique-gold/40 px-4 py-2 text-center font-label text-label-sm">
+          {settings.maintenance_banner_text}
+        </div>
+      )}
       {/* Luxury Editorial Header */}
       <header className="sticky top-0 z-40 bg-surface/95 backdrop-blur-sm border-b border-antique-gold/25">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -219,12 +227,12 @@ export default function PublicLayout({ children, showMobileCta = false }) {
 
             <div className="flex flex-col gap-3">
               <h3 className="font-label text-label-md uppercase tracking-wider text-antique-gold">Concierge</h3>
-              <p className="font-mono text-body-sm text-on-primary/90">8946092718</p>
+              <p className="font-mono text-body-sm text-on-primary/90 tabular-nums">{settings.studio_phone || '8946092718'}</p>
               <p className="font-body text-body-sm text-on-primary/80">
                 Chengalpattu, Kancheepuram &amp; Chennai
               </p>
               <a
-                href="https://wa.me/918946092718?text=Hello%20Lakshy%20Saree%20Draping%2C%20I%20would%20like%20to%20enquire%20about%20a%20service."
+                href={`https://wa.me/${waNum}?text=Hello%20Lakshy%20Saree%20Draping%2C%20I%20would%20like%20to%20enquire%20about%20a%20service.`}
                 target="_blank"
                 rel="noopener noreferrer"
                 onClick={() => trackEvent('whatsapp_cta_click', { source_page: 'footer' })}

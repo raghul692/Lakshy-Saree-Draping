@@ -329,6 +329,15 @@ export default function ReviewsSection({ defaultService = 'All', compact = false
                   <p className="font-body text-body-md text-on-surface-muted text-pretty line-clamp-4">
                     {rev.review_text}
                   </p>
+
+                  {rev.owner_reply && (
+                    <div className="rounded border-l-2 border-antique-gold bg-silk-warm/70 px-3 py-2 text-[12px]">
+                      <span className="font-label text-[10px] uppercase tracking-wider text-antique-gold-text block">
+                        Reply from Mrs. Poonguzhali
+                      </span>
+                      <p className="font-body text-on-surface line-clamp-2">{rev.owner_reply}</p>
+                    </div>
+                  )}
                 </div>
 
                 <div className="pt-3 border-t border-outline flex items-center justify-between gap-2">

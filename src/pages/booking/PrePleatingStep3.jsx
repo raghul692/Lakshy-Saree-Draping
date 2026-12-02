@@ -1,10 +1,12 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link, useNavigate, Navigate } from 'react-router-dom';
 import { useBooking } from '../../context/BookingContext';
+import { useSiteConfig } from '../../context/SiteConfigContext';
 import BookingSummarySidebar from '../../components/booking/BookingSummarySidebar';
 
 export default function PrePleatingStep3() {
-  const { ppDraft, savePrePleatingDraft, getDateLoad } = useBooking();
+  const { ppDraft, savePrePleatingDraft } = useBooking();
+  const { getPublicAvailability } = useSiteConfig();
   const navigate = useNavigate();
 
   if (!ppDraft?.name) {
@@ -20,13 +22,31 @@ export default function PrePleatingStep3() {
   );
   const [handoverNotes, setHandoverNotes] = useState(ppDraft.handoverNotes || '');
   const [dateErr, setDateErr] = useState('');
+  const [availability, setAvailability] = useState(null);
 
-  const slotLoad = getDateLoad(readyDate || dropoffDate);
+  const checkTargetDate = readyDate || dropoffDate;
+  useEffect(() => {
+    let active = true;
+    if (!checkTargetDate) {
+      setAvailability(null);
+      return undefined;
+    }
+    getPublicAvailability(checkTargetDate).then((res) => {
+      if (active) setAvailability(res);
+    });
+    return () => { active = false; };
+  }, [checkTargetDate, getPublicAvailability]);
 
   const handleSubmit = (e) => {
     e.preventDefault();
     if (dropoffDate && readyDate && readyDate < dropoffDate) {
       setDateErr('Required ready date cannot be earlier than the drop-off date.');
+      return;
+    }
+    if (availability?.is_blocked) {
+      setDateErr(
+        `Selected date (${checkTargetDate}) is unavailable: ${availability.block_reason || 'Fully booked / Studio closed'}. Please choose an alternate date.`
+      );
       return;
     }
     setDateErr('');
@@ -136,11 +156,18 @@ export default function PrePleatingStep3() {
                   </p>
                 )}
 
-                {slotLoad.count > 0 && (
+                {availability?.is_blocked ? (
+                  <div role="alert" className="bg-error-container border border-error rounded p-3.5 flex items-start gap-2.5 text-body-sm text-on-error-container">
+                    <span className="material-symbols-outlined text-error shrink-0" aria-hidden="true">block</span>
+                    <span>
+                      <strong>Date Unavailable ({checkTargetDate}):</strong> {availability.block_reason || 'Studio blackout or daily capacity reached.'} Please pick another date.
+                    </span>
+                  </div>
+                ) : availability?.booked_count > 0 && (
                   <div className="bg-warning-container border border-warning/60 rounded p-3.5 flex items-start gap-2.5 text-body-sm text-on-warning-container">
                     <span className="material-symbols-outlined text-warning shrink-0" aria-hidden="true">event_busy</span>
                     <span>
-                      <strong>High-Demand Date:</strong> {slotLoad.count} existing request{slotLoad.count > 1 ? 's' : ''} noted on {readyDate || dropoffDate}. You may still submit—Mrs. Poonguzhali will confirm exact turnaround feasibility.
+                      <strong>High-Demand Date:</strong> {availability.booked_count} of {availability.max_capacity} slots requested on {checkTargetDate}. Mrs. Poonguzhali will confirm exact turnaround feasibility.
                     </span>
                   </div>
                 )}

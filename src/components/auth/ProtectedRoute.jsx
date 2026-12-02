@@ -1,6 +1,7 @@
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
-import { supabase, isSupabaseConfigured } from '../../lib/supabaseClient';
+import { isSupabaseConfigured } from '../../lib/supabaseClient';
+import { useAdminAuth } from '../../context/AdminAuthContext';
 import FullScreenLoader from '../loaders/FullScreenLoader';
 
 export async function clearAdminSession() {
@@ -10,51 +11,30 @@ export async function clearAdminSession() {
   } catch {
     // ignore storage errors
   }
-  if (isSupabaseConfigured && supabase) {
-    await supabase.auth.signOut().catch(() => {});
-  }
 }
 
 export default function ProtectedRoute({ children }) {
   const location = useLocation();
-  const [checking, setChecking] = useState(true);
-  const [authenticated, setAuthenticated] = useState(false);
-
-  useEffect(() => {
-    if (!isSupabaseConfigured || !supabase) {
-      const hasFallback = Boolean(
-        localStorage.getItem('lsd_admin_auth') || sessionStorage.getItem('lsd_admin_auth')
-      );
-      setAuthenticated(hasFallback);
-      setChecking(false);
-      return undefined;
-    }
-
-    let active = true;
-    supabase.auth.getSession().then(({ data }) => {
-      if (!active) return;
-      setAuthenticated(Boolean(data?.session));
-      setChecking(false);
-    });
-
-    const { data: sub } = supabase.auth.onAuthStateChange((_event, session) => {
-      if (!active) return;
-      setAuthenticated(Boolean(session));
-      setChecking(false);
-    });
-
-    return () => {
-      active = false;
-      sub?.subscription?.unsubscribe();
-    };
-  }, []);
+  const { session, twoFaVerified, checking, timedOut } = useAdminAuth();
 
   if (checking) {
     return <FullScreenLoader />;
   }
 
-  if (!authenticated) {
+  if (!isSupabaseConfigured) {
+    return <Navigate to="/admin/session-expired" replace />;
+  }
+
+  if (timedOut) {
+    return <Navigate to="/admin/session-expired" replace />;
+  }
+
+  if (!session) {
     return <Navigate to="/admin/login" replace state={{ from: location }} />;
+  }
+
+  if (!twoFaVerified) {
+    return <Navigate to="/admin/login?step=verify" replace state={{ from: location }} />;
   }
 
   return children;

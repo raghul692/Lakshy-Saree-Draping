@@ -1,11 +1,13 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useBooking } from '../../context/BookingContext';
+import { useSiteConfig } from '../../context/SiteConfigContext';
 import BookingSummarySidebar from '../../components/booking/BookingSummarySidebar';
 import TopProgressBar from '../../components/loaders/TopProgressBar';
 
 export default function PrePleatingStep1() {
   const { ppDraft, savePrePleatingDraft } = useBooking();
+  const { settings } = useSiteConfig();
   const navigate = useNavigate();
 
   const [name, setName] = useState(ppDraft.name || '');
@@ -17,6 +19,7 @@ export default function PrePleatingStep1() {
 
   const handleSubmit = (e) => {
     e.preventDefault();
+    if (settings.pause_new_bookings) return;
     const digits = phone.replace(/\D/g, '');
     const phoneValid = cc === '+91' ? /^[6-9]\d{9}$/.test(digits) : digits.length >= 7 && digits.length <= 15;
     const nameValid = Boolean(name.trim());
@@ -90,6 +93,16 @@ export default function PrePleatingStep1() {
                   ))}
                 </ol>
               </nav>
+
+              {settings.pause_new_bookings && (
+                <div role="alert" className="bg-warning-container border border-warning rounded-lg p-4 flex items-start gap-3">
+                  <span className="material-symbols-outlined text-warning shrink-0" aria-hidden="true">pause_circle</span>
+                  <p className="font-body text-body-sm text-on-warning-container">
+                    <strong>Online Booking Intake Temporarily Paused:</strong>{' '}
+                    {settings.maintenance_banner_text || 'Mrs. Poonguzhali is currently handling peak Muhurtham orders. Please message on WhatsApp to enquire about urgent availability.'}
+                  </p>
+                </div>
+              )}
 
               {errors.banner && (
                 <div role="alert" className="bg-error-container border border-error rounded-lg p-4 flex items-start gap-3">

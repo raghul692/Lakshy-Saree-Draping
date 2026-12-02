@@ -1,114 +1,42 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, useMemo } from 'react';
 import { supabase, isSupabaseConfigured } from '../lib/supabaseClient';
-
-const STORAGE_KEY = 'lsd_reviews';
-const HELPFUL_KEY = 'lsd_helpful_reviews';
-
-const SEED_REVIEWS = [
-  {
-    id: 'rev-1',
-    name: 'Priyadharshini S.',
-    occasion_city: 'Muhurtham Bride · Chengalpattu',
-    service_type: 'Bridal Draping',
-    booking_ref: 'LSD-2026-0106',
-    verified_booking: true,
-    rating: 5,
-    headline: 'Crisp Kanjeevaram pleats from 5:30 AM until reception!',
-    review_text:
-      'Mrs. Poonguzhali arrived right on time for my 5:30 AM Muhurtham. My heavy zari Kanjeevaram stayed comfortable and breathable through the entire wedding ceremony with zero pin marks.',
-    helpful_count: 18,
-    is_hidden: false,
-    created_at: new Date(Date.now() - 2 * 86400000).toISOString(),
-  },
-  {
-    id: 'rev-2',
-    name: 'Nandhini R.',
-    occasion_city: 'Trousseau Pre-Pleating · Kancheepuram',
-    service_type: 'Saree Pre-Pleating',
-    booking_ref: 'LSD-2026-0108',
-    verified_booking: true,
-    rating: 5,
-    headline: 'Wore 6 silk sarees in under 3 minutes each while travelling',
-    review_text:
-      'Got 6 trousseau silk sarees pre-pleated and box-folded before travelling. Every shoulder pallu and waist pleat stayed razor-sharp inside the suitcase with zero crease marks.',
-    helpful_count: 14,
-    is_hidden: false,
-    created_at: new Date(Date.now() - 5 * 86400000).toISOString(),
-  },
-  {
-    id: 'rev-3',
-    name: 'Subhashini K.',
-    occasion_city: 'Family & Reception · Chennai',
-    service_type: 'Wedding & Event Draping',
-    booking_ref: '',
-    verified_booking: false,
-    rating: 5,
-    headline: 'Coordinated 8 family drapes on schedule',
-    review_text:
-      'Coordinated draping for 8 family members across our engagement and reception. Gentle pin-safe handling on delicate pastel organza and heirloom zari silks.',
-    helpful_count: 11,
-    is_hidden: false,
-    created_at: new Date(Date.now() - 9 * 86400000).toISOString(),
-  },
-  {
-    id: 'rev-4',
-    name: 'Aishwarya V.',
-    occasion_city: '9-Yard Madisar · Madurantakam',
-    service_type: 'Bridal Draping',
-    booking_ref: 'LSD-2026-0109',
-    verified_booking: true,
-    rating: 4,
-    headline: 'Authentic Madisar comfort for long morning rituals',
-    review_text:
-      'Very patient and neat 9-yard Madisar draping. Felt completely secure sitting and standing throughout the rituals without any tightness.',
-    helpful_count: 7,
-    is_hidden: false,
-    created_at: new Date(Date.now() - 14 * 86400000).toISOString(),
-  },
-];
-
-function readLocal(key, fallback) {
-  try {
-    const raw = localStorage.getItem(key);
-    return raw ? JSON.parse(raw) : fallback;
-  } catch {
-    return fallback;
-  }
-}
-
-function writeLocal(key, val) {
-  try {
-    localStorage.setItem(key, JSON.stringify(val));
-  } catch {
-    // ignore quota errors
-  }
-}
+import { logAdminAction } from '../lib/auditLogger';
 
 const ReviewsContext = createContext(null);
 
 export function ReviewsProvider({ children }) {
-  const [reviews, setReviews] = useState(() => readLocal(STORAGE_KEY, SEED_REVIEWS));
-  const [helpfulIds, setHelpfulIds] = useState(() => readLocal(HELPFUL_KEY, []));
+  const [reviews, setReviews] = useState([]);
+  const [helpfulIds, setHelpfulIds] = useState(() => {
+    try {
+      const raw = localStorage.getItem('lsd_helpful_reviews');
+      return raw ? JSON.parse(raw) : [];
+    } catch {
+      return [];
+    }
+  });
   const [loading, setLoading] = useState(isSupabaseConfigured);
+
+  const loadReviews = useCallback(async () => {
+    if (!isSupabaseConfigured || !supabase) {
+      setLoading(false);
+      return;
+    }
+    try {
+      const { data, error } = await supabase
+        .from('reviews')
+        .select('*')
+        .order('created_at', { ascending: false });
+      if (!error && Array.isArray(data)) {
+        setReviews(data);
+      }
+    } finally {
+      setLoading(false);
+    }
+  }, []);
 
   useEffect(() => {
     if (!isSupabaseConfigured || !supabase) return undefined;
     let active = true;
-
-    const loadReviews = async () => {
-      try {
-        const { data, error } = await supabase
-          .from('reviews')
-          .select('*')
-          .order('created_at', { ascending: false });
-        if (!error && data && active) {
-          setReviews(data.length > 0 ? data : SEED_REVIEWS);
-        }
-      } finally {
-        if (active) setLoading(false);
-      }
-    };
-
     loadReviews();
 
     const channel = supabase
@@ -117,6 +45,7 @@ export function ReviewsProvider({ children }) {
         'postgres_changes',
         { event: '*', schema: 'public', table: 'reviews' },
         (payload) => {
+          if (!active) return;
           if (payload.eventType === 'INSERT' && payload.new) {
             setReviews((prev) =>
               prev.some((r) => r.id === payload.new.id) ? prev : [payload.new, ...prev]
@@ -130,14 +59,23 @@ export function ReviewsProvider({ children }) {
       )
       .subscribe();
 
+    const { data: authSub } = supabase.auth.onAuthStateChange(() => {
+      // Re-fetch so admins see hidden reviews too once 2FA unlocks RLS
+      loadReviews();
+    });
+
     return () => {
       active = false;
+      authSub?.subscription?.unsubscribe();
       supabase.removeChannel(channel);
     };
-  }, []);
+  }, [loadReviews]);
 
   const visibleReviews = useMemo(
-    () => reviews.filter((r) => !r.is_hidden),
+    () =>
+      reviews
+        .filter((r) => !r.is_hidden)
+        .sort((a, b) => Number(Boolean(b.is_featured)) - Number(Boolean(a.is_featured))),
     [reviews]
   );
 
@@ -155,40 +93,44 @@ export function ReviewsProvider({ children }) {
   }, [visibleReviews]);
 
   const addReview = useCallback(async (payload) => {
-    const record = {
-      id: `rev-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+    if (!isSupabaseConfigured || !supabase) {
+      throw new Error('Reviews database is unavailable right now.');
+    }
+
+    const cleanRef = (payload.booking_ref || '').trim().toUpperCase();
+    let verifiedBooking = false;
+    if (cleanRef) {
+      const { data: exists } = await supabase.rpc('verify_booking_ref_exists', { p_ref: cleanRef });
+      verifiedBooking = Boolean(exists);
+    }
+
+    const insertPayload = {
       name: payload.name.trim(),
       occasion_city: payload.occasion_city.trim(),
       service_type: payload.service_type,
-      booking_ref: (payload.booking_ref || '').trim().toUpperCase(),
-      verified_booking: Boolean(payload.verified_booking),
+      booking_ref: cleanRef,
+      verified_booking: verifiedBooking,
       rating: Number(payload.rating),
       headline: payload.headline.trim(),
       review_text: payload.review_text.trim(),
       helpful_count: 0,
       is_hidden: false,
-      created_at: new Date().toISOString(),
+      is_featured: false,
+      owner_reply: '',
     };
 
-    if (isSupabaseConfigured && supabase) {
-      const { id: _ignore, ...insertPayload } = record;
-      const { data, error } = await supabase
-        .from('reviews')
-        .insert([insertPayload])
-        .select()
-        .single();
-      if (!error && data) {
-        setReviews((prev) => (prev.some((r) => r.id === data.id) ? prev : [data, ...prev]));
-        return data;
-      }
+    const { data, error } = await supabase
+      .from('reviews')
+      .insert([insertPayload])
+      .select()
+      .single();
+
+    if (error || !data) {
+      throw new Error(error?.message || 'Could not publish review');
     }
 
-    setReviews((prev) => {
-      const next = [record, ...prev];
-      writeLocal(STORAGE_KEY, next);
-      return next;
-    });
-    return record;
+    setReviews((prev) => (prev.some((r) => r.id === data.id) ? prev : [data, ...prev]));
+    return data;
   }, []);
 
   const toggleHelpful = useCallback(
@@ -198,20 +140,15 @@ export function ReviewsProvider({ children }) {
 
       setHelpfulIds((prev) => {
         const next = already ? prev.filter((x) => x !== id) : [...prev, id];
-        writeLocal(HELPFUL_KEY, next);
+        try { localStorage.setItem('lsd_helpful_reviews', JSON.stringify(next)); } catch {}
         return next;
       });
 
-      let updatedCount = 0;
-      setReviews((prev) => {
-        const next = prev.map((r) => {
-          if (r.id !== id) return r;
-          updatedCount = Math.max(0, Number(r.helpful_count || 0) + delta);
-          return { ...r, helpful_count: updatedCount };
-        });
-        if (!isSupabaseConfigured) writeLocal(STORAGE_KEY, next);
-        return next;
-      });
+      setReviews((prev) =>
+        prev.map((r) =>
+          r.id === id ? { ...r, helpful_count: Math.max(0, Number(r.helpful_count || 0) + delta) } : r
+        )
+      );
 
       if (isSupabaseConfigured && supabase) {
         await supabase.rpc('increment_review_helpful', {
@@ -223,27 +160,126 @@ export function ReviewsProvider({ children }) {
     [helpfulIds]
   );
 
-  const toggleHideReview = useCallback(async (id, nextHidden) => {
-    setReviews((prev) => {
-      const next = prev.map((r) => (r.id === id ? { ...r, is_hidden: nextHidden } : r));
-      if (!isSupabaseConfigured) writeLocal(STORAGE_KEY, next);
-      return next;
-    });
-    if (isSupabaseConfigured && supabase) {
-      await supabase.from('reviews').update({ is_hidden: nextHidden }).eq('id', id);
-    }
-  }, []);
+  const mutateReview = useCallback(
+    async (id, patch, auditMeta) => {
+      if (!isSupabaseConfigured || !supabase) return { ok: false, error: 'Database unavailable' };
+      const prevRow = reviews.find((r) => r.id === id) || null;
+      setReviews((prev) => prev.map((r) => (r.id === id ? { ...r, ...patch } : r)));
 
-  const deleteReview = useCallback(async (id) => {
-    setReviews((prev) => {
-      const next = prev.filter((r) => r.id !== id);
-      if (!isSupabaseConfigured) writeLocal(STORAGE_KEY, next);
-      return next;
-    });
-    if (isSupabaseConfigured && supabase) {
-      await supabase.from('reviews').delete().eq('id', id);
-    }
-  }, []);
+      const { data, error } = await supabase
+        .from('reviews')
+        .update(patch)
+        .eq('id', id)
+        .select()
+        .single();
+
+      if (error || !data) {
+        if (prevRow) setReviews((prev) => prev.map((r) => (r.id === id ? prevRow : r)));
+        return { ok: false, error: error?.message || 'Review update failed' };
+      }
+
+      setReviews((prev) => prev.map((r) => (r.id === id ? data : r)));
+      if (auditMeta) {
+        await logAdminAction({
+          action: auditMeta.action,
+          targetType: 'reviews',
+          targetId: id,
+          summary: auditMeta.summary,
+          beforeData: auditMeta.beforeData,
+          afterData: patch,
+        });
+      }
+      return { ok: true, review: data };
+    },
+    [reviews]
+  );
+
+  const toggleHideReview = useCallback(
+    (id, nextHidden) =>
+      mutateReview(
+        id,
+        { is_hidden: nextHidden },
+        {
+          action: nextHidden ? 'REVIEW_HIDDEN' : 'REVIEW_RESTORED',
+          summary: `${nextHidden ? 'Hid' : 'Restored'} review ${id}`,
+        }
+      ),
+    [mutateReview]
+  );
+
+  const toggleFeaturedReview = useCallback(
+    (id, nextFeatured) =>
+      mutateReview(
+        id,
+        { is_featured: nextFeatured },
+        {
+          action: 'REVIEW_FEATURED_TOGGLED',
+          summary: `${nextFeatured ? 'Featured' : 'Unfeatured'} review ${id}`,
+        }
+      ),
+    [mutateReview]
+  );
+
+  const postOwnerReply = useCallback(
+    (id, replyText) =>
+      mutateReview(
+        id,
+        {
+          owner_reply: replyText.trim(),
+          owner_replied_at: replyText.trim() ? new Date().toISOString() : null,
+        },
+        {
+          action: 'REVIEW_REPLIED',
+          summary: replyText.trim()
+            ? `Posted owner reply on review ${id}`
+            : `Cleared owner reply on review ${id}`,
+        }
+      ),
+    [mutateReview]
+  );
+
+  const verifyBookingRefOnReview = useCallback(
+    async (id, bookingRef) => {
+      const cleanRef = String(bookingRef || '').trim().toUpperCase();
+      if (!cleanRef || !supabase) return { ok: false, error: 'Enter a booking reference' };
+      const { data: exists } = await supabase.rpc('verify_booking_ref_exists', { p_ref: cleanRef });
+      if (!exists) {
+        return { ok: false, error: `No booking matching ${cleanRef} found in Supabase.` };
+      }
+      return mutateReview(
+        id,
+        { booking_ref: cleanRef, verified_booking: true },
+        {
+          action: 'REVIEW_VERIFIED',
+          summary: `Verified booking ref ${cleanRef} on review ${id}`,
+        }
+      );
+    },
+    [mutateReview]
+  );
+
+  const deleteReview = useCallback(
+    async (id) => {
+      if (!isSupabaseConfigured || !supabase) return { ok: false, error: 'Database unavailable' };
+      const prevRow = reviews.find((r) => r.id === id) || null;
+      setReviews((prev) => prev.filter((r) => r.id !== id));
+
+      const { error } = await supabase.from('reviews').delete().eq('id', id);
+      if (error) {
+        if (prevRow) setReviews((prev) => [prevRow, ...prev]);
+        return { ok: false, error: error.message };
+      }
+      await logAdminAction({
+        action: 'REVIEW_DELETED',
+        targetType: 'reviews',
+        targetId: id,
+        summary: `Deleted review by ${prevRow?.name || id}`,
+        beforeData: prevRow,
+      });
+      return { ok: true };
+    },
+    [reviews]
+  );
 
   return (
     <ReviewsContext.Provider
@@ -254,9 +290,13 @@ export function ReviewsProvider({ children }) {
         stats,
         loading,
         isLiveBackend: isSupabaseConfigured,
+        loadReviews,
         addReview,
         toggleHelpful,
         toggleHideReview,
+        toggleFeaturedReview,
+        postOwnerReply,
+        verifyBookingRefOnReview,
         deleteReview,
       }}
     >

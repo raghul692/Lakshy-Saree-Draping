@@ -1,34 +1,62 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import BackButton from '../../components/common/BackButton';
+import { supabase, isSupabaseConfigured } from '../../lib/supabaseClient';
 
 export default function ForgotPassword() {
-  const [view, setView] = useState('forgot');
-  const [email, setEmail] = useState('owner@lakshydraping.example');
+  const [recoveryMode, setRecoveryMode] = useState(false);
+  const [email, setEmail] = useState('admin@lakshysareedraping.com');
   const [newPass, setNewPass] = useState('');
   const [confirmPass, setConfirmPass] = useState('');
   const [showNew, setShowNew] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
+  const [busy, setBusy] = useState(false);
   const [alert, setAlert] = useState(null);
 
-  const switchView = (next) => {
-    setAlert(null);
-    setView(next);
-  };
+  useEffect(() => {
+    if (!isSupabaseConfigured || !supabase) return undefined;
+    const { data: sub } = supabase.auth.onAuthStateChange((event) => {
+      if (event === 'PASSWORD_RECOVERY') {
+        setRecoveryMode(true);
+        setAlert({
+          kind: 'info',
+          msg: 'Recovery link verified. Enter a new password for your admin account below.',
+        });
+      }
+    });
+    return () => sub?.subscription?.unsubscribe();
+  }, []);
 
-  const handleForgot = (e) => {
+  const handleForgot = async (e) => {
     e.preventDefault();
     if (!email.trim() || !email.includes('@')) {
       setAlert({ kind: 'error', msg: 'Please enter a valid admin email address.' });
       return;
     }
+    if (!isSupabaseConfigured || !supabase) {
+      setAlert({ kind: 'error', msg: 'Supabase Auth is not configured in this environment.' });
+      return;
+    }
+
+    setBusy(true);
+    setAlert(null);
+    const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
+      redirectTo: `${window.location.origin}/admin/forgot-password`,
+    });
+    setBusy(false);
+
+    if (error) {
+      setAlert({ kind: 'error', msg: error.message || 'Unable to send recovery email.' });
+      return;
+    }
+
     setAlert({
       kind: 'success',
-      msg: 'Reset link sent! Check your admin inbox, or switch to "B. Reset Password" to continue.',
+      msg: `If ${email.trim()} is registered, a secure password recovery link has been dispatched.`,
     });
   };
 
-  const handleReset = (e) => {
+  const handleReset = async (e) => {
     e.preventDefault();
     if (newPass.length < 8) {
       setAlert({ kind: 'error', msg: 'Password must be at least 8 characters long.' });
@@ -38,9 +66,22 @@ export default function ForgotPassword() {
       setAlert({ kind: 'error', msg: 'Passwords do not match. Please re-enter.' });
       return;
     }
+    if (!isSupabaseConfigured || !supabase) return;
+
+    setBusy(true);
+    const { error } = await supabase.auth.updateUser({ password: newPass });
+    setBusy(false);
+
+    if (error) {
+      setAlert({ kind: 'error', msg: error.message || 'Failed to update password.' });
+      return;
+    }
+
+    setNewPass('');
+    setConfirmPass('');
     setAlert({
       kind: 'success',
-      msg: 'Password updated successfully. You may now return to Admin Login.',
+      msg: 'Password updated in Supabase Auth. Return to Admin Login and verify Step 2 OTP to enter.',
     });
   };
 
@@ -48,34 +89,16 @@ export default function ForgotPassword() {
     <div className="min-h-screen flex items-center justify-center p-4 bg-background text-on-surface">
       <div className="w-full max-w-md flex flex-col gap-5">
         <BackButton fallbackTo="/admin/login" label="Back to Login" className="self-start" />
-        <div className="bg-surface border border-outline rounded-lg p-2 grid grid-cols-2 gap-2">
-          <button
-            type="button"
-            onClick={() => switchView('forgot')}
-            className={
-              view === 'forgot'
-                ? 'min-h-[40px] px-4 rounded bg-primary text-on-primary font-label text-label-md'
-                : 'min-h-[40px] px-4 rounded text-on-surface-muted font-label text-label-md hover:text-primary'
-            }
-          >
-            A. Forgot Password
-          </button>
-          <button
-            type="button"
-            onClick={() => switchView('reset')}
-            className={
-              view === 'reset'
-                ? 'min-h-[40px] px-4 rounded bg-primary text-on-primary font-label text-label-md'
-                : 'min-h-[40px] px-4 rounded text-on-surface-muted font-label text-label-md hover:text-primary'
-            }
-          >
-            B. Reset Password
-          </button>
-        </div>
 
         <div className="bg-surface border border-outline rounded-lg p-6 sm:p-8 flex flex-col gap-6">
-          <div className="border-b border-outline pb-4 text-center">
-            <span className="font-display text-headline-lg text-primary block">Lakshy Saree Draping</span>
+          <div className="border-b border-outline pb-4 text-center flex flex-col items-center gap-2">
+            <div className="inline-flex items-center justify-center rounded-md bg-[#310A1F] px-3 py-2 border border-antique-gold/45">
+              <img
+                src="/assets/logo/lakshy-logo-full.png"
+                alt="Lakshy Saree Draping"
+                className="h-12 w-auto object-contain"
+              />
+            </div>
             <span className="font-label text-label-sm uppercase tracking-widest text-antique-gold-text">
               Admin Account Recovery
             </span>
@@ -87,7 +110,9 @@ export default function ForgotPassword() {
               className={`rounded p-3.5 text-body-sm flex items-start gap-2.5 border ${
                 alert.kind === 'error'
                   ? 'bg-error-container text-on-error-container border-error'
-                  : 'bg-success-container text-on-success-container border-success'
+                  : alert.kind === 'info'
+                    ? 'bg-info-container text-on-info-container border-info'
+                    : 'bg-success-container text-on-success-container border-success'
               }`}
             >
               <span className="material-symbols-outlined shrink-0 text-body-lg" aria-hidden="true">
@@ -97,12 +122,12 @@ export default function ForgotPassword() {
             </div>
           )}
 
-          {view === 'forgot' ? (
+          {!recoveryMode ? (
             <form onSubmit={handleForgot} noValidate className="flex flex-col gap-5">
               <div>
                 <h1 className="font-headline text-headline-md text-on-surface mb-1">Forgot Password</h1>
                 <p className="font-body text-body-sm text-on-surface-muted">
-                  Enter your admin email address to receive a password reset link.
+                  Enter your registered admin email to request a Supabase password recovery link.
                 </p>
               </div>
               <label className="flex flex-col gap-1.5">
@@ -117,26 +142,15 @@ export default function ForgotPassword() {
               </label>
               <button
                 type="submit"
-                className="min-h-[44px] w-full rounded bg-primary text-on-primary font-label text-label-lg hover:bg-secondary"
+                disabled={busy}
+                className="min-h-[44px] w-full rounded bg-primary text-on-primary font-label text-label-lg hover:bg-secondary disabled:opacity-60"
               >
-                Send Reset Link
+                {busy ? 'Sending Link...' : 'Send Reset Link'}
               </button>
-              <div className="flex items-center justify-between text-body-sm pt-2 border-t border-outline">
-                <Link to="/admin/login" className="text-primary font-label hover:underline">
-                  Back to Login
+              <div className="pt-2 border-t border-outline text-center">
+                <Link to="/admin/login" className="text-primary font-label text-label-md hover:underline">
+                  Return to Admin Login
                 </Link>
-                <button
-                  type="button"
-                  onClick={() =>
-                    setAlert({
-                      kind: 'error',
-                      msg: 'No admin account was found for that email address, or the mail service is unavailable.',
-                    })
-                  }
-                  className="text-on-surface-muted hover:text-error underline"
-                >
-                  Test Error State
-                </button>
               </div>
             </form>
           ) : (
@@ -144,7 +158,7 @@ export default function ForgotPassword() {
               <div>
                 <h1 className="font-headline text-headline-md text-on-surface mb-1">Set New Password</h1>
                 <p className="font-body text-body-sm text-on-surface-muted">
-                  Create a strong new password for your Lakshy Saree Draping admin account.
+                  Choose a strong password (minimum 8 characters) for your Lakshy Saree Draping admin account.
                 </p>
               </div>
               <label className="flex flex-col gap-1.5">
@@ -197,9 +211,10 @@ export default function ForgotPassword() {
               </label>
               <button
                 type="submit"
-                className="min-h-[44px] w-full rounded bg-primary text-on-primary font-label text-label-lg hover:bg-secondary"
+                disabled={busy}
+                className="min-h-[44px] w-full rounded bg-primary text-on-primary font-label text-label-lg hover:bg-secondary disabled:opacity-60"
               >
-                Update Password
+                {busy ? 'Updating...' : 'Update Password'}
               </button>
               <Link
                 to="/admin/login"

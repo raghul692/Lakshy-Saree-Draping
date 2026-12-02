@@ -1,89 +1,232 @@
-import React from 'react';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import AdminLayout from '../../components/layout/AdminLayout';
+import { supabase, isSupabaseConfigured } from '../../lib/supabaseClient';
 import { useBooking } from '../../context/BookingContext';
+import { useToast } from '../../context/ToastContext';
+
+const STATUS_PILL = {
+  delivered: 'bg-success-container text-on-success-container',
+  failed: 'bg-error-container text-on-error-container',
+  skipped: 'bg-surface-container text-on-surface-muted border border-outline',
+  pending: 'bg-warning-container text-on-warning-container',
+};
 
 export default function Notifications() {
   const { bookings } = useBooking();
+  const { showToast } = useToast();
+  const [logs, setLogs] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [retryingId, setRetryingId] = useState(null);
+
+  const loadLogs = useCallback(async () => {
+    if (!isSupabaseConfigured || !supabase) {
+      setLoading(false);
+      return;
+    }
+    const { data, error } = await supabase
+      .from('notification_logs')
+      .select('*')
+      .order('created_at', { ascending: false })
+      .limit(50);
+    if (!error && Array.isArray(data)) setLogs(data);
+    setLoading(false);
+  }, []);
+
+  useEffect(() => {
+    loadLogs();
+    if (!isSupabaseConfigured || !supabase) return undefined;
+    const ch = supabase
+      .channel('admin:notification_logs')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'notification_logs' }, () => loadLogs())
+      .subscribe();
+    return () => supabase.removeChannel(ch);
+  }, [loadLogs]);
+
+  const unreadCount = useMemo(() => logs.filter((l) => !l.is_read).length, [logs]);
+
+  const tomorrowIso = useMemo(() => {
+    const d = new Date(Date.now() + 86400000);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  }, []);
+
+  const tomorrowBookings = useMemo(
+    () => bookings.filter((b) => !b.archived && b.date === tomorrowIso && b.status !== 'Cancelled' && b.status !== 'Rejected'),
+    [bookings, tomorrowIso]
+  );
+
+  const markRead = async (id) => {
+    setLogs((prev) => prev.map((l) => (l.id === id ? { ...l, is_read: true } : l)));
+    await supabase?.from('notification_logs').update({ is_read: true }).eq('id', id);
+  };
+
+  const markAllRead = async () => {
+    setLogs((prev) => prev.map((l) => ({ ...l, is_read: true })));
+    await supabase?.from('notification_logs').update({ is_read: true }).eq('is_read', false);
+    showToast('All notifications marked as read.', 'info');
+  };
+
+  const handleRetryEmail = async (log) => {
+    if (!supabase || !log.booking_ref) return;
+    const match = bookings.find((b) => b.ref === log.booking_ref);
+    if (!match) {
+      showToast(`Booking ${log.booking_ref} not found in active list.`, 'error');
+      return;
+    }
+    setRetryingId(log.id);
+    const { data, error } = await supabase.functions.invoke('booking-notify', {
+      body: {
+        type: log.event_type === 'status_update' ? 'status_update' : 'new_booking',
+        ref: match.ref,
+        name: match.name,
+        email: match.email,
+        phone: `${match.cc || '+91'} ${match.phone || ''}`.trim(),
+        service: match.service,
+        date: match.date,
+        extra: match.extra || match.qtyLabel,
+        newStatus: match.status,
+      },
+    });
+    setRetryingId(null);
+    await loadLogs();
+    if (!error && data?.ok) {
+      showToast(`Resend notification retried for ${match.ref}.`, 'success');
+    } else {
+      showToast(data?.error || 'Retry failed — use WhatsApp fallback link.', 'error');
+    }
+  };
 
   return (
-    <AdminLayout title="Notification Activity">
+    <AdminLayout title="Notifications Center">
       <div className="flex flex-col gap-6">
-        <div>
-          <h1 className="font-headline text-headline-lg text-on-surface">Notification Activity</h1>
-          <p className="font-body text-body-sm text-on-surface-muted">
-            Live Resend alert triggers for submitted bookings and direct <span className="font-mono">wa.me</span> customer follow-up links.
-          </p>
-        </div>
-
-        <div className="bg-info-container border border-outline rounded-lg p-4 grid grid-cols-1 md:grid-cols-3 gap-4 text-body-sm text-on-info-container">
+        <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <strong className="block">1. Email Notification (Resend)</strong>
-            <span>Triggered automatically via <span className="font-mono">booking-notify</span> Edge Function on each new booking.</span>
-          </div>
-          <div>
-            <strong className="block">2. WhatsApp Follow-Up (wa.me)</strong>
-            <span>Opens a pre-filled WhatsApp chat draft directly with the customer.</span>
-          </div>
-          <div>
-            <strong className="block">3. No Fabricated Receipts</strong>
-            <span>WhatsApp read/delivery status is never assumed or fabricated.</span>
-          </div>
-        </div>
-
-        {bookings.length === 0 ? (
-          <div className="bg-surface border border-outline rounded-lg p-10 text-center flex flex-col items-center gap-3">
-            <span className="material-symbols-outlined text-antique-gold-text text-display-md" aria-hidden="true">notifications_none</span>
-            <h2 className="font-headline text-headline-md text-on-surface">No Notification Activity Yet</h2>
-            <p className="font-body text-body-md text-on-surface-muted max-w-md">
-              New booking requests will log their Resend email alert and WhatsApp follow-up link here automatically.
+            <h1 className="font-headline text-headline-lg text-on-surface">
+              Real-Time Notifications &amp; Email Telemetry
+            </h1>
+            <p className="font-body text-body-sm text-on-surface-muted">
+              Live delivery tracking from Resend Edge Functions, unread alerts ({unreadCount}), and WhatsApp fallbacks.
             </p>
+          </div>
+          {unreadCount > 0 && (
+            <button
+              type="button"
+              onClick={markAllRead}
+              className="min-h-[40px] px-4 rounded border border-outline-strong bg-surface font-label text-label-sm hover:bg-surface-container"
+            >
+              Mark All Read ({unreadCount})
+            </button>
+          )}
+        </div>
+
+        {/* Tomorrow Reminder Card */}
+        <section className="bg-silk-warm/60 border border-antique-gold/50 rounded-lg p-5 flex flex-col gap-3">
+          <div className="flex items-center justify-between">
+            <h2 className="font-headline text-headline-md text-on-surface">
+              Tomorrow&apos;s Scheduled Reminders ({tomorrowIso})
+            </h2>
+            <span className="font-mono text-label-md text-primary tabular-nums">{tomorrowBookings.length} due</span>
+          </div>
+          {tomorrowBookings.length === 0 ? (
+            <p className="font-body text-body-sm text-on-surface-muted">No appointments scheduled for tomorrow.</p>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              {tomorrowBookings.map((b) => {
+                const digits = `${b.cc || '+91'}${b.phone || ''}`.replace(/\D/g, '');
+                const waUrl = `https://wa.me/${digits}?text=${encodeURIComponent(`Namaste ${b.name}, gentle reminder for your Lakshy Saree Draping appointment tomorrow (${b.date}${b.time ? ` at ${b.time}` : ''}) — Ref: ${b.ref}.`)}`;
+                return (
+                  <div key={b.ref} className="bg-surface border border-outline rounded p-3.5 flex items-center justify-between gap-3">
+                    <div className="min-w-0">
+                      <span className="font-mono text-label-md text-primary tabular-nums block">{b.ref}</span>
+                      <span className="font-body text-body-sm text-on-surface truncate block">{b.name} · {b.service}</span>
+                    </div>
+                    <a href={waUrl} target="_blank" rel="noopener noreferrer" className="min-h-[36px] px-3 rounded bg-success text-on-success font-label text-label-sm inline-flex items-center shrink-0">
+                      WhatsApp Reminder
+                    </a>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </section>
+
+        {loading ? (
+          <div className="bg-surface border border-outline rounded-lg p-8 text-center text-on-surface-muted">
+            Loading notification telemetry...
+          </div>
+        ) : logs.length === 0 ? (
+          <div className="bg-surface border border-outline rounded-lg p-10 text-center text-on-surface-muted">
+            No notification logs recorded yet. New bookings, status emails, and OTP alerts log here live.
           </div>
         ) : (
           <div className="bg-surface border border-outline rounded-lg overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead className="bg-surface-container border-b border-outline">
                 <tr>
+                  <th className="px-4 py-3 font-label text-label-md text-on-surface-muted">Time</th>
                   <th className="px-4 py-3 font-label text-label-md text-on-surface-muted">Event</th>
-                  <th className="px-4 py-3 font-label text-label-md text-on-surface-muted">Booking Ref</th>
-                  <th className="px-4 py-3 font-label text-label-md text-on-surface-muted">Customer</th>
-                  <th className="px-4 py-3 font-label text-label-md text-on-surface-muted">Submitted</th>
-                  <th className="px-4 py-3 font-label text-label-md text-on-surface-muted">Resend Alert</th>
-                  <th className="px-4 py-3 font-label text-label-md text-on-surface-muted">WhatsApp</th>
+                  <th className="px-4 py-3 font-label text-label-md text-on-surface-muted">Ref / Recipient</th>
+                  <th className="px-4 py-3 font-label text-label-md text-on-surface-muted">Delivery Status</th>
+                  <th className="px-4 py-3 font-label text-label-md text-on-surface-muted">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-outline">
-                {bookings.slice(0, 20).map((b) => {
-                  const cleanDigits = `${b.cc || '+91'}${b.phone || ''}`.replace(/\D/g, '');
-                  const waHref = `https://wa.me/${cleanDigits}?text=${encodeURIComponent(
-                    `Hello ${b.name}, regarding your Lakshy Saree Draping request (${b.ref}).`
-                  )}`;
+                {logs.map((log) => {
+                  const match = log.booking_ref ? bookings.find((b) => b.ref === log.booking_ref) : null;
+                  const cleanDigits = match ? `${match.cc || '+91'}${match.phone || ''}`.replace(/\D/g, '') : '';
                   return (
-                    <tr key={b.ref} className="hover:bg-surface-container-low">
-                      <td className="px-4 py-3.5 font-body text-body-md">New Booking Alert</td>
-                      <td className="px-4 py-3.5 font-mono text-mono-md tabular-nums">
-                        <Link to={`/admin/booking-details?ref=${encodeURIComponent(b.ref)}`} className="text-primary underline">
-                          {b.ref}
-                        </Link>
+                    <tr key={log.id} className={!log.is_read ? 'bg-gold-container/20' : 'hover:bg-surface-container-low'}>
+                      <td className="px-4 py-3 font-mono text-[12px] text-on-surface-muted tabular-nums whitespace-nowrap">
+                        {new Date(log.created_at).toLocaleString()}
                       </td>
-                      <td className="px-4 py-3.5 font-body text-body-sm">{b.name}</td>
-                      <td className="px-4 py-3.5 font-mono text-mono-md text-on-surface-muted tabular-nums">
-                        {b.submittedAt}
+                      <td className="px-4 py-3 font-label text-label-sm">
+                        {log.event_type}
+                        {!log.is_read && <span className="ml-2 inline-block w-2 h-2 rounded-full bg-primary" title="Unread" />}
                       </td>
-                      <td className="px-4 py-3.5">
-                        <span className="px-3 py-1 rounded-full bg-success-container text-on-success-container font-label text-label-sm">
-                          Triggered
+                      <td className="px-4 py-3 text-body-sm">
+                        {log.booking_ref && (
+                          <Link to={`/admin/booking-details?ref=${encodeURIComponent(log.booking_ref)}`} className="font-mono text-primary underline block tabular-nums">
+                            {log.booking_ref}
+                          </Link>
+                        )}
+                        <span className="font-mono text-[12px] text-on-surface-muted">{log.recipient_email || '—'}</span>
+                      </td>
+                      <td className="px-4 py-3">
+                        <span className={`px-2.5 py-0.5 rounded-full font-label text-[11px] uppercase ${STATUS_PILL[log.status] || STATUS_PILL.pending}`}>
+                          {log.status}
                         </span>
+                        {log.error_message && (
+                          <span className="block text-[11px] text-error mt-1 max-w-xs truncate" title={log.error_message}>
+                            {log.error_message}
+                          </span>
+                        )}
                       </td>
-                      <td className="px-4 py-3.5">
-                        <a
-                          href={waHref}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="font-label text-label-sm text-success hover:underline"
-                        >
-                          Open wa.me
-                        </a>
+                      <td className="px-4 py-3 flex flex-wrap items-center gap-2">
+                        {!log.is_read && (
+                          <button type="button" onClick={() => markRead(log.id)} className="text-label-sm font-label text-primary hover:underline">
+                            Mark Read
+                          </button>
+                        )}
+                        {log.status === 'failed' && log.booking_ref && (
+                          <button
+                            type="button"
+                            disabled={retryingId === log.id}
+                            onClick={() => handleRetryEmail(log)}
+                            className="px-2.5 py-1 rounded border border-outline-strong text-label-sm font-label text-primary"
+                          >
+                            {retryingId === log.id ? 'Retrying...' : 'Retry Email'}
+                          </button>
+                        )}
+                        {cleanDigits && (
+                          <a
+                            href={`https://wa.me/${cleanDigits}?text=${encodeURIComponent(`Hello ${match.name}, regarding your booking ${match.ref}.`)}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-label-sm font-label text-success hover:underline"
+                          >
+                            wa.me
+                          </a>
+                        )}
                       </td>
                     </tr>
                   );

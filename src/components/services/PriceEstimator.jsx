@@ -1,37 +1,51 @@
 import React, { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useBooking } from '../../context/BookingContext';
-
-const FABRIC_TIERS = [
-  { id: 'standard', label: 'Soft Silk / Georgette', addPerSaree: 0 },
-  { id: 'kanjeevaram', label: 'Heavy Zari Kanjeevaram', addPerSaree: 100 },
-  { id: 'madisar', label: '9-Yard Madisar Fold', addPerSaree: 500 },
-];
+import { useSiteConfig } from '../../context/SiteConfigContext';
 
 export default function PriceEstimator() {
   const navigate = useNavigate();
   const { savePrePleatingDraft, saveDrapingDraft } = useBooking();
+  const { settings } = useSiteConfig();
+
+  const fabricTiers = useMemo(
+    () => [
+      { id: 'standard', label: 'Soft Silk / Georgette', addPerSaree: 0 },
+      { id: 'kanjeevaram', label: 'Heavy Zari Kanjeevaram', addPerSaree: Number(settings.heavy_zari_addon ?? 100) },
+      { id: 'madisar', label: '9-Yard Madisar Fold', addPerSaree: Number(settings.madisar_addon ?? 500) },
+    ],
+    [settings.heavy_zari_addon, settings.madisar_addon]
+  );
 
   const [mode, setMode] = useState('pre-pleating');
   const [sareeCount, setSareeCount] = useState(3);
   const [fabricTier, setFabricTier] = useState('standard');
   const [express12h, setExpress12h] = useState(false);
 
+  const tier5Pct = Number(settings.discount_tier_5_pct ?? 10);
+  const tier10Pct = Number(settings.discount_tier_10_pct ?? 15);
+  const expPpFee = Number(settings.express_pre_pleating_fee ?? 150);
+  const expDrFee = Number(settings.express_draping_fee ?? 1000);
+
   const calc = useMemo(() => {
-    const tier = FABRIC_TIERS.find((t) => t.id === fabricTier) || FABRIC_TIERS[0];
-    const baseRate = mode === 'pre-pleating' ? 350 : 3500;
+    const tier = fabricTiers.find((t) => t.id === fabricTier) || fabricTiers[0];
+    const baseRate =
+      mode === 'pre-pleating'
+        ? Number(settings.pre_pleating_rate ?? 350)
+        : Number(settings.bridal_draping_rate ?? 3500);
+    const additionalDrape = Number(settings.additional_drape_rate ?? 1200);
     const baseSubtotal =
       mode === 'pre-pleating'
         ? sareeCount * (baseRate + tier.addPerSaree)
-        : baseRate + Math.max(0, sareeCount - 1) * 1200 + tier.addPerSaree;
+        : baseRate + Math.max(0, sareeCount - 1) * additionalDrape + tier.addPerSaree;
 
-    const discountPct = sareeCount >= 10 ? 15 : sareeCount >= 5 ? 10 : 0;
+    const discountPct = sareeCount >= 10 ? tier10Pct : sareeCount >= 5 ? tier5Pct : 0;
     const discountAmt = Math.round((baseSubtotal * discountPct) / 100);
-    const expressFee = express12h ? (mode === 'pre-pleating' ? sareeCount * 150 : 1000) : 0;
+    const expressFee = express12h ? (mode === 'pre-pleating' ? sareeCount * expPpFee : expDrFee) : 0;
     const total = Math.max(0, baseSubtotal - discountAmt + expressFee);
 
     return { tier, baseSubtotal, discountPct, discountAmt, expressFee, total };
-  }, [mode, sareeCount, fabricTier, express12h]);
+  }, [mode, sareeCount, fabricTier, express12h, fabricTiers, settings, tier5Pct, tier10Pct, expPpFee, expDrFee]);
 
   const handleBookWithEstimate = () => {
     const note = `Estimated via calculator: ${sareeCount} ${sareeCount === 1 ? 'saree' : 'sarees'}, ${calc.tier.label}${express12h ? ', 12h Express' : ''}${calc.discountPct ? `, ${calc.discountPct}% multi-saree tier` : ''} (~₹${calc.total.toLocaleString('en-IN')}).`;
@@ -66,7 +80,7 @@ export default function PriceEstimator() {
             Interactive Price Estimator
           </h2>
           <p className="font-body text-body-sm text-on-surface-muted mt-1">
-            Preview multi-saree trousseau discounts (10% off 5+ sarees · 15% off 10+ sarees). Final quote is confirmed after fabric inspection.
+            Preview multi-saree trousseau discounts ({tier5Pct}% off 5+ sarees · {tier10Pct}% off 10+ sarees). Final quote is confirmed after fabric inspection.
           </p>
         </div>
 
@@ -127,8 +141,8 @@ export default function PriceEstimator() {
             />
             <div className="flex justify-between font-mono text-[11px] text-on-surface-muted">
               <span>1 Saree</span>
-              <span>5+ (10% Off)</span>
-              <span>10+ (15% Off)</span>
+              <span>5+ ({tier5Pct}% Off)</span>
+              <span>10+ ({tier10Pct}% Off)</span>
               <span>20</span>
             </div>
           </div>
@@ -136,7 +150,7 @@ export default function PriceEstimator() {
           <div className="flex flex-col gap-2">
             <span className="font-label text-label-md text-on-surface">Fabric &amp; Fold Complexity</span>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-              {FABRIC_TIERS.map((t) => (
+              {fabricTiers.map((t) => (
                 <button
                   key={t.id}
                   type="button"
@@ -160,7 +174,7 @@ export default function PriceEstimator() {
             <div>
               <span className="font-label text-label-md text-on-surface block">12-Hour Express Priority</span>
               <span className="font-body text-body-sm text-on-surface-muted">
-                Urgent Muhurtham / travel turnaround (+₹{mode === 'pre-pleating' ? '150 / saree' : '1,000'})
+                Urgent Muhurtham / travel turnaround (+₹{mode === 'pre-pleating' ? `${expPpFee.toLocaleString('en-IN')} / saree` : expDrFee.toLocaleString('en-IN')})
               </span>
             </div>
             <input

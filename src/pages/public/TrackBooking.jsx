@@ -10,8 +10,8 @@ import usePageMeta from '../../hooks/usePageMeta';
 const STAGES = [
   { key: 'New', label: 'Request Received', icon: 'mark_email_read', desc: 'Submitted and queued for Mrs. Poonguzhali’s schedule check.' },
   { key: 'Confirmed', label: 'Slot Confirmed', icon: 'event_available', desc: 'Your date and turnaround window are confirmed.' },
-  { key: 'In Progress', label: 'Pre-Pleating / Prep', icon: 'iron', desc: 'Precision steaming, pleating, and pin-safe folding underway.' },
-  { key: 'Completed', label: 'Ready / Completed', icon: 'verified', desc: 'Ready for pickup, handover, or event-day draping.' },
+  { key: 'Pre-Pleating', label: 'Pre-Pleating / Prep', icon: 'iron', desc: 'Precision steaming, pleating, and pin-safe folding underway.' },
+  { key: 'Ready for Pickup', label: 'Ready / Completed', icon: 'verified', desc: 'Ready for pickup, handover, or event-day draping.' },
 ];
 
 function getStageIndex(status) {
@@ -191,10 +191,12 @@ export default function TrackBooking() {
               </div>
               <div>
                 <span className="font-label text-label-sm uppercase text-on-surface-muted block">
-                  {result.quoted_amount ? 'Quoted Amount' : 'Submitted'}
+                  {result.quoted_amount ? 'Quoted & Balance' : 'Submitted'}
                 </span>
-                <p className="font-mono text-mono-md text-on-surface">
-                  {result.quoted_amount || result.submitted_at}
+                <p className="font-mono text-mono-md text-on-surface tabular-nums">
+                  {result.quoted_amount
+                    ? `₹${Number(String(result.quoted_amount).replace(/\D/g, '') || 0).toLocaleString('en-IN')}${typeof result.balance_due === 'number' ? ` · Bal ₹${result.balance_due.toLocaleString('en-IN')}` : ''}`
+                    : result.submitted_at}
                 </p>
               </div>
             </div>

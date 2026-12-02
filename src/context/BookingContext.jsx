@@ -1,20 +1,14 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { trackEvent } from '../lib/analytics';
 import { supabase, isSupabaseConfigured } from '../lib/supabaseClient';
+import { useAdminAuth } from './AdminAuthContext';
+import { logAdminAction } from '../lib/auditLogger';
 
 const KEYS = {
   PP_DRAFT: 'lsd_pp_draft',
   DR_DRAFT: 'lsd_dr_draft',
-  BOOKINGS: 'lsd_bookings',
   LAST_BOOKING: 'lsd_last_booking',
-  DEMO_OVERRIDES: 'lsd_demo_overrides',
 };
-
-const SEEDED_DATES = [
-  { ref: 'LSD-2026-0109', date: '2026-12-18', name: 'Ananya Krishnan (DEMO DATA)', service: 'Bridal & Event Draping' },
-  { ref: 'LSD-2026-0108', date: '2026-12-13', name: 'Meera Sundaram (DEMO DATA)', service: 'Saree Pre-Pleating' },
-  { ref: 'LSD-2026-0106', date: '2026-12-18', name: 'Divya Nair (DEMO DATA)', service: 'Bridal & Event Draping' },
-];
 
 function readJson(key, fallback) {
   try {
@@ -33,8 +27,15 @@ function writeJson(key, val) {
   }
 }
 
+function parseIntDigits(val) {
+  const digits = String(val ?? '').replace(/[^0-9]/g, '');
+  return digits ? Number(digits) : 0;
+}
+
 function mapDbRowToBooking(row) {
   if (!row) return null;
+  const quotedNum = parseIntDigits(row.quoted_amount);
+  const advanceNum = parseIntDigits(row.advance_amount);
   return {
     ...(row.details || {}),
     id: row.id,
@@ -55,78 +56,82 @@ function mapDbRowToBooking(row) {
     paymentStatus: row.payment_status,
     quotedAmount: row.quoted_amount || '',
     advanceAmount: row.advance_amount || '',
+    balanceDue: typeof row.balance_due === 'number' ? row.balance_due : Math.max(0, quotedNum - advanceNum),
     archived: Boolean(row.archived),
+    timeline: Array.isArray(row.timeline) ? row.timeline : [],
+    source: row.source || 'website',
+    updatedAt: row.updated_at || row.created_at,
   };
 }
 
 const BookingContext = createContext(null);
 
 export function BookingProvider({ children }) {
+  const { session, twoFaVerified } = useAdminAuth();
   const [ppDraft, setPpDraft] = useState(() => readJson(KEYS.PP_DRAFT, {}));
   const [drDraft, setDrDraft] = useState(() => readJson(KEYS.DR_DRAFT, {}));
-  const [bookings, setBookings] = useState(() => readJson(KEYS.BOOKINGS, []));
+  const [bookings, setBookings] = useState([]);
+  const [loadingBookings, setLoadingBookings] = useState(false);
   const [lastBooking, setLastBooking] = useState(() => readJson(KEYS.LAST_BOOKING, null));
-  const [demoOverrides, setDemoOverrides] = useState(() => readJson(KEYS.DEMO_OVERRIDES, {}));
 
-  useEffect(() => {
-    if (!isSupabaseConfigured || !supabase) return undefined;
-    let active = true;
-    let channel = null;
-
-    const loadCloudBookings = async () => {
-      const { data: sessionData } = await supabase.auth.getSession();
-      if (!sessionData?.session || !active) return;
-
+  const fetchAdminBookings = useCallback(async () => {
+    if (!isSupabaseConfigured || !supabase || !session || !twoFaVerified) return;
+    setLoadingBookings(true);
+    try {
       const { data, error } = await supabase
         .from('bookings')
         .select('*')
         .order('created_at', { ascending: false });
-
-      if (!error && data && active) {
-        const mapped = data.map(mapDbRowToBooking).filter(Boolean);
-        setBookings(mapped);
-        writeJson(KEYS.BOOKINGS, mapped);
+      if (!error && Array.isArray(data)) {
+        setBookings(data.map(mapDbRowToBooking).filter(Boolean));
       }
+    } finally {
+      setLoadingBookings(false);
+    }
+  }, [session, twoFaVerified]);
 
-      if (!channel && active) {
-        channel = supabase
-          .channel('public:bookings')
-          .on(
-            'postgres_changes',
-            { event: '*', schema: 'public', table: 'bookings' },
-            (payload) => {
-              if (payload.eventType === 'INSERT' && payload.new) {
-                const rec = mapDbRowToBooking(payload.new);
-                setBookings((prev) => (prev.some((b) => b.ref === rec.ref) ? prev : [rec, ...prev]));
-              } else if (payload.eventType === 'UPDATE' && payload.new) {
-                const rec = mapDbRowToBooking(payload.new);
-                setBookings((prev) => prev.map((b) => (b.ref === rec.ref ? rec : b)));
-              } else if (payload.eventType === 'DELETE' && payload.old) {
-                setBookings((prev) => prev.filter((b) => b.id !== payload.old.id));
-              }
-            }
-          )
-          .subscribe();
-      }
+  // Clear privileged booking list on logout/unverified + subscribe & fallback poll when verified
+  useEffect(() => {
+    if (!isSupabaseConfigured || !supabase || !session || !twoFaVerified) {
+      setBookings([]);
+      return undefined;
+    }
+
+    fetchAdminBookings();
+
+    const channel = supabase
+      .channel('admin:bookings_realtime')
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'bookings' },
+        (payload) => {
+          if (payload.eventType === 'INSERT' && payload.new) {
+            const rec = mapDbRowToBooking(payload.new);
+            setBookings((prev) => (prev.some((b) => b.ref === rec.ref) ? prev : [rec, ...prev]));
+          } else if (payload.eventType === 'UPDATE' && payload.new) {
+            const rec = mapDbRowToBooking(payload.new);
+            setBookings((prev) => prev.map((b) => (b.ref === rec.ref ? rec : b)));
+          } else if (payload.eventType === 'DELETE' && payload.old) {
+            setBookings((prev) => prev.filter((b) => b.id !== payload.old.id));
+          }
+        }
+      )
+      .subscribe();
+
+    const onWake = () => {
+      if (document.visibilityState === 'visible') fetchAdminBookings();
     };
-
-    loadCloudBookings();
-
-    const { data: authSub } = supabase.auth.onAuthStateChange((_event, session) => {
-      if (session) {
-        loadCloudBookings();
-      } else if (channel) {
-        supabase.removeChannel(channel);
-        channel = null;
-      }
-    });
+    window.addEventListener('visibilitychange', onWake);
+    window.addEventListener('online', fetchAdminBookings);
+    const pollId = setInterval(fetchAdminBookings, 45000);
 
     return () => {
-      active = false;
-      authSub?.subscription?.unsubscribe();
-      if (channel) supabase.removeChannel(channel);
+      window.removeEventListener('visibilitychange', onWake);
+      window.removeEventListener('online', fetchAdminBookings);
+      clearInterval(pollId);
+      supabase.removeChannel(channel);
     };
-  }, []);
+  }, [session, twoFaVerified, fetchAdminBookings]);
 
   const savePrePleatingDraft = useCallback((patch) => {
     setPpDraft((prev) => {
@@ -154,22 +159,39 @@ export function BookingProvider({ children }) {
     try { localStorage.removeItem(KEYS.DR_DRAFT); } catch {}
   }, []);
 
-  const submitBooking = useCallback((payload) => {
-    const existing = new Set(readJson(KEYS.BOOKINGS, []).map((b) => b.ref));
+  const generateUniqueRef = () => {
+    const existing = new Set(bookings.map((b) => b.ref));
     let ref;
     do {
       const num = Math.floor(110 + Math.random() * 8890);
       ref = `LSD-2026-${String(num).padStart(4, '0')}`;
     } while (existing.has(ref));
+    return ref;
+  };
 
+  const formatNowLabel = () => {
     const now = new Date();
-    const submittedAt = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')} ${now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
+    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')} ${now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
+  };
+
+  const submitBooking = useCallback((payload) => {
+    const ref = generateUniqueRef();
+    const submittedAt = formatNowLabel();
+    const initialTimeline = [
+      {
+        title: 'Request Submitted',
+        desc: 'Submitted online · Status set to New',
+        time: submittedAt,
+      },
+    ];
     const record = {
       ref,
       status: 'New',
       paymentStatus: 'Unpaid',
       archived: false,
       submittedAt,
+      timeline: initialTimeline,
+      source: 'website',
       ...payload,
     };
 
@@ -177,7 +199,9 @@ export function BookingProvider({ children }) {
       const dbPayload = {
         ref: record.ref,
         service: record.service || 'Saree Service',
-        service_mode: record.serviceMode || (String(record.service || '').toLowerCase().includes('drap') ? 'draping' : 'pre-pleating'),
+        service_mode:
+          record.serviceMode ||
+          (String(record.service || '').toLowerCase().includes('drap') ? 'draping' : 'pre-pleating'),
         name: record.name || 'Customer',
         cc: record.cc || '+91',
         phone: record.phone || '',
@@ -191,14 +215,16 @@ export function BookingProvider({ children }) {
         status: 'New',
         payment_status: 'Unpaid',
         archived: false,
+        timeline: initialTimeline,
+        source: 'website',
         details: payload,
       };
-      // Non-blocking cloud insert + email notification
       supabase.from('bookings').insert([dbPayload]).then(({ error }) => {
         if (!error) {
           supabase.functions
             .invoke('booking-notify', {
               body: {
+                type: 'new_booking',
                 ref: record.ref,
                 name: record.name,
                 email: record.email,
@@ -213,62 +239,289 @@ export function BookingProvider({ children }) {
       });
     }
 
-    const nextList = [record, ...readJson(KEYS.BOOKINGS, [])];
-    writeJson(KEYS.BOOKINGS, nextList);
     writeJson(KEYS.LAST_BOOKING, record);
-    setBookings(nextList);
     setLastBooking(record);
     trackEvent('booking_submitted', {
       service_type: record.service,
       booking_ref: record.ref,
     });
     return record;
-  }, []);
+  }, [bookings]);
 
-  const mutateBooking = useCallback(async (ref, patch) => {
-    if (!ref) return;
-    const current = readJson(KEYS.BOOKINGS, []);
-    const idx = current.findIndex((b) => b.ref === ref);
-    if (idx >= 0) {
-      const updated = current.map((b) => (b.ref === ref ? { ...b, ...patch } : b));
-      writeJson(KEYS.BOOKINGS, updated);
-      setBookings(updated);
-      setLastBooking((prev) => (prev && prev.ref === ref ? { ...prev, ...patch } : prev));
-    } else {
-      setDemoOverrides((prev) => {
-        const next = { ...prev, [ref]: { ...(prev[ref] || {}), ...patch } };
-        writeJson(KEYS.DEMO_OVERRIDES, next);
-        return next;
-      });
-    }
-
-    if (isSupabaseConfigured && supabase) {
-      const dbPatch = {};
-      if ('status' in patch) dbPatch.status = patch.status;
-      if ('paymentStatus' in patch) dbPatch.payment_status = patch.paymentStatus;
-      if ('quotedAmount' in patch) dbPatch.quoted_amount = patch.quotedAmount;
-      if ('advanceAmount' in patch) dbPatch.advance_amount = patch.advanceAmount;
-      if ('archived' in patch) dbPatch.archived = patch.archived;
-      if (Object.keys(dbPatch).length > 0) {
-        await supabase.from('bookings').update(dbPatch).eq('ref', ref);
+  const createManualBooking = useCallback(
+    async (payload, { sendEmail = false } = {}) => {
+      if (!isSupabaseConfigured || !supabase) {
+        return { ok: false, error: 'Supabase is not configured' };
       }
-    }
-  }, []);
+      const ref = generateUniqueRef();
+      const submittedAt = formatNowLabel();
+      const timeline = [
+        {
+          title: 'Manual Booking Logged',
+          desc: `Created in Admin (${payload.source || 'phone'}) · Initial status: ${payload.status || 'Confirmed'}`,
+          time: submittedAt,
+        },
+      ];
+      const dbPayload = {
+        ref,
+        service: payload.service || 'Saree Pre-Pleating',
+        service_mode: payload.serviceMode || 'pre-pleating',
+        name: payload.name.trim(),
+        cc: payload.cc || '+91',
+        phone: payload.phone.trim(),
+        email: (payload.email || '').trim(),
+        contact_method: payload.contactMethod || 'WhatsApp',
+        date: payload.date || '',
+        time: payload.time || '',
+        qty_label: payload.qtyLabel || '',
+        extra: payload.extra || '',
+        submitted_at: submittedAt,
+        status: payload.status || 'Confirmed',
+        payment_status: payload.paymentStatus || 'Unpaid',
+        quoted_amount: payload.quotedAmount ? String(payload.quotedAmount) : '',
+        advance_amount: payload.advanceAmount ? String(payload.advanceAmount) : '',
+        archived: false,
+        timeline,
+        source: payload.source || 'phone',
+        details: payload.details || {},
+      };
+
+      const { data, error } = await supabase.from('bookings').insert([dbPayload]).select().single();
+      if (error || !data) {
+        return { ok: false, error: error?.message || 'Failed to create booking' };
+      }
+
+      const mapped = mapDbRowToBooking(data);
+      setBookings((prev) => [mapped, ...prev.filter((b) => b.ref !== mapped.ref)]);
+
+      await logAdminAction({
+        action: 'BOOKING_CREATED_MANUAL',
+        targetType: 'bookings',
+        targetId: ref,
+        summary: `Created ${dbPayload.source} booking ${ref} for ${dbPayload.name} (${dbPayload.service})`,
+        afterData: dbPayload,
+      });
+
+      if (sendEmail && dbPayload.email) {
+        await supabase.functions
+          .invoke('booking-notify', {
+            body: {
+              type: 'status_update',
+              ref,
+              name: dbPayload.name,
+              email: dbPayload.email,
+              service: dbPayload.service,
+              date: dbPayload.date,
+              newStatus: dbPayload.status,
+            },
+          })
+          .catch(() => {});
+      }
+
+      return { ok: true, booking: mapped };
+    },
+    [bookings]
+  );
+
+  const mutateBooking = useCallback(
+    async (ref, patch, dbFields, auditMeta) => {
+      if (!ref || !isSupabaseConfigured || !supabase) {
+        return { ok: false, error: 'Database connection unavailable' };
+      }
+
+      const prevBooking = bookings.find((b) => b.ref === ref) || null;
+      const nextTimeline = auditMeta?.timelineEvent
+        ? [auditMeta.timelineEvent, ...(prevBooking?.timeline || [])]
+        : prevBooking?.timeline || [];
+
+      const optimisticPatch = {
+        ...patch,
+        timeline: nextTimeline,
+      };
+
+      setBookings((prev) =>
+        prev.map((b) => (b.ref === ref ? { ...b, ...optimisticPatch } : b))
+      );
+
+      const { data, error } = await supabase
+        .from('bookings')
+        .update({ ...dbFields, timeline: nextTimeline })
+        .eq('ref', ref)
+        .select()
+        .single();
+
+      if (error || !data) {
+        // Rollback optimistic update on failure
+        if (prevBooking) {
+          setBookings((prev) => prev.map((b) => (b.ref === ref ? prevBooking : b)));
+        }
+        return { ok: false, error: error?.message || 'Server rejected update' };
+      }
+
+      const synced = mapDbRowToBooking(data);
+      setBookings((prev) => prev.map((b) => (b.ref === ref ? synced : b)));
+
+      if (auditMeta) {
+        await logAdminAction({
+          action: auditMeta.action,
+          targetType: 'bookings',
+          targetId: ref,
+          summary: auditMeta.summary,
+          beforeData: auditMeta.beforeData,
+          afterData: auditMeta.afterData,
+        });
+      }
+
+      return { ok: true, booking: synced };
+    },
+    [bookings]
+  );
 
   const updateBookingStatus = useCallback(
-    (ref, status) => mutateBooking(ref, { status }),
-    [mutateBooking]
+    async (ref, status, { notifyCustomer = false } = {}) => {
+      const target = bookings.find((b) => b.ref === ref);
+      const time = formatNowLabel();
+      const res = await mutateBooking(
+        ref,
+        { status },
+        { status },
+        {
+          action: 'BOOKING_STATUS_UPDATED',
+          summary: `Changed ${ref} status from ${target?.status || 'Unknown'} to ${status}`,
+          beforeData: { status: target?.status },
+          afterData: { status },
+          timelineEvent: {
+            title: `Status: ${status}`,
+            desc: `Updated from ${target?.status || 'Previous'} to ${status}`,
+            time,
+          },
+        }
+      );
+
+      let notifyResult = null;
+      if (res.ok && notifyCustomer && res.booking?.email && supabase) {
+        const { data: fnData } = await supabase.functions
+          .invoke('booking-notify', {
+            body: {
+              type: 'status_update',
+              ref,
+              name: res.booking.name,
+              email: res.booking.email,
+              service: res.booking.service,
+              date: res.booking.date,
+              newStatus: status,
+            },
+          })
+          .catch(() => ({ data: { ok: false, error: 'Edge function unreachable' } }));
+        notifyResult = fnData || null;
+      }
+
+      return { ...res, notifyResult };
+    },
+    [bookings, mutateBooking]
   );
 
   const updatePaymentStatus = useCallback(
-    (ref, paymentStatus, quotedAmount = '', advanceAmount = '') =>
-      mutateBooking(ref, { paymentStatus, quotedAmount, advanceAmount }),
-    [mutateBooking]
+    async (ref, paymentStatus, quotedAmount = '', advanceAmount = '') => {
+      const target = bookings.find((b) => b.ref === ref);
+      const quotedNum = parseIntDigits(quotedAmount);
+      const advanceNum = parseIntDigits(advanceAmount);
+      const balanceDue = Math.max(0, quotedNum - advanceNum);
+      const time = formatNowLabel();
+
+      return mutateBooking(
+        ref,
+        {
+          paymentStatus,
+          quotedAmount: String(quotedAmount ?? ''),
+          advanceAmount: String(advanceAmount ?? ''),
+          balanceDue,
+        },
+        {
+          payment_status: paymentStatus,
+          quoted_amount: String(quotedAmount ?? ''),
+          advance_amount: String(advanceAmount ?? ''),
+        },
+        {
+          action: 'BOOKING_PAYMENT_UPDATED',
+          summary: `Payment ${ref}: ${paymentStatus} (Quoted ₹${quotedNum}, Advance ₹${advanceNum}, Balance ₹${balanceDue})`,
+          beforeData: {
+            paymentStatus: target?.paymentStatus,
+            quotedAmount: target?.quotedAmount,
+            advanceAmount: target?.advanceAmount,
+          },
+          afterData: { paymentStatus, quotedAmount, advanceAmount, balanceDue },
+          timelineEvent: {
+            title: `Payment: ${paymentStatus}`,
+            desc: `Quoted ₹${quotedNum.toLocaleString('en-IN')} · Advance ₹${advanceNum.toLocaleString('en-IN')} · Balance ₹${balanceDue.toLocaleString('en-IN')}`,
+            time,
+          },
+        }
+      );
+    },
+    [bookings, mutateBooking]
+  );
+
+  const updateBookingDetails = useCallback(
+    async (ref, { date, timeSlot, extra, detailsPatch, reason }) => {
+      const target = bookings.find((b) => b.ref === ref);
+      const mergedDetails = { ...(target || {}), ...(detailsPatch || {}) };
+      delete mergedDetails.id;
+      delete mergedDetails.timeline;
+      const time = formatNowLabel();
+
+      return mutateBooking(
+        ref,
+        {
+          date,
+          time: timeSlot,
+          extra,
+          ...detailsPatch,
+        },
+        {
+          date,
+          time: timeSlot,
+          extra,
+          details: mergedDetails,
+        },
+        {
+          action: 'BOOKING_EDITED',
+          summary: `Edited ${ref} (${reason})`,
+          beforeData: { date: target?.date, time: target?.time, extra: target?.extra },
+          afterData: { date, time: timeSlot, extra, reason },
+          timelineEvent: {
+            title: 'Details Modified by Admin',
+            desc: reason,
+            time,
+          },
+        }
+      );
+    },
+    [bookings, mutateBooking]
   );
 
   const archiveBooking = useCallback(
-    (ref, archived = true) => mutateBooking(ref, { archived }),
-    [mutateBooking]
+    async (ref, archived = true) => {
+      const target = bookings.find((b) => b.ref === ref);
+      const time = formatNowLabel();
+      return mutateBooking(
+        ref,
+        { archived },
+        { archived },
+        {
+          action: archived ? 'BOOKING_ARCHIVED' : 'BOOKING_RESTORED',
+          summary: `${archived ? 'Archived' : 'Restored'} booking ${ref} (${target?.name || ''})`,
+          beforeData: { archived: target?.archived },
+          afterData: { archived },
+          timelineEvent: {
+            title: archived ? 'Record Archived' : 'Record Restored',
+            desc: archived ? 'Moved to Archived Records' : 'Restored to active Bookings',
+            time,
+          },
+        }
+      );
+    },
+    [bookings, mutateBooking]
   );
 
   const getBookingByRef = useCallback(
@@ -282,17 +535,18 @@ export function BookingProvider({ children }) {
   const getDateLoad = useCallback(
     (date) => {
       if (!date) return { count: 0, bookings: [] };
-      const liveMatches = bookings.filter((b) => !b.archived && b.date === date);
-      const seedMatches = SEEDED_DATES.filter((s) => s.date === date);
-      const combined = [...liveMatches, ...seedMatches];
-      return { count: combined.length, bookings: combined };
+      const liveMatches = bookings.filter(
+        (b) => !b.archived && b.date === date && b.status !== 'Cancelled' && b.status !== 'Rejected'
+      );
+      return { count: liveMatches.length, bookings: liveMatches };
     },
     [bookings]
   );
 
-  const buildWhatsAppUrl = useCallback((b) => {
+  const buildWhatsAppUrl = useCallback((b, overridePhone = '918946092718') => {
+    const cleanPhone = String(overridePhone || '918946092718').replace(/\D/g, '') || '918946092718';
     if (!b) {
-      return 'https://wa.me/918946092718?text=Hello%20Lakshy%20Saree%20Draping%2C%20I%20would%20like%20to%20share%20my%20booking%20request.';
+      return `https://wa.me/${cleanPhone}?text=Hello%20Lakshy%20Saree%20Draping%2C%20I%20would%20like%20to%20share%20my%20booking%20request.`;
     }
     const lines = [
       'Hello Lakshy Saree Draping, here is my booking request summary:',
@@ -302,7 +556,7 @@ export function BookingProvider({ children }) {
       `Requested Date: ${b.date || 'To be confirmed'}`,
       `Details: ${b.extra || b.qtyLabel || ''}`,
     ].filter(Boolean);
-    return `https://wa.me/918946092718?text=${encodeURIComponent(lines.join('\n'))}`;
+    return `https://wa.me/${cleanPhone}?text=${encodeURIComponent(lines.join('\n'))}`;
   }, []);
 
   return (
@@ -311,15 +565,18 @@ export function BookingProvider({ children }) {
         ppDraft,
         drDraft,
         bookings,
+        loadingBookings,
         lastBooking,
-        demoOverrides,
+        fetchAdminBookings,
         savePrePleatingDraft,
         clearPrePleatingDraft,
         saveDrapingDraft,
         clearDrapingDraft,
         submitBooking,
+        createManualBooking,
         updateBookingStatus,
         updatePaymentStatus,
+        updateBookingDetails,
         archiveBooking,
         getBookingByRef,
         getDateLoad,

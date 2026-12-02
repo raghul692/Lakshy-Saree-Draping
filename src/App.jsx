@@ -1,5 +1,7 @@
 import React, { Suspense, lazy, useEffect } from 'react';
-import { BrowserRouter, Routes, Route, useLocation } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
+import { AdminAuthProvider } from './context/AdminAuthContext';
+import { SiteConfigProvider } from './context/SiteConfigContext';
 import { BookingProvider } from './context/BookingContext';
 import { ReviewsProvider } from './context/ReviewsContext';
 import { ToastProvider } from './context/ToastContext';
@@ -48,14 +50,14 @@ const SessionExpired = lazy(() => import('./pages/admin/SessionExpired'));
 const Overview = lazy(() => import('./pages/admin/Overview'));
 const Bookings = lazy(() => import('./pages/admin/Bookings'));
 const BookingDetails = lazy(() => import('./pages/admin/BookingDetails'));
-const BookingUpdateResult = lazy(() => import('./pages/admin/BookingUpdateResult'));
 const ArchivedBookings = lazy(() => import('./pages/admin/ArchivedBookings'));
 const CalendarConflicts = lazy(() => import('./pages/admin/CalendarConflicts'));
 const Notifications = lazy(() => import('./pages/admin/Notifications'));
-const NotificationDetails = lazy(() => import('./pages/admin/NotificationDetails'));
 const ProfileSettings = lazy(() => import('./pages/admin/ProfileSettings'));
 const ReviewsModeration = lazy(() => import('./pages/admin/ReviewsModeration'));
 const CmsManager = lazy(() => import('./pages/admin/CmsManager'));
+const SiteSettings = lazy(() => import('./pages/admin/SiteSettings'));
+const AuditLogs = lazy(() => import('./pages/admin/AuditLogs'));
 
 function AnalyticsTracker() {
   const { pathname, search } = useLocation();
@@ -71,68 +73,78 @@ function AnalyticsTracker() {
 export default function App() {
   return (
     <ToastProvider>
-      <BookingProvider>
-        <ReviewsProvider>
-          <BrowserRouter>
-            <AnalyticsTracker />
-            <TopProgressBar />
-          <ScrollToTop />
-          <Suspense fallback={<FullScreenLoader />}>
-            <Routes>
-              {/* Public Website */}
-              <Route path="/" element={<Home />} />
-              <Route path="/services" element={<Services />} />
-              <Route path="/services/pre-pleating" element={<ServiceDetail type="pre-pleating" />} />
-              <Route path="/services/bridal-draping" element={<ServiceDetail type="bridal-draping" />} />
-              <Route path="/services/wedding-event-draping" element={<ServiceDetail type="wedding-event-draping" />} />
-              <Route path="/about" element={<About />} />
-              <Route path="/gallery" element={<Gallery />} />
-              <Route path="/gallery/viewer" element={<GalleryViewer />} />
-              <Route path="/offers" element={<Offers />} />
-              <Route path="/contact" element={<Contact />} />
-              <Route path="/enquiry-result" element={<EnquiryResult />} />
-              <Route path="/faq" element={<FAQ />} />
-              <Route path="/booking-help" element={<BookingHelp />} />
-              <Route path="/track-booking" element={<TrackBooking />} />
-              <Route path="/legal/privacy-policy" element={<PrivacyPolicy />} />
-              <Route path="/legal/terms-conditions" element={<TermsConditions />} />
+      <AdminAuthProvider>
+        <SiteConfigProvider>
+          <BookingProvider>
+            <ReviewsProvider>
+              <BrowserRouter>
+                <AnalyticsTracker />
+                <TopProgressBar />
+                <ScrollToTop />
+                <Suspense fallback={<FullScreenLoader />}>
+                  <Routes>
+                    {/* Public Website */}
+                    <Route path="/" element={<Home />} />
+                    <Route path="/services" element={<Services />} />
+                    <Route path="/services/pre-pleating" element={<ServiceDetail type="pre-pleating" />} />
+                    <Route path="/services/bridal-draping" element={<ServiceDetail type="bridal-draping" />} />
+                    <Route path="/services/wedding-event-draping" element={<ServiceDetail type="wedding-event-draping" />} />
+                    <Route path="/about" element={<About />} />
+                    <Route path="/gallery" element={<Gallery />} />
+                    <Route path="/gallery/viewer" element={<GalleryViewer />} />
+                    <Route path="/offers" element={<Offers />} />
+                    <Route path="/contact" element={<Contact />} />
+                    <Route path="/enquiry-result" element={<EnquiryResult />} />
+                    <Route path="/faq" element={<FAQ />} />
+                    <Route path="/booking-help" element={<BookingHelp />} />
+                    <Route path="/track-booking" element={<TrackBooking />} />
+                    <Route path="/legal/privacy-policy" element={<PrivacyPolicy />} />
+                    <Route path="/legal/terms-conditions" element={<TermsConditions />} />
 
-              {/* Booking Journeys */}
-              <Route path="/booking/pre-pleating/step-1" element={<PrePleatingStep1 />} />
-              <Route path="/booking/pre-pleating/step-2" element={<PrePleatingStep2 />} />
-              <Route path="/booking/pre-pleating/step-3" element={<PrePleatingStep3 />} />
-              <Route path="/booking/pre-pleating/step-4" element={<PrePleatingStep4 />} />
-              <Route path="/booking/draping" element={<DrapingForm />} />
-              <Route path="/booking/draping/step-1" element={<DrapingStep1 />} />
-              <Route path="/booking/draping/step-2" element={<DrapingStep2 />} />
-              <Route path="/booking/draping/step-3" element={<DrapingStep3 />} />
-              <Route path="/booking/draping/step-4" element={<DrapingStep4 />} />
-              <Route path="/booking/success" element={<BookingSuccess />} />
-              <Route path="/booking/error-recovery" element={<ErrorRecovery />} />
+                    {/* Booking Journeys */}
+                    <Route path="/booking/pre-pleating/step-1" element={<PrePleatingStep1 />} />
+                    <Route path="/booking/pre-pleating/step-2" element={<PrePleatingStep2 />} />
+                    <Route path="/booking/pre-pleating/step-3" element={<PrePleatingStep3 />} />
+                    <Route path="/booking/pre-pleating/step-4" element={<PrePleatingStep4 />} />
+                    <Route path="/booking/draping" element={<DrapingForm />} />
+                    <Route path="/booking/draping/step-1" element={<DrapingStep1 />} />
+                    <Route path="/booking/draping/step-2" element={<DrapingStep2 />} />
+                    <Route path="/booking/draping/step-3" element={<DrapingStep3 />} />
+                    <Route path="/booking/draping/step-4" element={<DrapingStep4 />} />
+                    <Route path="/booking/success" element={<BookingSuccess />} />
+                    <Route path="/booking/error-recovery" element={<ErrorRecovery />} />
 
-              {/* Admin Portal */}
-              <Route path="/admin/login" element={<AdminLogin />} />
-              <Route path="/admin/forgot-password" element={<ForgotPassword />} />
-              <Route path="/admin/session-expired" element={<SessionExpired />} />
-              <Route path="/admin/overview" element={<ProtectedRoute><Overview /></ProtectedRoute>} />
-              <Route path="/admin/bookings" element={<ProtectedRoute><Bookings /></ProtectedRoute>} />
-              <Route path="/admin/booking-details" element={<ProtectedRoute><BookingDetails /></ProtectedRoute>} />
-              <Route path="/admin/booking-update-result" element={<ProtectedRoute><BookingUpdateResult /></ProtectedRoute>} />
-              <Route path="/admin/archived-bookings" element={<ProtectedRoute><ArchivedBookings /></ProtectedRoute>} />
-              <Route path="/admin/calendar-conflicts" element={<ProtectedRoute><CalendarConflicts /></ProtectedRoute>} />
-              <Route path="/admin/notifications" element={<ProtectedRoute><Notifications /></ProtectedRoute>} />
-              <Route path="/admin/notification-details" element={<ProtectedRoute><NotificationDetails /></ProtectedRoute>} />
-              <Route path="/admin/reviews" element={<ProtectedRoute><ReviewsModeration /></ProtectedRoute>} />
-              <Route path="/admin/cms" element={<ProtectedRoute><CmsManager /></ProtectedRoute>} />
-              <Route path="/admin/profile-settings" element={<ProtectedRoute><ProfileSettings /></ProtectedRoute>} />
+                    {/* Admin Control Center */}
+                    <Route path="/admin/login" element={<AdminLogin />} />
+                    <Route path="/admin/forgot-password" element={<ForgotPassword />} />
+                    <Route path="/admin/session-expired" element={<SessionExpired />} />
+                    <Route path="/admin/overview" element={<ProtectedRoute><Overview /></ProtectedRoute>} />
+                    <Route path="/admin/bookings" element={<ProtectedRoute><Bookings /></ProtectedRoute>} />
+                    <Route path="/admin/booking-details" element={<ProtectedRoute><BookingDetails /></ProtectedRoute>} />
+                    <Route path="/admin/archived-bookings" element={<ProtectedRoute><ArchivedBookings /></ProtectedRoute>} />
+                    <Route path="/admin/calendar-conflicts" element={<ProtectedRoute><CalendarConflicts /></ProtectedRoute>} />
+                    <Route path="/admin/notifications" element={<ProtectedRoute><Notifications /></ProtectedRoute>} />
+                    <Route path="/admin/reviews" element={<ProtectedRoute><ReviewsModeration /></ProtectedRoute>} />
+                    <Route path="/admin/cms" element={<ProtectedRoute><CmsManager /></ProtectedRoute>} />
+                    <Route path="/admin/settings" element={<ProtectedRoute><SiteSettings /></ProtectedRoute>} />
+                    <Route path="/admin/audit-logs" element={<ProtectedRoute><AuditLogs /></ProtectedRoute>} />
+                    <Route path="/admin/account" element={<ProtectedRoute><ProfileSettings /></ProtectedRoute>} />
+                    <Route path="/admin/profile-settings" element={<ProtectedRoute><ProfileSettings /></ProtectedRoute>} />
 
-              {/* 404 Wildcard */}
-              <Route path="*" element={<NotFound />} />
-            </Routes>
-          </Suspense>
-        </BrowserRouter>
-        </ReviewsProvider>
-      </BookingProvider>
+                    {/* Retire legacy demo routes cleanly */}
+                    <Route path="/admin/booking-update-result" element={<Navigate to="/admin/bookings" replace />} />
+                    <Route path="/admin/notification-details" element={<Navigate to="/admin/notifications" replace />} />
+                    <Route path="/admin" element={<Navigate to="/admin/overview" replace />} />
+
+                    {/* 404 Wildcard */}
+                    <Route path="*" element={<NotFound />} />
+                  </Routes>
+                </Suspense>
+              </BrowserRouter>
+            </ReviewsProvider>
+          </BookingProvider>
+        </SiteConfigProvider>
+      </AdminAuthProvider>
     </ToastProvider>
   );
 }

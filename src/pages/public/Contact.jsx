@@ -4,9 +4,11 @@ import PublicLayout from '../../components/layout/PublicLayout';
 import BackButton from '../../components/common/BackButton';
 import usePageMeta from '../../hooks/usePageMeta';
 import { useToast } from '../../context/ToastContext';
+import { useSiteConfig } from '../../context/SiteConfigContext';
 import { trackEvent } from '../../lib/analytics';
 
 export default function Contact() {
+  const { settings } = useSiteConfig();
   usePageMeta({
     title: 'Contact & Studio Location | Lakshy Saree Draping',
     description: 'Reach Mrs. Poonguzhali on WhatsApp or phone for saree pre-pleating and bridal draping enquiries in Chengalpattu and Chennai.',
@@ -47,7 +49,7 @@ export default function Contact() {
                 <span className="material-symbols-outlined text-primary mt-0.5" aria-hidden="true">call</span>
                 <div>
                   <h2 className="font-label text-label-md uppercase text-on-surface-muted">Phone &amp; WhatsApp</h2>
-                  <p className="font-mono text-mono-md text-on-surface">8946092718</p>
+                  <p className="font-mono text-mono-md text-on-surface tabular-nums">{settings.studio_phone || '8946092718'}</p>
                 </div>
               </div>
               <div className="flex items-start gap-3">
@@ -55,7 +57,7 @@ export default function Contact() {
                 <div>
                   <h2 className="font-label text-label-md uppercase text-on-surface-muted">Studio Address &amp; Map</h2>
                   <p className="font-body text-body-md text-on-surface">
-                    Studio Address: Madurantakam, Chengalpattu District, Tamil Nadu (By Appointment)
+                    {settings.studio_address || 'Studio Address: Madurantakam, Chengalpattu District, Tamil Nadu (By Appointment)'}
                   </p>
                   <p className="font-mono text-body-sm text-on-surface-muted mt-1">Map Coordinates: 12.3727, 79.2715</p>
                 </div>
@@ -64,7 +66,7 @@ export default function Contact() {
                 <span className="material-symbols-outlined text-primary mt-0.5" aria-hidden="true">schedule</span>
                 <div>
                   <h2 className="font-label text-label-md uppercase text-on-surface-muted">Working Hours</h2>
-                  <p className="font-body text-body-md text-on-surface">9:00 AM – 6:00 PM IST</p>
+                  <p className="font-body text-body-md text-on-surface">{settings.working_hours || '9:00 AM – 6:00 PM IST'}</p>
                   <p className="font-body text-body-sm text-on-surface-muted mt-1">
                     Early-morning bridal Muhurtham appointments available by appointment outside regular studio hours. Weekly off day: Not decided.
                   </p>

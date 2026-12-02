@@ -1,69 +1,165 @@
-import React, { useState } from 'react';
-import { useNavigate, useLocation } from 'react-router-dom';
+import React, { useState, useEffect } from 'react';
+import { useNavigate, useLocation, useSearchParams } from 'react-router-dom';
 import BackButton from '../../components/common/BackButton';
-import { supabase, isSupabaseConfigured } from '../../lib/supabaseClient';
+import { useAdminAuth } from '../../context/AdminAuthContext';
 
 export default function AdminLogin() {
   const navigate = useNavigate();
   const location = useLocation();
+  const [searchParams] = useSearchParams();
+  const {
+    session,
+    twoFaVerified,
+    checking,
+    maskedTarget,
+    totpFactors,
+    signInPassword,
+    sendEmailOtp,
+    verifyEmailOtp,
+    verifyTotpCode,
+    logoutCurrent,
+  } = useAdminAuth();
+
+  const [step, setStep] = useState(searchParams.get('step') === 'verify' ? 2 : 1);
+  const [method, setMethod] = useState('email'); // 'email' | 'totp'
   const [showPass, setShowPass] = useState(false);
   const [email, setEmail] = useState('admin@lakshysareedraping.com');
   const [password, setPassword] = useState('');
-  const [remember, setRemember] = useState(true);
+  const [otpCode, setOtpCode] = useState('');
+  const [cooldown, setCooldown] = useState(0);
+  const [lockoutSec, setLockoutSec] = useState(0);
   const [alert, setAlert] = useState(null);
-  const [signingIn, setSigningIn] = useState(false);
+  const [busy, setBusy] = useState(false);
 
   const from = location.state?.from?.pathname || '/admin/overview';
 
-  const handleSubmit = async (e) => {
+  useEffect(() => {
+    if (!checking && session && twoFaVerified) {
+      navigate(from, { replace: true });
+    } else if (!checking && session && !twoFaVerified && step !== 2) {
+      setStep(2);
+    }
+  }, [checking, session, twoFaVerified, from, navigate, step]);
+
+  useEffect(() => {
+    if (cooldown <= 0 && lockoutSec <= 0) return undefined;
+    const t = setInterval(() => {
+      setCooldown((c) => Math.max(0, c - 1));
+      setLockoutSec((l) => Math.max(0, l - 1));
+    }, 1000);
+    return () => clearInterval(t);
+  }, [cooldown, lockoutSec]);
+
+  // Automatically trigger initial OTP send when reaching Step 2 in Email OTP mode
+  const [autoSentForSession, setAutoSentForSession] = useState('');
+  useEffect(() => {
+    if (step === 2 && session?.access_token && method === 'email' && autoSentForSession !== session.access_token) {
+      setAutoSentForSession(session.access_token);
+      sendEmailOtp(false).then((res) => {
+        if (res.status === 429 && res.data?.retryAfterSeconds) {
+          setLockoutSec(res.data.retryAfterSeconds);
+          setAlert({ icon: 'lock_clock', text: res.data.error });
+        } else if (res.data?.ok) {
+          setCooldown(res.data.cooldownSeconds || 60);
+        } else if (res.data?.error) {
+          setAlert({ icon: 'error', text: res.data.error });
+        }
+      });
+    }
+  }, [step, session, method, autoSentForSession, sendEmailOtp]);
+
+  const handleStep1Submit = async (e) => {
     e.preventDefault();
     if (!email.trim() || !password.trim()) {
-      setAlert({
-        icon: 'error',
-        text: 'Please enter both your admin email and password.',
-      });
+      setAlert({ icon: 'error', text: 'Please enter both your admin email and password.' });
       return;
     }
-    if (signingIn) return;
+    if (busy || lockoutSec > 0) return;
     setAlert(null);
-    setSigningIn(true);
+    setBusy(true);
 
-    if (isSupabaseConfigured && supabase) {
-      const { error } = await supabase.auth.signInWithPassword({
-        email: email.trim(),
-        password,
-      });
-      if (error) {
-        setAlert({
-          icon: 'error',
-          text: error.message || 'Invalid admin credentials. Please try again.',
-        });
-        setSigningIn(false);
+    const res = await signInPassword(email, password);
+    setBusy(false);
+
+    if (!res.ok) {
+      setAlert({ icon: 'error', text: res.error });
+      return;
+    }
+
+    if (res.verified) {
+      navigate(from, { replace: true });
+      return;
+    }
+
+    setStep(2);
+    setOtpCode('');
+    setPassword('');
+    setAlert(null);
+  };
+
+  const handleResendOtp = async () => {
+    if (busy || cooldown > 0 || lockoutSec > 0) return;
+    setBusy(true);
+    setAlert(null);
+    const res = await sendEmailOtp(true);
+    setBusy(false);
+    if (res.data?.ok) {
+      setCooldown(res.data.cooldownSeconds || 60);
+      setAlert({ icon: 'mark_email_read', kind: 'info', text: `New 6-digit code sent to ${res.data.maskedTarget}.` });
+    } else {
+      if (res.data?.retryAfterSeconds) setCooldown(res.data.retryAfterSeconds);
+      setAlert({ icon: 'error', text: res.data?.error || 'Could not resend verification code.' });
+    }
+  };
+
+  const handleStep2Submit = async (e) => {
+    e.preventDefault();
+    const clean = otpCode.replace(/\D/g, '');
+    if (clean.length !== 6) {
+      setAlert({ icon: 'error', text: 'Enter the 6-digit numeric verification code.' });
+      return;
+    }
+    if (busy || lockoutSec > 0) return;
+    setBusy(true);
+    setAlert(null);
+
+    if (method === 'totp' && totpFactors.length > 0) {
+      const res = await verifyTotpCode(totpFactors[0].id, clean);
+      setBusy(false);
+      if (!res.ok) {
+        setAlert({ icon: 'error', text: res.error });
         return;
       }
       navigate(from, { replace: true });
       return;
     }
 
-    try {
-      const tokenPayload = JSON.stringify({ email: email.trim(), ts: Date.now() });
-      if (remember) {
-        localStorage.setItem('lsd_admin_auth', tokenPayload);
-      } else {
-        sessionStorage.setItem('lsd_admin_auth', tokenPayload);
-      }
-    } catch {
-      // ignore storage errors
-    }
-    setTimeout(() => {
+    const res = await verifyEmailOtp(clean);
+    setBusy(false);
+    if (res.status === 200 && res.data?.verified) {
       navigate(from, { replace: true });
-    }, 350);
+      return;
+    }
+
+    if (res.status === 429) {
+      setLockoutSec(900);
+    }
+    setAlert({ icon: 'error', text: res.data?.error || 'Verification failed. Check your code and try again.' });
+  };
+
+  const handleSwitchAccount = async () => {
+    await logoutCurrent();
+    setStep(1);
+    setOtpCode('');
+    setAutoSentForSession('');
+    setAlert(null);
   };
 
   return (
     <div className="min-h-screen flex items-center justify-center p-4 bg-background text-on-surface">
-      <div className="w-full max-w-md bg-surface border border-outline rounded-lg p-6 sm:p-8 flex flex-col gap-6">
+      <div className="w-full max-w-md bg-surface border border-outline rounded-lg p-6 sm:p-8 flex flex-col gap-6 shadow-xs">
         <BackButton fallbackTo="/" label="Back to Website" className="self-start -mb-3" alwaysUseFallback />
+
         <div className="border-b border-outline pb-4 text-center flex flex-col items-center gap-2">
           <div className="inline-flex items-center justify-center rounded-md bg-[#310A1F] px-3 py-2 border border-antique-gold/45">
             <img
@@ -72,13 +168,28 @@ export default function AdminLogin() {
               className="h-16 w-auto object-contain"
             />
           </div>
-          <span className="font-label text-label-sm uppercase tracking-widest text-antique-gold-text">Admin Portal</span>
+          <span className="font-label text-label-sm uppercase tracking-widest text-antique-gold-text">
+            Admin Control Center · 2FA Protected
+          </span>
+        </div>
+
+        <div className="grid grid-cols-2 gap-2 text-center font-label text-label-sm">
+          <div className={`py-1.5 px-2 rounded border ${step === 1 ? 'border-primary bg-primary/10 text-primary' : 'border-success bg-success-container/40 text-success'}`}>
+            1. Password {step === 2 ? '✓' : ''}
+          </div>
+          <div className={`py-1.5 px-2 rounded border ${step === 2 ? 'border-primary bg-primary/10 text-primary' : 'border-outline text-on-surface-muted'}`}>
+            2. 6-Digit Verification
+          </div>
         </div>
 
         {alert && (
           <div
             role="alert"
-            className="rounded p-3.5 text-body-sm flex items-start gap-2.5 bg-error-container text-on-error-container border border-error"
+            className={`rounded p-3.5 text-body-sm flex items-start gap-2.5 border ${
+              alert.kind === 'info'
+                ? 'bg-info-container text-on-info-container border-info'
+                : 'bg-error-container text-on-error-container border-error'
+            }`}
           >
             <span className="material-symbols-outlined shrink-0 text-body-lg" aria-hidden="true">
               {alert.icon}
@@ -87,102 +198,147 @@ export default function AdminLogin() {
           </div>
         )}
 
-        <form onSubmit={handleSubmit} className="flex flex-col gap-5" noValidate>
-          <div>
-            <h1 className="font-headline text-headline-md text-on-surface mb-1">Sign In</h1>
-            <p className="font-body text-body-sm text-on-surface-muted">
-              Manage booking requests, customer schedules, and operational statuses.
-            </p>
-          </div>
+        {step === 1 ? (
+          <form onSubmit={handleStep1Submit} className="flex flex-col gap-5" noValidate>
+            <div>
+              <h1 className="font-headline text-headline-md text-on-surface mb-1">Admin Sign In</h1>
+              <p className="font-body text-body-sm text-on-surface-muted">
+                Step 1 of 2: Verify your primary studio credentials before receiving your security code.
+              </p>
+            </div>
 
-          <label className="flex flex-col gap-1.5">
-            <span className="font-label text-label-md text-on-surface">Admin Email *</span>
-            <input
-              type="email"
-              required
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              className="w-full min-h-[44px] px-3.5 py-2.5 rounded bg-surface border border-outline-strong text-on-surface font-body text-body-md focus:border-primary focus:ring-1 focus:ring-primary"
-            />
-          </label>
-
-          <label className="flex flex-col gap-1.5">
-            <span className="font-label text-label-md text-on-surface">Password *</span>
-            <div className="relative flex items-center">
+            <label className="flex flex-col gap-1.5">
+              <span className="font-label text-label-md text-on-surface">Admin Email *</span>
               <input
-                type={showPass ? 'text' : 'password'}
+                type="email"
                 required
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                className="w-full min-h-[44px] pl-3.5 pr-12 py-2.5 rounded bg-surface border border-outline-strong text-on-surface font-body text-body-md focus:border-primary focus:ring-1 focus:ring-primary"
+                autoComplete="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                className="w-full min-h-[44px] px-3.5 py-2.5 rounded bg-surface border border-outline-strong text-on-surface font-body text-body-md focus:border-primary focus:ring-1 focus:ring-primary"
               />
+            </label>
+
+            <label className="flex flex-col gap-1.5">
+              <span className="font-label text-label-md text-on-surface">Password *</span>
+              <div className="relative flex items-center">
+                <input
+                  type={showPass ? 'text' : 'password'}
+                  required
+                  autoComplete="current-password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  className="w-full min-h-[44px] pl-3.5 pr-12 py-2.5 rounded bg-surface border border-outline-strong text-on-surface font-body text-body-md focus:border-primary focus:ring-1 focus:ring-primary"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPass((v) => !v)}
+                  aria-label="Show or hide password"
+                  className="absolute right-1 w-10 h-10 flex items-center justify-center text-on-surface-muted hover:text-primary"
+                >
+                  <span className="material-symbols-outlined" aria-hidden="true">
+                    {showPass ? 'visibility_off' : 'visibility'}
+                  </span>
+                </button>
+              </div>
+            </label>
+
+            <div className="flex items-center justify-between gap-2 text-body-sm">
+              <span className="font-body text-on-surface-muted">30m idle auto-lock active</span>
               <button
                 type="button"
-                onClick={() => setShowPass((v) => !v)}
-                aria-label="Show or hide password"
-                className="absolute right-1 w-10 h-10 flex items-center justify-center text-on-surface-muted hover:text-primary"
+                onClick={() => navigate('/admin/forgot-password')}
+                className="font-label text-label-md text-primary hover:underline min-h-[44px]"
               >
-                <span className="material-symbols-outlined" aria-hidden="true">
-                  {showPass ? 'visibility_off' : 'visibility'}
-                </span>
+                Forgot password?
               </button>
             </div>
-          </label>
 
-          <div className="flex items-center justify-between gap-2">
-            <label className="inline-flex items-center gap-2 cursor-pointer min-h-[44px]">
+            <button
+              type="submit"
+              disabled={busy}
+              className="min-h-[44px] w-full rounded bg-primary text-on-primary font-label text-label-lg hover:bg-secondary disabled:opacity-60"
+            >
+              {busy ? 'Verifying Credentials...' : 'Continue to Step 2 Verification'}
+            </button>
+          </form>
+        ) : (
+          <form onSubmit={handleStep2Submit} className="flex flex-col gap-5" noValidate>
+            <div>
+              <h1 className="font-headline text-headline-md text-on-surface mb-1">Two-Step Verification</h1>
+              <p className="font-body text-body-sm text-on-surface-muted">
+                {method === 'totp'
+                  ? 'Enter the 6-digit code from your Authenticator App.'
+                  : `Enter the 6-digit security code sent to ${maskedTarget || 'your verified owner email'}. Expires in 5 minutes.`}
+              </p>
+            </div>
+
+            {totpFactors.length > 0 && (
+              <div className="grid grid-cols-2 gap-2 rounded border border-outline p-1 bg-surface-container">
+                <button
+                  type="button"
+                  onClick={() => { setMethod('email'); setOtpCode(''); setAlert(null); }}
+                  className={`min-h-[38px] rounded font-label text-label-sm ${method === 'email' ? 'bg-primary text-on-primary' : 'text-on-surface-muted'}`}
+                >
+                  Email OTP
+                </button>
+                <button
+                  type="button"
+                  onClick={() => { setMethod('totp'); setOtpCode(''); setAlert(null); }}
+                  className={`min-h-[38px] rounded font-label text-label-sm ${method === 'totp' ? 'bg-primary text-on-primary' : 'text-on-surface-muted'}`}
+                >
+                  Authenticator App
+                </button>
+              </div>
+            )}
+
+            <label className="flex flex-col gap-1.5">
+              <span className="font-label text-label-md text-on-surface">6-Digit Verification Code *</span>
               <input
-                type="checkbox"
-                checked={remember}
-                onChange={(e) => setRemember(e.target.checked)}
-                className="rounded border-outline-strong text-primary focus:ring-primary"
+                type="text"
+                inputMode="numeric"
+                pattern="[0-9]*"
+                maxLength={6}
+                autoComplete="one-time-code"
+                autoFocus
+                value={otpCode}
+                onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                placeholder="000000"
+                className="w-full min-h-[48px] px-4 py-2.5 rounded bg-surface border border-outline-strong text-on-surface font-mono text-headline-md tracking-[0.35em] text-center tabular-nums focus:border-primary focus:ring-1 focus:ring-primary"
               />
-              <span className="font-body text-body-sm text-on-surface">Remember me</span>
             </label>
-            <button
-              type="button"
-              onClick={() => navigate('/admin/forgot-password')}
-              className="font-label text-label-md text-primary hover:underline min-h-[44px]"
-            >
-              Forgot password?
-            </button>
-          </div>
 
-          <button
-            type="submit"
-            disabled={signingIn}
-            className="min-h-[44px] w-full rounded bg-primary text-on-primary font-label text-label-lg hover:bg-secondary"
-          >
-            {signingIn ? 'Signing In...' : 'Sign In to Dashboard'}
-          </button>
+            <button
+              type="submit"
+              disabled={busy || lockoutSec > 0}
+              className="min-h-[44px] w-full rounded bg-primary text-on-primary font-label text-label-lg hover:bg-secondary disabled:opacity-60"
+            >
+              {busy ? 'Confirming Code...' : 'Verify & Unlock Dashboard'}
+            </button>
 
-          <div className="pt-3 border-t border-outline flex flex-wrap items-center justify-center gap-3 text-body-sm">
-            <button
-              type="button"
-              onClick={() =>
-                setAlert({
-                  icon: 'error',
-                  text: 'Invalid email or password. Please verify your admin credentials.',
-                })
-              }
-              className="text-on-surface-muted hover:text-error underline"
-            >
-              Invalid Credentials
-            </button>
-            <button
-              type="button"
-              onClick={() =>
-                setAlert({
-                  icon: 'wifi_off',
-                  text: 'Unable to sign in right now. Please try again in a moment.',
-                })
-              }
-              className="text-on-surface-muted hover:text-error underline"
-            >
-              Login Error
-            </button>
-          </div>
-        </form>
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-outline text-body-sm">
+              {method === 'email' ? (
+                <button
+                  type="button"
+                  disabled={busy || cooldown > 0 || lockoutSec > 0}
+                  onClick={handleResendOtp}
+                  className="font-label text-label-md text-primary hover:underline disabled:text-on-surface-muted disabled:no-underline min-h-[40px]"
+                >
+                  {cooldown > 0 ? `Resend code in ${cooldown}s` : 'Resend 6-digit code'}
+                </button>
+              ) : (
+                <span className="text-on-surface-muted">TOTP Authenticator active</span>
+              )}
+              <button
+                type="button"
+                onClick={handleSwitchAccount}
+                className="font-label text-label-md text-on-surface-muted hover:text-error min-h-[40px]"
+              >
+                Cancel / Switch Account
+              </button>
+            </div>
+          </form>
+        )}
       </div>
     </div>
   );
