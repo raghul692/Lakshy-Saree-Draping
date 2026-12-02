@@ -260,7 +260,7 @@ const RAW_ITEMS = [
   {
     id: 28,
     category: 'Traditional Saree Styling',
-    title: 'Timeless Kanchipuram Elegance',
+    title: 'Classic Kanchipuram Elegance',
     fabric: 'Kanjeevaram Pure Zari',
     caption: 'Classic South Indian heirloom styling balancing shoulder pallu drape and ankle-length pleats.',
     image: '/assets/images/saree-editorial-10.webp',

@@ -184,7 +184,7 @@ export default function PriceEstimator() {
             )}
           </div>
 
-          <div className="flex flex-col gap-2 font-body text-body-sm text-on-primary/85">
+          <div className="flex flex-col gap-2 font-body text-body-sm text-on-primary/85 tabular-nums">
             <div className="flex justify-between">
               <span>Base Service ({sareeCount} {sareeCount === 1 ? 'saree' : 'sarees'})</span>
               <span className="font-mono">₹{calc.baseSubtotal.toLocaleString('en-IN')}</span>
@@ -205,7 +205,7 @@ export default function PriceEstimator() {
 
           <div className="border-t border-antique-gold/25 pt-3 flex items-baseline justify-between">
             <span className="font-label text-label-md uppercase text-on-primary/80">Approx. Quote</span>
-            <span className="font-display text-display-md text-gold-container">
+            <span className="font-display text-display-md text-gold-container tabular-nums">
               ₹{calc.total.toLocaleString('en-IN')}
             </span>
           </div>

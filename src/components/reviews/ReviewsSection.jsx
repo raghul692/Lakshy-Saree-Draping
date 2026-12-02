@@ -195,7 +195,7 @@ export default function ReviewsSection({ defaultService = 'All', compact = false
         <div className="bg-surface border border-antique-gold/40 rounded-lg p-6 md:p-8 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
           <div className="lg:col-span-4 flex flex-col items-start gap-2 border-b lg:border-b-0 lg:border-r border-outline pb-6 lg:pb-0 lg:pr-6">
             <div className="flex items-baseline gap-3">
-              <span className="font-display text-display-lg text-primary leading-none">{stats.avg}</span>
+              <span className="font-display text-display-lg text-primary leading-none tabular-nums">{stats.avg}</span>
               <span className="font-label text-label-md text-on-surface-muted">out of 5</span>
             </div>
             <StarRow rating={Math.round(Number(stats.avg))} size="text-[22px]" />

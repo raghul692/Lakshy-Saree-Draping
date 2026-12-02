@@ -43,7 +43,7 @@ const SEED_REVIEWS = [
     booking_ref: '',
     verified_booking: false,
     rating: 5,
-    headline: 'Coordinated 8 family drapes seamlessly',
+    headline: 'Coordinated 8 family drapes on schedule',
     review_text:
       'Coordinated draping for 8 family members across our engagement and reception. Gentle pin-safe handling on delicate pastel organza and heirloom zari silks.',
     helpful_count: 11,

@@ -246,7 +246,7 @@ export default function Services() {
                 <span className="font-label text-label-sm uppercase tracking-wider text-antique-gold-text">Optional Add-On Service</span>
                 <h2 className="font-headline text-headline-md text-on-surface">Saree Box Folding</h2>
                 <p className="font-body text-body-md text-on-surface-muted">
-                  Compact, crease-controlled box folding for travel and trousseau storage. Booking-flow field mapping is pending owner confirmation.
+                  Compact, crease-controlled box folding for suitcase travel and bridal trousseau storage. Available as an add-on with any pre-pleating request.
                 </p>
               </div>
               <div className="pt-3 border-t border-outline flex flex-col gap-2">

@@ -13,7 +13,6 @@ export default function Offers() {
     title: 'Seasonal & Muhurtham Offers | Lakshy Saree Draping',
     description: 'View active bridal trousseau pre-pleating and seasonal wedding draping offers from Lakshy Saree Draping.',
   });
-  const [showingCats, setShowingCats] = useState(false);
   const [cmsOffers, setCmsOffers] = useState([]);
 
   useEffect(() => {
@@ -42,17 +41,10 @@ export default function Offers() {
               <h1 className="font-display text-display-lg-mobile md:text-display-lg text-on-surface mb-2">
                 Seasonal &amp; Occasion Offers
               </h1>
-              <p className="font-body text-body-md text-on-surface-muted max-w-2xl">
+              <p className="font-body text-body-md text-on-surface-muted max-w-[62ch] text-pretty">
                 Special bridal trousseau, bulk pre-pleating, and festive offers will be published here once confirmed by Lakshy Saree Draping.
               </p>
             </div>
-            <button
-              type="button"
-              onClick={() => setShowingCats((v) => !v)}
-              className="min-h-[44px] px-4 py-2 rounded border border-outline-strong bg-surface text-primary font-label text-label-md hover:bg-surface-container self-start"
-            >
-              {showingCats ? 'Show Pending Offer Notice' : 'Preview Category Placeholders'}
-            </button>
           </div>
 
           {cmsOffers.length > 0 && (
@@ -88,7 +80,7 @@ export default function Offers() {
             </section>
           )}
 
-          {!showingCats ? (
+          {cmsOffers.length === 0 && (
             <section className="bg-surface border border-outline rounded-lg p-8 md:p-12 text-center flex flex-col items-center gap-5">
               <div className="w-14 h-14 rounded-full bg-gold-container text-antique-gold-text flex items-center justify-center">
                 <span className="material-symbols-outlined text-headline-lg" aria-hidden="true">sell</span>
@@ -124,35 +116,6 @@ export default function Offers() {
                   Contact Us
                 </Link>
               </div>
-            </section>
-          ) : (
-            <section className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <article className="bg-surface border border-outline rounded-lg p-6 flex flex-col justify-between gap-4">
-                <div>
-                  <span className="font-label text-label-sm uppercase text-antique-gold-text">Category Placeholder</span>
-                  <h2 className="font-headline text-headline-md text-on-surface mt-1 mb-2">Bridal Trousseau Bulk Pre-Pleating</h2>
-                  <p className="font-body text-body-md text-on-surface-muted">
-                    Multi-saree pre-pleating for wedding trousseaus. Offer terms and pricing are pending owner confirmation.
-                  </p>
-                </div>
-                <div className="pt-3 border-t border-outline flex items-center justify-between">
-                  <span className="font-label text-label-sm text-on-surface-muted">Contact for details</span>
-                  <Link to="/contact" className="font-label text-label-md text-primary hover:underline">Enquire</Link>
-                </div>
-              </article>
-              <article className="bg-surface border border-outline rounded-lg p-6 flex flex-col justify-between gap-4">
-                <div>
-                  <span className="font-label text-label-sm uppercase text-antique-gold-text">Category Placeholder</span>
-                  <h2 className="font-headline text-headline-md text-on-surface mt-1 mb-2">Family &amp; Group Event Draping</h2>
-                  <p className="font-body text-body-md text-on-surface-muted">
-                    Coordinated on-site draping for wedding guests and family functions. Group terms confirmed upon enquiry.
-                  </p>
-                </div>
-                <div className="pt-3 border-t border-outline flex items-center justify-between">
-                  <span className="font-label text-label-sm text-on-surface-muted">Contact for details</span>
-                  <Link to="/contact" className="font-label text-label-md text-primary hover:underline">Enquire</Link>
-                </div>
-              </article>
             </section>
           )}
         </div>

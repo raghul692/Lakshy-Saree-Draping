@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import PublicLayout from '../../components/layout/PublicLayout';
 import BackButton from '../../components/common/BackButton';
+import SkeletonLoader from '../../components/loaders/SkeletonLoader';
 import { supabase, isSupabaseConfigured } from '../../lib/supabaseClient';
 import { useBooking } from '../../context/BookingContext';
 import usePageMeta from '../../hooks/usePageMeta';
@@ -148,6 +149,8 @@ export default function TrackBooking() {
           </div>
         </form>
 
+        {loading && <SkeletonLoader variant="card" count={1} />}
+
         {error && (
           <div role="alert" className="bg-error-container border border-error rounded-lg p-4 flex items-start gap-3 text-on-error-container">
             <span className="material-symbols-outlined text-error shrink-0" aria-hidden="true">error</span>
@@ -162,7 +165,7 @@ export default function TrackBooking() {
                 <span className="font-label text-label-sm uppercase tracking-wider text-on-surface-muted block">
                   Booking Reference
                 </span>
-                <p className="font-mono text-headline-md text-primary font-semibold">{result.ref}</p>
+                <p className="font-mono text-headline-md text-primary font-semibold tabular-nums">{result.ref}</p>
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 <span className="px-3 py-1 rounded-full bg-gold-container text-on-gold-container border border-antique-gold font-label text-label-sm">

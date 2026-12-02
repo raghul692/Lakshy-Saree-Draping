@@ -26,10 +26,10 @@ export default function About() {
               <p className="font-label text-label-md uppercase tracking-widest text-antique-gold-text">
                 About Lakshy Saree Draping
               </p>
-              <h1 className="font-display text-display-lg-mobile md:text-display-lg text-on-surface">
-                Crafted with Respect for Tradition &amp; Poise
+              <h1 className="font-display text-display-lg-mobile md:text-display-lg text-on-surface text-balance">
+                Honouring Silk Tradition &amp; Bridal Poise
               </h1>
-              <p className="font-body text-body-lg text-on-surface-muted">
+              <p className="font-body text-body-lg text-on-surface-muted max-w-[62ch] text-pretty">
                 Founded by Saree Drapist Mrs. Poonguzhali, Lakshy Saree Draping offers dedicated saree pre-pleating and on-site bridal &amp; event draping services designed to help you wear cherished sarees comfortably and effortlessly.
               </p>
             </div>
@@ -42,9 +42,6 @@ export default function About() {
                   decoding="async"
                 />
               </div>
-              <p className="font-body text-body-sm text-on-surface-muted mt-2 text-right">
-                Illustrative studio photography — replaceable with owner photo.
-              </p>
             </div>
           </div>
 

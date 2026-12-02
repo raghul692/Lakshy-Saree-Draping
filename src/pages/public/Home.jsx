@@ -2,6 +2,7 @@ import React, { Suspense, lazy } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import PublicLayout from '../../components/layout/PublicLayout';
 import ZariDivider from '../../components/common/ZariDivider';
+import BoutiqueImage from '../../components/common/BoutiqueImage';
 import HeroParallax from '../../components/motion/HeroParallax';
 import PulseBadge from '../../components/loaders/PulseBadge';
 import useRevealOnScroll from '../../hooks/useRevealOnScroll';
@@ -39,30 +40,6 @@ const JOURNEY_STEPS = [
     title: '3-Min Ready-to-Wear',
     badge: 'Event-Day Ease',
     desc: 'Step into crisp, balanced pleats in minutes—zero last-minute pinning stress.',
-  },
-];
-
-const REVIEWS = [
-  {
-    tag: 'Muhurtham Bride',
-    quote:
-      '"Mrs. Poonguzhali arrived right on time for my 5:30 AM Muhurtham. My Kanjeevaram pleats stayed crisp and comfortable through the entire wedding ceremony."',
-    name: 'Priyadharshini S.',
-    meta: 'Chengalpattu',
-  },
-  {
-    tag: 'Trousseau Pre-Pleating',
-    quote:
-      '"Got 6 trousseau silk sarees pre-pleated and box-folded before travelling. Wearing each saree took less than 3 minutes with zero crease marks."',
-    name: 'Nandhini R.',
-    meta: 'Kancheepuram',
-  },
-  {
-    tag: 'Family & Reception',
-    quote:
-      '"Coordinated draping for 8 family members across our engagement and reception. Gentle pin-safe handling on delicate organza and heavy zari silks."',
-    name: 'Subhashini K.',
-    meta: 'Chennai',
   },
 ];
 
@@ -118,12 +95,12 @@ export default function Home() {
               </div>
 
               <h1 className="font-display text-display-lg-mobile md:text-display-lg text-on-surface text-balance leading-[1.08]">
-                Every Drape Tells a{' '}
-                <em className="italic font-medium text-primary">Timeless</em> Story.
+                Every Drape Carries a{' '}
+                <em className="italic font-medium text-primary">Family</em> Heritage.
               </h1>
 
-              <p className="font-body text-body-lg text-on-surface-muted max-w-prose text-pretty">
-                Couture saree pre-pleating and serene on-site bridal &amp; wedding draping crafted for effortless poise on your most cherished mornings.
+              <p className="font-body text-body-lg text-on-surface-muted max-w-[62ch] text-pretty">
+                Tailored saree pre-pleating and serene on-site bridal draping, prepared for early-morning Muhurthams and heirloom silks.
               </p>
 
               <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3.5 pt-1">
@@ -238,7 +215,7 @@ export default function Home() {
             <article className="group bg-surface border border-outline rounded-lg p-6 md:p-8 flex flex-col justify-between gap-6 h-full hover:border-antique-gold transition-all duration-state-change">
               <div className="flex flex-col gap-5">
                 <div className="aspect-[16/10] rounded overflow-hidden border border-outline bg-surface-container">
-                  <img
+                  <BoutiqueImage
                     src="/assets/images/pre-pleating-box-folded.webp"
                     alt="Neatly pre-pleated and box-folded Indian silk sarees arranged for handover"
                     className="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03]"

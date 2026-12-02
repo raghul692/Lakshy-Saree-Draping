@@ -5,8 +5,8 @@ import BackButton from '../../components/common/BackButton';
 import TiltCard from '../../components/motion/TiltCard';
 import PullToRefresh from '../../components/motion/PullToRefresh';
 import SkeletonLoader from '../../components/loaders/SkeletonLoader';
+import BoutiqueImage from '../../components/common/BoutiqueImage';
 import useInfiniteScroll from '../../hooks/useInfiniteScroll';
-import useSimulatedHydration from '../../hooks/useSimulatedHydration';
 import { GALLERY_CATEGORIES, GALLERY_ITEMS } from '../../data/galleryItems';
 import { supabase, isSupabaseConfigured } from '../../lib/supabaseClient';
 import usePageMeta from '../../hooks/usePageMeta';
@@ -16,7 +16,6 @@ export default function Gallery() {
     title: '50+ Saree Styling Gallery | Lakshy Saree Draping',
     description: 'Browse curated Kanjeevaram, Banarasi, organza, and bridal saree draping transformations.',
   });
-  const [showingGrid, setShowingGrid] = useState(true);
   const [activeCat, setActiveCat] = useState('All');
   const [cmsItems, setCmsItems] = useState([]);
 
@@ -54,7 +53,6 @@ export default function Gallery() {
       ? allItems
       : allItems.filter((item) => item.category === activeCat);
 
-  const isHydrating = useSimulatedHydration([activeCat], 220);
   const { visibleCount, isLoadingMore, hasMore, sentinelRef, reset } = useInfiniteScroll({
     totalCount: filtered.length,
     batchSize: 9,
@@ -87,16 +85,9 @@ export default function Gallery() {
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-3 self-start md:self-auto">
-                <span className="px-3.5 py-2 rounded-full bg-silk-warm border border-antique-gold/50 font-label text-label-sm text-primary">
+                <span className="px-3.5 py-2 rounded-full bg-silk-warm border border-antique-gold/50 font-label text-label-sm text-primary tabular-nums">
                   Showing {shownCount} of {filtered.length} Curated Drapes
                 </span>
-                <button
-                  type="button"
-                  onClick={() => setShowingGrid((v) => !v)}
-                  className="min-h-[44px] px-4 py-2 rounded border border-outline-strong bg-surface text-primary font-label text-label-md hover:bg-surface-container"
-                >
-                  {showingGrid ? 'Preview Empty State' : 'Show Gallery'}
-                </button>
               </div>
             </div>
 
@@ -121,25 +112,22 @@ export default function Gallery() {
               ))}
             </div>
 
-            {!showingGrid ? (
+            {filtered.length === 0 ? (
               <div className="bg-surface border border-outline rounded-lg p-10 text-center flex flex-col items-center gap-4">
                 <span className="material-symbols-outlined text-antique-gold-text text-display-md" aria-hidden="true">
                   photo_library
                 </span>
-                <h2 className="font-headline text-headline-md text-on-surface">Portfolio Photos Coming Soon</h2>
+                <h2 className="font-headline text-headline-md text-on-surface">No Photos in This Category Yet</h2>
                 <p className="font-body text-body-md text-on-surface-muted max-w-md">
-                  Customer-approved saree draping and pre-pleating photos will appear here once uploaded by Lakshy Saree Draping.
+                  Select another draping style above or book a consultation to view fabric-specific examples.
                 </p>
-                <Link
-                  to="/services"
+                <button
+                  type="button"
+                  onClick={() => handleCatChange('All')}
                   className="min-h-[44px] px-6 py-2.5 inline-flex items-center justify-center rounded bg-primary text-on-primary font-label text-label-lg"
                 >
-                  Book a Service
-                </Link>
-              </div>
-            ) : isHydrating ? (
-              <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-stretch">
-                <SkeletonLoader variant="card" count={6} className="md:col-span-4" />
+                  View All Drapes
+                </button>
               </div>
             ) : (
               <>
@@ -149,12 +137,12 @@ export default function Gallery() {
                       key={item.id}
                       className={`${activeCat === 'All' ? item.span : 'sm:col-span-1 md:col-span-4'} rounded-lg flex flex-col`}
                     >
-                      <article className="group h-full bg-surface border border-outline rounded-lg overflow-hidden flex flex-col hover:border-antique-gold transition-all duration-state-change">
+                      <article className="group h-full bg-surface border border-outline rounded-lg overflow-hidden flex flex-col hover:border-antique-gold transition-[transform,border-color,box-shadow] duration-state-change">
                         <Link
                           to={`/gallery/viewer?item=${item.viewerIndex}`}
                           className={`${activeCat === 'All' ? item.aspect : 'aspect-[4/3]'} relative bg-surface-container overflow-hidden block`}
                         >
-                          <img
+                          <BoutiqueImage
                             src={item.image}
                             alt={item.alt}
                             className="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.04]"

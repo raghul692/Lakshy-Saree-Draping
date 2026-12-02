@@ -107,7 +107,7 @@ export default function BookingSuccess() {
               <div>
                 <span className="font-label text-label-sm uppercase text-on-surface-muted block">Booking Reference</span>
                 <div className="flex items-center gap-2 mt-0.5">
-                  <span className="font-mono text-title-md text-primary font-semibold">{displayRef}</span>
+                  <span className="font-mono text-title-md text-primary font-semibold tabular-nums">{displayRef}</span>
                   <button
                     type="button"
                     onClick={handleCopyRef}
