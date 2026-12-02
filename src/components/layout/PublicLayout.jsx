@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { trackEvent } from '../../lib/analytics';
 import { useSiteConfig } from '../../context/SiteConfigContext';
@@ -15,6 +15,8 @@ const NAV_ITEMS = [
 
 export default function PublicLayout({ children, showMobileCta = false }) {
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const drawerRef = useRef(null);
+  const menuBtnRef = useRef(null);
   const { pathname } = useLocation();
   const { settings } = useSiteConfig();
   const waNum = String(settings.studio_whatsapp || '918946092718').replace(/\D/g, '') || '918946092718';
@@ -28,19 +30,55 @@ export default function PublicLayout({ children, showMobileCta = false }) {
   useEffect(() => {
     if (!drawerOpen) return undefined;
     const prevOverflow = document.body.style.overflow;
+    const prevFocus = document.activeElement;
     document.body.style.overflow = 'hidden';
+
+    const focusTimer = setTimeout(() => {
+      const container = drawerRef.current;
+      const firstFocusable = container?.querySelector('button, a[href], [tabindex]:not([tabindex="-1"])');
+      if (firstFocusable) firstFocusable.focus();
+    }, 30);
+
     const onKeyDown = (e) => {
-      if (e.key === 'Escape') setDrawerOpen(false);
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        setDrawerOpen(false);
+        return;
+      }
+      if (e.key === 'Tab' && drawerRef.current) {
+        const focusables = drawerRef.current.querySelectorAll(
+          'button:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])'
+        );
+        if (!focusables.length) return;
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
+      }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => {
+      clearTimeout(focusTimer);
       document.body.style.overflow = prevOverflow;
       window.removeEventListener('keydown', onKeyDown);
+      if (menuBtnRef.current) {
+        menuBtnRef.current.focus();
+      } else if (prevFocus && typeof prevFocus.focus === 'function') {
+        prevFocus.focus();
+      }
     };
   }, [drawerOpen]);
 
   return (
     <div className="min-h-screen flex flex-col bg-background text-on-surface overflow-x-clip">
+      <a href="#main-content" className="skip-to-content">
+        Skip to main content
+      </a>
       {settings.maintenance_banner_enabled && settings.maintenance_banner_text && (
         <div role="status" className="bg-plum-deep text-gold-container border-b border-antique-gold/40 px-4 py-2 text-center font-label text-label-sm">
           {settings.maintenance_banner_text}
@@ -87,6 +125,7 @@ export default function PublicLayout({ children, showMobileCta = false }) {
                 <span className="material-symbols-outlined text-body-lg" aria-hidden="true">arrow_forward</span>
               </Link>
               <button
+                ref={menuBtnRef}
                 type="button"
                 aria-label={drawerOpen ? 'Close menu' : 'Open menu'}
                 aria-expanded={drawerOpen}
@@ -115,6 +154,7 @@ export default function PublicLayout({ children, showMobileCta = false }) {
           aria-hidden="true"
         />
         <aside
+          ref={drawerRef}
           role="dialog"
           aria-modal="true"
           aria-label="Mobile navigation"
@@ -177,7 +217,7 @@ export default function PublicLayout({ children, showMobileCta = false }) {
         </aside>
       </div>
 
-      <main className="flex-1">{children}</main>
+      <main id="main-content" tabIndex={-1} className="flex-1 focus:outline-none">{children}</main>
 
       {/* Editorial Boutique Footer */}
       <footer

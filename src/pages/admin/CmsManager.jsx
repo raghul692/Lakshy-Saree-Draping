@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import AdminLayout from '../../components/layout/AdminLayout';
 import ModalDialog from '../../components/common/ModalDialog';
+import CmsSiteContentTab from '../../components/admin/CmsSiteContentTab';
 import { supabase, isSupabaseConfigured } from '../../lib/supabaseClient';
 import { useToast } from '../../context/ToastContext';
 import { compressImageFile } from '../../lib/imageCompress';
@@ -31,8 +32,11 @@ export default function CmsManager() {
   const [gFabric, setGFabric] = useState('Kanjeevaram Silk');
   const [gCaption, setGCaption] = useState('');
   const [gFeatured, setGFeatured] = useState(false);
+  const [gPriceInr, setGPriceInr] = useState('');
+  const [gFitSpecs, setGFitSpecs] = useState('');
   const [gFile, setGFile] = useState(null);
   const [gPreviewUrl, setGPreviewUrl] = useState('');
+  const [dragGalleryIdx, setDragGalleryIdx] = useState(null);
 
   // Edit gallery modal
   const [editGallery, setEditGallery] = useState(null);
@@ -104,6 +108,11 @@ export default function CmsManager() {
 
       const { data: pub } = supabase.storage.from('gallery-media').getPublicUrl(path);
       const nextSort = galleryRows.length > 0 ? Math.max(...galleryRows.map((r) => Number(r.sort_order || 0))) + 1 : 1;
+      const parsedPrice = Number(gPriceInr) > 0 ? Math.round(Number(gPriceInr)) : null;
+      const parsedSpecs = String(gFitSpecs || '')
+        .split('\n')
+        .map((s) => s.trim())
+        .filter(Boolean);
 
       const { data: inserted, error: insErr } = await supabase
         .from('gallery_items')
@@ -116,6 +125,8 @@ export default function CmsManager() {
             image_url: pub.publicUrl,
             storage_path: path,
             is_featured: gFeatured,
+            price_inr: parsedPrice,
+            fit_specs: parsedSpecs,
             is_published: true,
             sort_order: nextSort,
           },
@@ -138,6 +149,8 @@ export default function CmsManager() {
       setGTitle('');
       setGCaption('');
       setGFeatured(false);
+      setGPriceInr('');
+      setGFitSpecs('');
       setGFile(null);
       setGPreviewUrl('');
       showToast('Compressed image uploaded & published to live gallery!', 'success');
@@ -152,7 +165,17 @@ export default function CmsManager() {
   const handleSaveGalleryEdit = async (e) => {
     e.preventDefault();
     if (!editGallery) return;
-    const { id, title, category, fabric, caption, is_featured } = editGallery;
+    const { id, title, category, fabric, caption, is_featured, price_inr, fitSpecsText } = editGallery;
+    const parsedPrice = Number(price_inr) > 0 ? Math.round(Number(price_inr)) : null;
+    const parsedSpecs =
+      fitSpecsText !== undefined
+        ? String(fitSpecsText)
+            .split('\n')
+            .map((s) => s.trim())
+            .filter(Boolean)
+        : Array.isArray(editGallery.fit_specs)
+          ? editGallery.fit_specs
+          : [];
     const { error } = await supabase
       .from('gallery_items')
       .update({
@@ -161,6 +184,8 @@ export default function CmsManager() {
         fabric: fabric.trim(),
         caption: caption.trim(),
         is_featured: Boolean(is_featured),
+        price_inr: parsedPrice,
+        fit_specs: parsedSpecs,
       })
       .eq('id', id);
     if (error) {
@@ -178,20 +203,30 @@ export default function CmsManager() {
     loadData();
   };
 
-  const moveGalleryItem = async (idx, dir) => {
-    const targetIdx = idx + dir;
-    if (targetIdx < 0 || targetIdx >= galleryRows.length) return;
-    const a = galleryRows[idx];
-    const b = galleryRows[targetIdx];
-    const orderA = Number(a.sort_order ?? idx);
-    const orderB = Number(b.sort_order ?? targetIdx);
-    const finalB = orderA === orderB ? targetIdx + (dir > 0 ? 1 : -1) : orderA;
+  const reorderGalleryRows = async (fromIdx, toIdx) => {
+    if (fromIdx === toIdx || fromIdx < 0 || toIdx < 0 || toIdx >= galleryRows.length) return;
+    const next = [...galleryRows];
+    const [moved] = next.splice(fromIdx, 1);
+    next.splice(toIdx, 0, moved);
+    setGalleryRows(next);
+    const results = await Promise.all(
+      next.map((row, i) => supabase.from('gallery_items').update({ sort_order: i + 1 }).eq('id', row.id))
+    );
+    const err = results.find((r) => r.error)?.error;
+    if (err) showToast(err.message || 'Could not save order', 'error');
+    else {
+      await logAdminAction({
+        action: 'GALLERY_REORDERED',
+        targetType: 'gallery_items',
+        targetId: 'batch',
+        summary: `Reordered ${next.length} gallery looks`,
+      });
+      loadData();
+    }
+  };
 
-    await Promise.all([
-      supabase.from('gallery_items').update({ sort_order: orderB === orderA ? targetIdx : orderB }).eq('id', a.id),
-      supabase.from('gallery_items').update({ sort_order: finalB }).eq('id', b.id),
-    ]);
-    loadData();
+  const moveGalleryItem = async (idx, dir) => {
+    await reorderGalleryRows(idx, idx + dir);
   };
 
   const toggleGalleryPublish = async (row) => {
@@ -340,10 +375,11 @@ export default function CmsManager() {
               Auto-compressed WebP uploads, drag-free ordering, featured flags, atomic Storage cleanup, and scheduled Muhurtham offers.
             </p>
           </div>
-          <div className="inline-flex rounded border border-outline-strong bg-surface p-1">
+          <div className="inline-flex flex-wrap rounded border border-outline-strong bg-surface p-1">
             {[
               ['gallery', `Gallery (${galleryRows.length})`],
               ['offers', `Offers (${offerRows.length})`],
+              ['content', 'Site Content & FAQs'],
             ].map(([k, lbl]) => (
               <button
                 key={k}
@@ -405,6 +441,29 @@ export default function CmsManager() {
                   className="p-3 rounded border border-outline-strong bg-surface"
                 />
               </label>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <label className="flex flex-col gap-1">
+                  <span className="font-label text-label-sm">Custom Price INR (Optional)</span>
+                  <input
+                    type="number"
+                    min={0}
+                    value={gPriceInr}
+                    onChange={(e) => setGPriceInr(e.target.value)}
+                    placeholder="e.g., 450 or 1000"
+                    className="min-h-[44px] px-3 rounded border border-outline-strong bg-surface font-mono tabular-nums"
+                  />
+                </label>
+                <label className="flex flex-col gap-1">
+                  <span className="font-label text-label-sm">Fit Specs (1 per line)</span>
+                  <textarea
+                    rows={2}
+                    value={gFitSpecs}
+                    onChange={(e) => setGFitSpecs(e.target.value)}
+                    placeholder="Precision 6-pleat pallu"
+                    className="p-2.5 rounded border border-outline-strong bg-surface text-body-sm"
+                  />
+                </label>
+              </div>
               <label className="inline-flex items-center gap-2 cursor-pointer">
                 <input type="checkbox" checked={gFeatured} onChange={(e) => setGFeatured(e.target.checked)} className="rounded text-primary" />
                 <span className="font-label text-label-sm text-on-surface">Mark as Featured Portfolio Piece</span>
@@ -439,34 +498,68 @@ export default function CmsManager() {
                 </div>
               ) : (
                 galleryRows.map((row, idx) => (
-                  <div key={row.id} className="bg-surface border border-outline rounded-lg p-4 flex flex-wrap sm:flex-nowrap items-center gap-3">
+                  <div
+                    key={row.id}
+                    draggable
+                    onDragStart={() => setDragGalleryIdx(idx)}
+                    onDragOver={(e) => e.preventDefault()}
+                    onDrop={() => {
+                      if (dragGalleryIdx !== null) reorderGalleryRows(dragGalleryIdx, idx);
+                      setDragGalleryIdx(null);
+                    }}
+                    className={`bg-surface border rounded-lg p-4 flex flex-wrap sm:flex-nowrap items-center gap-3 transition-colors ${
+                      dragGalleryIdx === idx ? 'border-primary bg-silk-warm/40' : 'border-outline'
+                    }`}
+                  >
                     <div className="flex sm:flex-col gap-1 shrink-0">
+                      <button
+                        type="button"
+                        onKeyDown={(e) => {
+                          if (e.key === 'ArrowUp' && idx > 0) {
+                            e.preventDefault();
+                            reorderGalleryRows(idx, idx - 1);
+                          } else if (e.key === 'ArrowDown' && idx < galleryRows.length - 1) {
+                            e.preventDefault();
+                            reorderGalleryRows(idx, idx + 1);
+                          }
+                        }}
+                        aria-label={`Drag handle for ${row.title}: press Arrow Up or Down to reorder`}
+                        title="Drag to reorder or press Arrow Up / Arrow Down"
+                        className="w-7 h-7 rounded border border-outline flex items-center justify-center cursor-grab text-on-surface-muted hover:text-primary"
+                      >
+                        <span className="material-symbols-outlined text-[16px]" aria-hidden="true">drag_indicator</span>
+                      </button>
                       <button
                         type="button"
                         disabled={idx === 0}
                         onClick={() => moveGalleryItem(idx, -1)}
-                        aria-label="Move up"
+                        aria-label={`Move ${row.title} up`}
                         className="w-7 h-7 rounded border border-outline flex items-center justify-center disabled:opacity-30"
                       >
-                        <span className="material-symbols-outlined text-[16px]">arrow_upward</span>
+                        <span className="material-symbols-outlined text-[16px]" aria-hidden="true">arrow_upward</span>
                       </button>
                       <button
                         type="button"
                         disabled={idx === galleryRows.length - 1}
                         onClick={() => moveGalleryItem(idx, 1)}
-                        aria-label="Move down"
+                        aria-label={`Move ${row.title} down`}
                         className="w-7 h-7 rounded border border-outline flex items-center justify-center disabled:opacity-30"
                       >
-                        <span className="material-symbols-outlined text-[16px]">arrow_downward</span>
+                        <span className="material-symbols-outlined text-[16px]" aria-hidden="true">arrow_downward</span>
                       </button>
                     </div>
                     <img src={row.image_url} alt={row.title} className="w-16 h-16 rounded object-cover shrink-0 border border-outline" />
                     <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
                         <p className="font-title text-title-md text-on-surface truncate">{row.title}</p>
                         {row.is_featured && (
                           <span className="px-2 py-0.5 rounded-full bg-gold-container text-on-gold-container font-label text-[10px]">
                             Featured
+                          </span>
+                        )}
+                        {Number(row.price_inr) > 0 && (
+                          <span className="px-2 py-0.5 rounded bg-silk-warm text-primary font-mono text-[11px] tabular-nums">
+                            ₹{Number(row.price_inr).toLocaleString('en-IN')}
                           </span>
                         )}
                       </div>
@@ -477,7 +570,12 @@ export default function CmsManager() {
                     <div className="flex flex-wrap items-center gap-1.5">
                       <button
                         type="button"
-                        onClick={() => setEditGallery({ ...row })}
+                        onClick={() =>
+                          setEditGallery({
+                            ...row,
+                            fitSpecsText: Array.isArray(row.fit_specs) ? row.fit_specs.join('\n') : '',
+                          })
+                        }
                         className="px-3 py-1.5 rounded border border-outline-strong text-label-sm font-label text-primary"
                       >
                         Edit
@@ -502,7 +600,7 @@ export default function CmsManager() {
               )}
             </div>
           </div>
-        ) : (
+        ) : tab === 'offers' ? (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
             <form onSubmit={handleAddOffer} className="lg:col-span-5 bg-surface border border-outline rounded-lg p-5 flex flex-col gap-4 h-fit">
               <h2 className="font-headline text-headline-md text-on-surface">Publish Seasonal Offer</h2>
@@ -624,6 +722,8 @@ export default function CmsManager() {
               )}
             </div>
           </div>
+        ) : (
+          <CmsSiteContentTab />
         )}
       </div>
 
@@ -652,6 +752,28 @@ export default function CmsManager() {
               <span className="font-label text-label-sm">Caption</span>
               <textarea rows={2} value={editGallery.caption || ''} onChange={(e) => setEditGallery({ ...editGallery, caption: e.target.value })} className="p-3 rounded border border-outline-strong bg-surface" />
             </label>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <label className="flex flex-col gap-1">
+                <span className="font-label text-label-sm">Custom Starting Price (INR)</span>
+                <input
+                  type="number"
+                  min={0}
+                  value={editGallery.price_inr ?? ''}
+                  onChange={(e) => setEditGallery({ ...editGallery, price_inr: e.target.value })}
+                  placeholder="Auto by category if empty"
+                  className="min-h-[44px] px-3 rounded border border-outline-strong bg-surface font-mono tabular-nums"
+                />
+              </label>
+              <label className="flex flex-col gap-1">
+                <span className="font-label text-label-sm">Custom Fit Specs (1 per line)</span>
+                <textarea
+                  rows={2}
+                  value={editGallery.fitSpecsText ?? ''}
+                  onChange={(e) => setEditGallery({ ...editGallery, fitSpecsText: e.target.value })}
+                  className="p-2.5 rounded border border-outline-strong bg-surface text-body-sm"
+                />
+              </label>
+            </div>
             <label className="inline-flex items-center gap-2 cursor-pointer">
               <input type="checkbox" checked={Boolean(editGallery.is_featured)} onChange={(e) => setEditGallery({ ...editGallery, is_featured: e.target.checked })} className="rounded text-primary" />
               <span className="font-label text-label-sm">Featured Portfolio Item</span>

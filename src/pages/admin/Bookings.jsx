@@ -2,6 +2,7 @@ import React, { useState, useMemo, useEffect } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import AdminLayout from '../../components/layout/AdminLayout';
 import ModalDialog from '../../components/common/ModalDialog';
+import { normalizeIndianPhone } from '../../components/admin/CustomerHistoryPanel';
 import { useBooking } from '../../context/BookingContext';
 import { useToast } from '../../context/ToastContext';
 import PullToRefresh from '../../components/motion/PullToRefresh';
@@ -42,7 +43,7 @@ const PAY_BADGE = {
 };
 
 export default function Bookings() {
-  const { bookings, fetchAdminBookings, createManualBooking } = useBooking();
+  const { bookings, fetchAdminBookings, createManualBooking, bulkMutateBookings } = useBooking();
   const { showToast } = useToast();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -53,6 +54,9 @@ export default function Bookings() {
   const [dateFrom, setDateFrom] = useState('');
   const [dateTo, setDateTo] = useState('');
   const [sortMode, setSortMode] = useState('newest');
+  const [selectedRefs, setSelectedRefs] = useState([]);
+  const [bulkStatusTarget, setBulkStatusTarget] = useState('Confirmed');
+  const [bulkBusy, setBulkBusy] = useState(false);
 
   // Manual Walk-in / Phone Booking Modal State
   const [newModalOpen, setNewModalOpen] = useState(searchParams.get('new') === '1');
@@ -86,13 +90,22 @@ export default function Bookings() {
   };
 
   const allRows = useMemo(() => {
+    const countsByPhone = new Map();
+    bookings.forEach((b) => {
+      const p = normalizeIndianPhone(b.phone);
+      if (p) countsByPhone.set(p, (countsByPhone.get(p) || 0) + 1);
+    });
     return bookings
       .filter((b) => !b.archived)
-      .map((b) => ({
-        ...b,
-        statusClass: STATUS_BADGE[b.status] || STATUS_BADGE.New,
-        payClass: PAY_BADGE[b.paymentStatus] || PAY_BADGE.Unpaid,
-      }));
+      .map((b) => {
+        const p = normalizeIndianPhone(b.phone);
+        return {
+          ...b,
+          repeatVisits: p ? countsByPhone.get(p) || 1 : 1,
+          statusClass: STATUS_BADGE[b.status] || STATUS_BADGE.New,
+          payClass: PAY_BADGE[b.paymentStatus] || PAY_BADGE.Unpaid,
+        };
+      });
   }, [bookings]);
 
   const filteredRows = useMemo(() => {
@@ -128,7 +141,52 @@ export default function Bookings() {
     delayMs: 200,
   });
 
-  const handleExportCsv = () => {
+  const toggleSelectRef = (ref) => {
+    setSelectedRefs((prev) =>
+      prev.includes(ref) ? prev.filter((r) => r !== ref) : [...prev, ref]
+    );
+  };
+
+  const visibleSlice = filteredRows.slice(0, visibleCount);
+  const allVisibleSelected =
+    visibleSlice.length > 0 && visibleSlice.every((r) => selectedRefs.includes(r.ref));
+
+  const toggleSelectAllVisible = () => {
+    const visibleIds = visibleSlice.map((r) => r.ref);
+    if (allVisibleSelected) {
+      setSelectedRefs((prev) => prev.filter((r) => !visibleIds.includes(r)));
+    } else {
+      setSelectedRefs((prev) => Array.from(new Set([...prev, ...visibleIds])));
+    }
+  };
+
+  const handleBulkStatus = async () => {
+    if (selectedRefs.length === 0) return;
+    setBulkBusy(true);
+    const res = await bulkMutateBookings(selectedRefs, { status: bulkStatusTarget });
+    setBulkBusy(false);
+    if (res.ok) {
+      showToast(`Updated ${res.count} booking(s) to "${bulkStatusTarget}".`, 'success');
+      setSelectedRefs([]);
+    } else {
+      showToast(res.error || 'Bulk status update failed', 'error');
+    }
+  };
+
+  const handleBulkArchive = async () => {
+    if (selectedRefs.length === 0) return;
+    setBulkBusy(true);
+    const res = await bulkMutateBookings(selectedRefs, { archived: true });
+    setBulkBusy(false);
+    if (res.ok) {
+      showToast(`Archived ${res.count} selected booking(s).`, 'success');
+      setSelectedRefs([]);
+    } else {
+      showToast(res.error || 'Bulk archive failed', 'error');
+    }
+  };
+
+  const handleExportCsv = (rowsToExport = filteredRows) => {
     const csv = buildCsvString(
       [
         { label: 'Reference', key: 'ref' },
@@ -147,11 +205,11 @@ export default function Bookings() {
         { label: 'Balance Due (INR)', key: 'balanceDue' },
         { label: 'Submitted At', key: 'submittedAt' },
       ],
-      filteredRows
+      rowsToExport
     );
     const today = new Date().toISOString().split('T')[0];
     triggerFileDownload(`lakshy-bookings-${today}.csv`, csv);
-    showToast(`Exported ${filteredRows.length} booking rows to CSV.`, 'success');
+    showToast(`Exported ${rowsToExport.length} booking rows to CSV.`, 'success');
   };
 
   const handleCreateManual = async (e) => {
@@ -209,7 +267,7 @@ export default function Bookings() {
             <div className="flex flex-wrap items-center gap-2.5">
               <button
                 type="button"
-                onClick={handleExportCsv}
+                onClick={() => handleExportCsv(filteredRows)}
                 disabled={filteredRows.length === 0}
                 className="min-h-[42px] px-4 rounded border border-outline-strong bg-surface text-on-surface font-label text-label-md hover:bg-surface-container inline-flex items-center gap-1.5 disabled:opacity-50"
               >
@@ -302,6 +360,68 @@ export default function Bookings() {
             </select>
           </div>
 
+          <p aria-live="polite" className="font-body text-body-sm text-on-surface-muted tabular-nums">
+            Showing {visibleSlice.length} of {filteredRows.length} matching booking{filteredRows.length === 1 ? '' : 's'}
+            {selectedRefs.length > 0 ? ` · ${selectedRefs.length} selected` : ''}
+          </p>
+
+          {selectedRefs.length > 0 && (
+            <div
+              role="region"
+              aria-label="Bulk selection actions"
+              className="sticky top-2 z-30 bg-plum-deep text-on-primary border border-antique-gold/60 rounded-lg px-4 py-3 flex flex-wrap items-center justify-between gap-3 shadow-lg"
+            >
+              <div className="flex items-center gap-2 font-label text-label-md">
+                <span className="px-2 py-0.5 rounded bg-antique-gold text-plum-deep font-mono tabular-nums">
+                  {selectedRefs.length}
+                </span>
+                <span>Selected</span>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <select
+                  value={bulkStatusTarget}
+                  onChange={(e) => setBulkStatusTarget(e.target.value)}
+                  aria-label="Bulk target status"
+                  className="min-h-[38px] px-2.5 rounded bg-surface text-on-surface font-label text-label-sm"
+                >
+                  {STATUS_TABS.filter((s) => s !== 'All').map((st) => (
+                    <option key={st} value={st}>{st}</option>
+                  ))}
+                </select>
+                <button
+                  type="button"
+                  disabled={bulkBusy}
+                  onClick={handleBulkStatus}
+                  className="min-h-[38px] px-3.5 rounded bg-antique-gold text-plum-deep font-label text-label-sm hover:opacity-90 disabled:opacity-50"
+                >
+                  Apply Status
+                </button>
+                <button
+                  type="button"
+                  disabled={bulkBusy}
+                  onClick={handleBulkArchive}
+                  className="min-h-[38px] px-3.5 rounded border border-on-primary/40 text-on-primary font-label text-label-sm hover:bg-white/10 disabled:opacity-50"
+                >
+                  Archive Selected
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleExportCsv(allRows.filter((r) => selectedRefs.includes(r.ref)))}
+                  className="min-h-[38px] px-3.5 rounded border border-on-primary/40 text-on-primary font-label text-label-sm hover:bg-white/10"
+                >
+                  Export Selected CSV
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSelectedRefs([])}
+                  className="min-h-[38px] px-2.5 text-label-sm font-label text-gold-container hover:underline"
+                >
+                  Clear
+                </button>
+              </div>
+            </div>
+          )}
+
           {filteredRows.length === 0 ? (
             <div className="bg-surface border border-outline rounded-lg p-12 text-center flex flex-col items-center gap-3">
               <span className="material-symbols-outlined text-antique-gold-text text-display-md" aria-hidden="true">filter_alt_off</span>
@@ -327,6 +447,15 @@ export default function Bookings() {
                 <table className="w-full text-left border-collapse">
                   <thead className="bg-surface-container border-b border-outline">
                     <tr>
+                      <th className="px-3 py-3 w-10">
+                        <input
+                          type="checkbox"
+                          checked={allVisibleSelected}
+                          onChange={toggleSelectAllVisible}
+                          aria-label="Select all visible bookings"
+                          className="w-4 h-4 rounded text-primary"
+                        />
+                      </th>
                       <th className="px-4 py-3 font-label text-label-md text-on-surface-muted">Ref</th>
                       <th className="px-4 py-3 font-label text-label-md text-on-surface-muted">Customer</th>
                       <th className="px-4 py-3 font-label text-label-md text-on-surface-muted">Service</th>
@@ -337,8 +466,17 @@ export default function Bookings() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-outline">
-                    {filteredRows.slice(0, visibleCount).map((row) => (
-                      <tr key={row.ref} className="hover:bg-surface-container-low">
+                    {visibleSlice.map((row) => (
+                      <tr key={row.ref} className={`hover:bg-surface-container-low ${selectedRefs.includes(row.ref) ? 'bg-silk-warm/45' : ''}`}>
+                        <td className="px-3 py-3">
+                          <input
+                            type="checkbox"
+                            checked={selectedRefs.includes(row.ref)}
+                            onChange={() => toggleSelectRef(row.ref)}
+                            aria-label={`Select booking ${row.ref}`}
+                            className="w-4 h-4 rounded text-primary"
+                          />
+                        </td>
                         <td className="px-4 py-3 font-mono text-mono-md tabular-nums whitespace-nowrap">
                           {row.ref}
                           {row.source && row.source !== 'website' && (
@@ -348,7 +486,14 @@ export default function Bookings() {
                           )}
                         </td>
                         <td className="px-4 py-3 font-body text-body-md">
-                          <span className="font-medium text-on-surface block">{row.name}</span>
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span className="font-medium text-on-surface">{row.name}</span>
+                            {row.repeatVisits > 1 && (
+                              <span className="px-1.5 py-0.5 rounded bg-gold-container text-on-gold-container font-label text-[10px] tabular-nums" title="Repeat client">
+                                {row.repeatVisits}× Client
+                              </span>
+                            )}
+                          </div>
                           <span className="font-mono text-[12px] text-on-surface-muted tabular-nums">
                             {row.cc || '+91'} {row.phone}
                           </span>
@@ -389,16 +534,32 @@ export default function Bookings() {
 
               {/* Mobile Cards (360px) */}
               <div className="md:hidden flex flex-col gap-3">
-                {filteredRows.slice(0, visibleCount).map((row) => (
+                {visibleSlice.map((row) => (
                   <article key={row.ref} className="bg-surface border border-outline rounded-lg p-4 flex flex-col gap-2.5">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="font-mono text-mono-md text-primary tabular-nums">{row.ref}</span>
+                      <label className="inline-flex items-center gap-2 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={selectedRefs.includes(row.ref)}
+                          onChange={() => toggleSelectRef(row.ref)}
+                          aria-label={`Select booking ${row.ref}`}
+                          className="w-4 h-4 rounded text-primary"
+                        />
+                        <span className="font-mono text-mono-md text-primary tabular-nums">{row.ref}</span>
+                      </label>
                       <span className={`px-2.5 py-0.5 rounded-full font-label text-[11px] ${row.statusClass}`}>
                         {row.status}
                       </span>
                     </div>
                     <div>
-                      <p className="font-title text-title-md text-on-surface">{row.name}</p>
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <p className="font-title text-title-md text-on-surface">{row.name}</p>
+                        {row.repeatVisits > 1 && (
+                          <span className="px-1.5 py-0.5 rounded bg-gold-container text-on-gold-container font-label text-[10px] tabular-nums">
+                            {row.repeatVisits}× Client
+                          </span>
+                        )}
+                      </div>
                       <p className="font-mono text-[12px] text-on-surface-muted tabular-nums">
                         {row.cc || '+91'} {row.phone}
                       </p>

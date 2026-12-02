@@ -8,64 +8,10 @@ import PulseBadge from '../../components/loaders/PulseBadge';
 import useRevealOnScroll from '../../hooks/useRevealOnScroll';
 import usePageMeta from '../../hooks/usePageMeta';
 import JsonLd from '../../components/seo/JsonLd';
+import { useSiteConfig } from '../../context/SiteConfigContext';
 
 const BeforeAfterSlider = lazy(() => import('../../components/common/BeforeAfterSlider'));
 const ReviewsSection = lazy(() => import('../../components/reviews/ReviewsSection'));
-
-const JOURNEY_STEPS = [
-  {
-    num: '01',
-    icon: 'inventory_2',
-    title: 'Drop Saree',
-    badge: 'Studio or Porter',
-    desc: 'Hand over your Kanjeevaram, Banarasi, or heirloom silks with custom pleat notes.',
-  },
-  {
-    num: '02',
-    icon: 'iron',
-    title: 'Steam & Precision Pleat',
-    badge: 'Pin-Safe Care',
-    desc: 'Gentle steam-setting and tailored shoulder-to-floor pleats matched to your silhouette.',
-  },
-  {
-    num: '03',
-    icon: 'redeem',
-    title: 'Travel Box-Fold',
-    badge: '24–48h Standard · 12h Express',
-    desc: 'Crease-controlled box folding designed for effortless suitcase travel and storage.',
-  },
-  {
-    num: '04',
-    icon: 'auto_awesome',
-    title: '3-Min Ready-to-Wear',
-    badge: 'Event-Day Ease',
-    desc: 'Step into crisp, balanced pleats in minutes—zero last-minute pinning stress.',
-  },
-];
-
-const FAQS = [
-  {
-    q: 'How do I book a service?',
-    a: 'Choose either Saree Pre-Pleating or Bridal & Event Draping from our Services page, complete the service-specific request form, and submit. You will receive a unique booking reference immediately.',
-    open: true,
-  },
-  {
-    q: 'Is my booking confirmed immediately?',
-    a: 'No. Submitting the form creates a booking request. Our team manually reviews date, time, and venue availability and contacts you directly to confirm.',
-  },
-  {
-    q: 'How does saree pre-pleating work?',
-    a: 'You specify your saree count, fabric details, drop-off date, and required ready date. Handover can be arranged via customer drop-off and collection or customer-arranged Porter / courier.',
-  },
-  {
-    q: 'Can I request bridal draping for multiple wedding functions?',
-    a: 'Yes. Our Bridal & Event Draping form lets you add multiple sessions—such as Engagement, Muhurtham, and Reception—with separate dates, timings, and venues.',
-  },
-  {
-    q: 'How can I contact the business?',
-    a: 'You can reach us directly via phone or WhatsApp on our Contact page, or share your booking summary on WhatsApp right after submitting a request.',
-  },
-];
 
 export default function Home() {
   usePageMeta({
@@ -74,6 +20,11 @@ export default function Home() {
       'Bespoke saree pre-pleating, travel box-folding, and signature bridal & wedding draping by Mrs. Poonguzhali across Chengalpattu and Chennai.',
   });
   const navigate = useNavigate();
+  const { contentBlocks, faqs } = useSiteConfig();
+  const heroCopy = contentBlocks.hero;
+  const guaranteeCopy = contentBlocks.guarantee;
+  const journeySteps = contentBlocks.journey;
+  const homeFaqs = (faqs || []).filter((f) => f.is_published !== false).slice(0, 5);
   const [journeyRef, journeyVisible] = useRevealOnScroll();
   const [sliderRef, sliderVisible] = useRevealOnScroll();
   const [galleryRef, galleryVisible] = useRevealOnScroll();
@@ -89,18 +40,19 @@ export default function Home() {
               <div className="flex flex-wrap items-center gap-3">
                 <span className="h-px w-8 bg-antique-gold" aria-hidden="true" />
                 <p className="font-label text-label-md uppercase tracking-[0.2em] text-antique-gold-text">
-                  Saree Drapist Mrs. Poonguzhali · Bespoke Atelier
+                  {heroCopy.eyebrow}
                 </p>
-                <PulseBadge label="Muhurtham Slots Available" tone="gold" />
+                <PulseBadge label={heroCopy.badge} tone="gold" />
               </div>
 
               <h1 className="font-display text-display-lg-mobile md:text-display-lg text-on-surface text-balance leading-[1.08]">
-                Every Drape Carries a{' '}
-                <em className="italic font-medium text-primary">Family</em> Heritage.
+                {heroCopy.headline}{' '}
+                <em className="italic font-medium text-primary">{heroCopy.headlineAccent}</em>{' '}
+                {heroCopy.headlineSuffix}
               </h1>
 
               <p className="font-body text-body-lg text-on-surface-muted max-w-[62ch] text-pretty">
-                Tailored saree pre-pleating and serene on-site bridal draping, prepared for early-morning Muhurthams and heirloom silks.
+                {heroCopy.subheadline}
               </p>
 
               <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3.5 pt-1">
@@ -108,29 +60,29 @@ export default function Home() {
                   to="/booking/pre-pleating/step-1"
                   className="btn-sheen relative inline-flex items-center justify-center gap-2 min-h-[48px] px-7 py-3 rounded bg-primary text-on-primary font-label text-label-lg transition-colors duration-state-change hover:bg-secondary border border-antique-gold/30"
                 >
-                  <span>Request Pre-Pleating</span>
+                  <span>{heroCopy.primaryCta}</span>
                   <span className="material-symbols-outlined text-body-lg" aria-hidden="true">arrow_forward</span>
                 </Link>
                 <Link
                   to="/booking/draping/step-1"
                   className="btn-sheen relative inline-flex items-center justify-center min-h-[48px] px-7 py-3 rounded bg-surface border border-antique-gold text-primary font-label text-label-lg transition-colors duration-state-change hover:bg-silk-warm"
                 >
-                  Book Bridal &amp; Event Draping
+                  {heroCopy.secondaryCta}
                 </Link>
               </div>
 
               <div className="grid grid-cols-3 gap-2.5 sm:gap-4 pt-5 mt-2 border-t border-outline">
                 <div className="min-w-0">
-                  <span className="font-mono text-body-md sm:text-title-md text-primary block">24–48h</span>
-                  <span className="font-body text-[11px] sm:text-body-sm text-on-surface-muted leading-tight block">Standard Pleating</span>
+                  <span className="font-mono text-body-md sm:text-title-md text-primary block">{heroCopy.stat1Value}</span>
+                  <span className="font-body text-[11px] sm:text-body-sm text-on-surface-muted leading-tight block">{heroCopy.stat1Label}</span>
                 </div>
                 <div className="min-w-0">
-                  <span className="font-mono text-body-md sm:text-title-md text-primary block">12h</span>
-                  <span className="font-body text-[11px] sm:text-body-sm text-on-surface-muted leading-tight block">Express Turnaround</span>
+                  <span className="font-mono text-body-md sm:text-title-md text-primary block">{heroCopy.stat2Value}</span>
+                  <span className="font-body text-[11px] sm:text-body-sm text-on-surface-muted leading-tight block">{heroCopy.stat2Label}</span>
                 </div>
                 <div className="min-w-0">
-                  <span className="font-mono text-body-md sm:text-title-md text-primary block">100%</span>
-                  <span className="font-body text-[11px] sm:text-body-sm text-on-surface-muted leading-tight block">Pin-Safe Silk Care</span>
+                  <span className="font-mono text-body-md sm:text-title-md text-primary block">{heroCopy.stat3Value}</span>
+                  <span className="font-body text-[11px] sm:text-body-sm text-on-surface-muted leading-tight block">{heroCopy.stat3Label}</span>
                 </div>
               </div>
             </div>
@@ -146,6 +98,9 @@ export default function Home() {
                     <img
                       src="/assets/images/hero-kanjeevaram-drape.webp"
                       alt="Deep plum and antique gold Kanjeevaram silk saree draped on a boutique form"
+                      width={800}
+                      height={1000}
+                      fetchPriority="high"
                       className="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03]"
                       decoding="async"
                     />
@@ -155,8 +110,8 @@ export default function Home() {
                   <div className="mt-3 sm:mt-0 sm:absolute sm:bottom-5 sm:-left-6 bg-surface/95 backdrop-blur-sm border border-antique-gold/60 rounded-lg px-4 py-3 flex items-center gap-3 shadow-sm">
                     <span className="material-symbols-outlined text-primary" aria-hidden="true">verified_user</span>
                     <div>
-                      <p className="font-label text-label-md text-on-surface">Muhurtham-Ready Atelier</p>
-                      <p className="font-body text-body-sm text-on-surface-muted">Personal availability verification</p>
+                      <p className="font-label text-label-md text-on-surface">{heroCopy.badgeTitle}</p>
+                      <p className="font-body text-body-sm text-on-surface-muted">{heroCopy.badgeSubtitle}</p>
                     </div>
                   </div>
                 }
@@ -172,22 +127,18 @@ export default function Home() {
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
             <div className="lg:col-span-5 flex flex-col gap-2">
               <span className="font-label text-label-sm uppercase tracking-[0.2em] text-antique-gold">
-                Heirloom Craftsmanship
+                {guaranteeCopy.eyebrow}
               </span>
               <h2 className="font-display text-display-md-mobile md:text-display-md text-gold-container">
-                Pin-Safe Kanjeevaram &amp; Zari Protection Guarantee
+                {guaranteeCopy.heading}
               </h2>
             </div>
             <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-3 gap-6">
-              {[
-                ['verified', 'Zero-Damage Pressing', 'Controlled steam setting tailored to pure silk, tissue, and organza weaves.'],
-                ['shield', 'Zari-Safe Pinning', 'Micro-pinning techniques that protect delicate gold zari borders from snags.'],
-                ['straighten', 'Bespoke Sizing', 'Shoulder pallu width and waist pleats calibrated to your exact height.'],
-              ].map(([icon, title, desc]) => (
-                <div key={title} className="border-l border-antique-gold/40 pl-4 flex flex-col gap-1.5">
-                  <span className="material-symbols-outlined text-antique-gold text-headline-md" aria-hidden="true">{icon}</span>
-                  <h3 className="font-title text-title-md text-on-primary">{title}</h3>
-                  <p className="font-body text-body-sm text-on-primary/75">{desc}</p>
+              {(guaranteeCopy.pillars || []).map((pillar) => (
+                <div key={pillar.title} className="border-l border-antique-gold/40 pl-4 flex flex-col gap-1.5">
+                  <span className="material-symbols-outlined text-antique-gold text-headline-md" aria-hidden="true">{pillar.icon || 'verified'}</span>
+                  <h3 className="font-title text-title-md text-on-primary">{pillar.title}</h3>
+                  <p className="font-body text-body-sm text-on-primary/75">{pillar.desc}</p>
                 </div>
               ))}
             </div>
@@ -299,7 +250,7 @@ export default function Home() {
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-            {JOURNEY_STEPS.map((s) => (
+            {(journeySteps || []).map((s) => (
               <div key={s.num} className="bg-background border border-outline rounded-lg p-6 flex flex-col gap-3 hover:border-antique-gold transition-colors">
                 <div className="flex items-center justify-between">
                   <span className="font-mono text-title-md text-antique-gold-text">{s.num}</span>
@@ -464,15 +415,15 @@ export default function Home() {
           </div>
 
           <div className="divide-y divide-outline border-y border-outline">
-            {FAQS.map((item) => (
-              <details key={item.q} className="group py-4" open={item.open}>
+            {homeFaqs.map((item, idx) => (
+              <details key={item.id || item.question} className="group py-4" open={idx === 0}>
                 <summary className="flex items-center justify-between cursor-pointer list-none font-title text-title-md text-on-surface min-h-[44px]">
-                  <span>{item.q}</span>
+                  <span>{item.question}</span>
                   <span className="material-symbols-outlined text-primary transition-transform group-open:rotate-180" aria-hidden="true">
                     expand_more
                   </span>
                 </summary>
-                <p className="font-body text-body-md text-on-surface-muted pt-2">{item.a}</p>
+                <p className="font-body text-body-md text-on-surface-muted pt-2">{item.answer}</p>
               </details>
             ))}
           </div>

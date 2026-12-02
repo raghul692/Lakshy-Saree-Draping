@@ -4,6 +4,7 @@ import PublicLayout from '../../components/layout/PublicLayout';
 import Breadcrumb from '../../components/common/Breadcrumb';
 import usePageMeta from '../../hooks/usePageMeta';
 import AnimatedAccordion from '../../components/motion/AnimatedAccordion';
+import { useSiteConfig } from '../../context/SiteConfigContext';
 
 const FAQ_TABS = [
   { id: 'all', label: 'All Topics' },
@@ -12,52 +13,21 @@ const FAQ_TABS = [
   { id: 'draping', label: 'Bridal & Events' },
 ];
 
-const FAQ_ITEMS = [
-  {
-    cat: 'booking',
-    q: 'Does submitting a form confirm my booking automatically?',
-    a: 'No. Submitting a Pre-Pleating or Bridal & Event Draping form creates a booking request with status "New". Mrs. Poonguzhali reviews date, timing, and venue availability manually and contacts you directly to confirm.',
-    open: true,
-  },
-  {
-    cat: 'booking',
-    q: 'How will I know my booking reference?',
-    a: 'Immediately after submitting your request, you will see a confirmation screen with your reference ID (format: LSD-YYYY-XXXX) and a button to share your summary via WhatsApp.',
-  },
-  {
-    cat: 'prepleating',
-    q: 'How are sarees handed over for pre-pleating?',
-    a: 'You can select either customer drop-off and collection at Lakshy Saree Draping Studio, Madurantakam, Chengalpattu or customer-arranged Porter / courier once readiness is confirmed.',
-  },
-  {
-    cat: 'prepleating',
-    q: 'Can I include different saree fabrics in one pre-pleating request?',
-    a: 'Yes. Step 2 of the Pre-Pleating form lets you enter your total saree quantity and add separate fabric and handling notes for Kanjeevaram, organza, tissue, or designer sarees.',
-  },
-  {
-    cat: 'draping',
-    q: 'Can I book draping for multiple wedding functions (Muhurtham + Reception)?',
-    a: 'Yes. In the Bridal & Event Draping form, you can add multiple event sessions—each with its own date, preferred time, and venue instructions.',
-  },
-  {
-    cat: 'draping',
-    q: 'Are early-morning Muhurtham timings supported?',
-    a: 'Yes, early-morning bridal Muhurtham appointments are available by arrangement outside regular hours (9:00 AM – 6:00 PM IST), subject to manual schedule confirmation.',
-  },
-  {
-    cat: 'booking',
-    q: 'How are payments handled?',
-    a: 'No online payment is collected on the website. Any quote or advance arrangement is discussed directly with you upon booking confirmation and tracked offline (UPI or cash).',
-  },
-];
-
 export default function FAQ() {
   usePageMeta({
     title: 'Frequently Asked Questions | Lakshy Saree Draping',
     description: 'Answers about saree pre-pleating turnaround, box-folding, bridal draping timings, and booking confirmation.',
   });
+  const { faqs } = useSiteConfig();
   const [activeCat, setActiveCat] = useState('all');
-  const visible = activeCat === 'all' ? FAQ_ITEMS : FAQ_ITEMS.filter((i) => i.cat === activeCat);
+  const publishedFaqs = (faqs || []).filter((i) => i.is_published !== false);
+  const visible = (activeCat === 'all' ? publishedFaqs : publishedFaqs.filter((i) => (i.category || i.cat) === activeCat)).map(
+    (item, idx) => ({
+      q: item.question || item.q,
+      a: item.answer || item.a,
+      open: idx === 0,
+    })
+  );
 
   return (
     <PublicLayout>

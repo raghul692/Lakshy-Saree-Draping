@@ -3,7 +3,9 @@ import { Link } from 'react-router-dom';
 import AdminLayout from '../../components/layout/AdminLayout';
 import { supabase, isSupabaseConfigured } from '../../lib/supabaseClient';
 import { useBooking } from '../../context/BookingContext';
+import { useSiteConfig } from '../../context/SiteConfigContext';
 import { useToast } from '../../context/ToastContext';
+import { buildWaUrl, DEFAULT_WHATSAPP_TEMPLATES, formatWaTemplate } from '../../lib/whatsappTemplates';
 
 const STATUS_PILL = {
   delivered: 'bg-success-container text-on-success-container',
@@ -14,6 +16,7 @@ const STATUS_PILL = {
 
 export default function Notifications() {
   const { bookings } = useBooking();
+  const { contentBlocks } = useSiteConfig();
   const { showToast } = useToast();
   const [logs, setLogs] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -133,7 +136,17 @@ export default function Notifications() {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
               {tomorrowBookings.map((b) => {
                 const digits = `${b.cc || '+91'}${b.phone || ''}`.replace(/\D/g, '');
-                const waUrl = `https://wa.me/${digits}?text=${encodeURIComponent(`Namaste ${b.name}, gentle reminder for your Lakshy Saree Draping appointment tomorrow (${b.date}${b.time ? ` at ${b.time}` : ''}) — Ref: ${b.ref}.`)}`;
+                const tpl =
+                  contentBlocks.whatsapp_templates?.appointment_reminder ||
+                  DEFAULT_WHATSAPP_TEMPLATES.appointment_reminder;
+                const msg = formatWaTemplate(tpl, {
+                  name: b.name,
+                  ref: b.ref,
+                  date: b.date,
+                  time: b.time ? ` at ${b.time}` : '',
+                  service: b.service,
+                });
+                const waUrl = buildWaUrl(digits, msg);
                 return (
                   <div key={b.ref} className="bg-surface border border-outline rounded p-3.5 flex items-center justify-between gap-3">
                     <div className="min-w-0">

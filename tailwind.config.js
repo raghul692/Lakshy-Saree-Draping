@@ -19,7 +19,7 @@ export default {
         'secondary-container': '#FFD9E3',
         'on-secondary-container': '#38081F',
         'antique-gold': '#B79A68',
-        'antique-gold-text': '#6E552A',
+        'antique-gold-text': '#5C4520',
         'gold-container': '#FFEED8',
         'on-gold-container': '#402D05',
         'background': '#F8F5EF',

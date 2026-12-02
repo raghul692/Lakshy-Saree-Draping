@@ -6,6 +6,7 @@ import { useSiteConfig } from '../../context/SiteConfigContext';
 import { useShortlist } from '../../context/ShortlistContext';
 import { buildBookingDraftForLook } from '../../hooks/usePortfolioLookbook';
 import { trackEvent } from '../../lib/analytics';
+import { buildWaUrl, DEFAULT_WHATSAPP_TEMPLATES, formatWaTemplate } from '../../lib/whatsappTemplates';
 
 export default function LookDetailStudio({
   looks,
@@ -16,7 +17,7 @@ export default function LookDetailStudio({
 }) {
   const navigate = useNavigate();
   const { savePrePleatingDraft, saveDrapingDraft } = useBooking();
-  const { settings } = useSiteConfig();
+  const { settings, contentBlocks } = useSiteConfig();
   const { isSaved, toggleSave } = useShortlist();
 
   const [zoomed, setZoomed] = useState(false);
@@ -53,10 +54,17 @@ export default function LookDetailStudio({
   if (!current) return null;
 
   const saved = isSaved(current.lookKey);
-  const waNum = String(settings.studio_whatsapp || '918946092718').replace(/\D/g, '') || '918946092718';
-  const waHref = `https://wa.me/${waNum}?text=${encodeURIComponent(
-    `Hello Mrs. Poonguzhali, I would love to enquire about Look #${current.displayNumber}: "${current.title}" (${current.fabric}, ${current.serviceBadge}).`
-  )}`;
+  const lookMessage = formatWaTemplate(
+    contentBlocks.whatsapp_templates?.look_enquiry || DEFAULT_WHATSAPP_TEMPLATES.look_enquiry,
+    {
+      lookNumber: current.displayNumber,
+      lookTitle: current.title,
+      fabric: current.fabric,
+      price: Number(current.startingPrice || 0).toLocaleString('en-IN'),
+      service: current.serviceBadge,
+    }
+  );
+  const waHref = buildWaUrl(settings.studio_whatsapp, lookMessage);
 
   const handleBookLook = () => {
     const draft = buildBookingDraftForLook(current);

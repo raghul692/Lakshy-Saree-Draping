@@ -2,7 +2,9 @@ import React, { createContext, useContext, useState, useEffect, useCallback } fr
 import { trackEvent } from '../lib/analytics';
 import { supabase, isSupabaseConfigured } from '../lib/supabaseClient';
 import { useAdminAuth } from './AdminAuthContext';
+import { useSiteConfig } from './SiteConfigContext';
 import { logAdminAction } from '../lib/auditLogger';
+import { buildWaUrl, DEFAULT_WHATSAPP_TEMPLATES, formatWaTemplate } from '../lib/whatsappTemplates';
 
 const KEYS = {
   PP_DRAFT: 'lsd_pp_draft',
@@ -68,6 +70,7 @@ const BookingContext = createContext(null);
 
 export function BookingProvider({ children }) {
   const { session, twoFaVerified } = useAdminAuth();
+  const { contentBlocks } = useSiteConfig();
   const [ppDraft, setPpDraft] = useState(() => readJson(KEYS.PP_DRAFT, {}));
   const [drDraft, setDrDraft] = useState(() => readJson(KEYS.DR_DRAFT, {}));
   const [bookings, setBookings] = useState([]);
@@ -524,6 +527,49 @@ export function BookingProvider({ children }) {
     [bookings, mutateBooking]
   );
 
+  const bulkMutateBookings = useCallback(
+    async (refs, { status, archived } = {}) => {
+      if (!Array.isArray(refs) || refs.length === 0) return { ok: false, error: 'No bookings selected' };
+      if (!isSupabaseConfigured || !supabase) return { ok: false, error: 'Database connection unavailable' };
+
+      const dbPatch = {};
+      if (status !== undefined) dbPatch.status = status;
+      if (archived !== undefined) dbPatch.archived = Boolean(archived);
+      if (Object.keys(dbPatch).length === 0) return { ok: false, error: 'Nothing to update' };
+
+      const previous = bookings;
+      const refSet = new Set(refs);
+      setBookings((prev) => prev.map((b) => (refSet.has(b.ref) ? { ...b, ...dbPatch } : b)));
+
+      const { data, error } = await supabase
+        .from('bookings')
+        .update(dbPatch)
+        .in('ref', refs)
+        .select();
+
+      if (error || !Array.isArray(data)) {
+        setBookings(previous);
+        return { ok: false, error: error?.message || 'Batch update failed' };
+      }
+
+      const mappedByRef = new Map(data.map((r) => [r.ref, mapDbRowToBooking(r)]));
+      setBookings((prev) => prev.map((b) => mappedByRef.get(b.ref) || b));
+
+      await logAdminAction({
+        action: archived !== undefined ? (archived ? 'BULK_ARCHIVE' : 'BULK_RESTORE') : 'BULK_STATUS_UPDATE',
+        targetType: 'bookings',
+        targetId: `${refs.length}-selected`,
+        summary: `Bulk updated ${data.length} bookings (${Object.entries(dbPatch)
+          .map(([k, v]) => `${k}=${v}`)
+          .join(', ')})`,
+        afterData: { refs, ...dbPatch },
+      });
+
+      return { ok: true, count: data.length };
+    },
+    [bookings]
+  );
+
   const getBookingByRef = useCallback(
     (ref) => {
       if (!ref) return null;
@@ -543,21 +589,29 @@ export function BookingProvider({ children }) {
     [bookings]
   );
 
-  const buildWhatsAppUrl = useCallback((b, overridePhone = '918946092718') => {
-    const cleanPhone = String(overridePhone || '918946092718').replace(/\D/g, '') || '918946092718';
-    if (!b) {
-      return `https://wa.me/${cleanPhone}?text=Hello%20Lakshy%20Saree%20Draping%2C%20I%20would%20like%20to%20share%20my%20booking%20request.`;
-    }
-    const lines = [
-      'Hello Lakshy Saree Draping, here is my booking request summary:',
-      `Ref: ${b.ref}`,
-      `Name: ${b.name} (${b.cc || '+91'} ${b.phone})`,
-      `Service: ${b.service}`,
-      `Requested Date: ${b.date || 'To be confirmed'}`,
-      `Details: ${b.extra || b.qtyLabel || ''}`,
-    ].filter(Boolean);
-    return `https://wa.me/${cleanPhone}?text=${encodeURIComponent(lines.join('\n'))}`;
-  }, []);
+  const buildWhatsAppUrl = useCallback(
+    (b, overridePhone = '918946092718') => {
+      const tpl =
+        contentBlocks?.whatsapp_templates?.booking_confirmation ||
+        DEFAULT_WHATSAPP_TEMPLATES.booking_confirmation;
+      if (!b) {
+        return buildWaUrl(
+          overridePhone,
+          'Hello Lakshy Saree Draping, I would like to share my booking request.'
+        );
+      }
+      const message = formatWaTemplate(tpl, {
+        ref: b.ref || '',
+        name: b.name || '',
+        phone: `${b.cc || '+91'} ${b.phone || ''}`.trim(),
+        service: b.service || '',
+        date: b.date || 'To be confirmed',
+        details: b.extra || b.qtyLabel || '',
+      });
+      return buildWaUrl(overridePhone, message);
+    },
+    [contentBlocks?.whatsapp_templates?.booking_confirmation]
+  );
 
   return (
     <BookingContext.Provider
@@ -578,6 +632,7 @@ export function BookingProvider({ children }) {
         updatePaymentStatus,
         updateBookingDetails,
         archiveBooking,
+        bulkMutateBookings,
         getBookingByRef,
         getDateLoad,
         buildWhatsAppUrl,

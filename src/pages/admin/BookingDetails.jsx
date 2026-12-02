@@ -2,9 +2,12 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import AdminLayout from '../../components/layout/AdminLayout';
 import ModalDialog from '../../components/common/ModalDialog';
+import CustomerHistoryPanel from '../../components/admin/CustomerHistoryPanel';
+import PrintableInvoiceModal from '../../components/admin/PrintableInvoiceModal';
 import { useBooking } from '../../context/BookingContext';
 import { useSiteConfig } from '../../context/SiteConfigContext';
 import { useToast } from '../../context/ToastContext';
+import { buildWaUrl, DEFAULT_WHATSAPP_TEMPLATES, formatWaTemplate } from '../../lib/whatsappTemplates';
 
 const PIPELINE_STATUSES = [
   'New',
@@ -30,7 +33,7 @@ export default function BookingDetails() {
     updateBookingDetails,
     archiveBooking,
   } = useBooking();
-  const { settings } = useSiteConfig();
+  const { settings, contentBlocks } = useSiteConfig();
   const { showToast } = useToast();
 
   const refParam = searchParams.get('ref');
@@ -46,6 +49,7 @@ export default function BookingDetails() {
   const [savingPay, setSavingPay] = useState(false);
 
   const [archiveModal, setArchiveModal] = useState(false);
+  const [invoiceOpen, setInvoiceOpen] = useState(false);
   const [editModal, setEditModal] = useState(false);
   const [editDate, setEditDate] = useState('');
   const [editTime, setEditTime] = useState('');
@@ -236,6 +240,14 @@ export default function BookingDetails() {
             </label>
             <button
               type="button"
+              onClick={() => setInvoiceOpen(true)}
+              className="min-h-[44px] px-4 rounded border border-antique-gold bg-silk-warm/60 text-primary font-label text-label-md hover:bg-gold-container/50 inline-flex items-center gap-1.5"
+            >
+              <span className="material-symbols-outlined text-title-md" aria-hidden="true">receipt_long</span>
+              <span>Print / Save Quote</span>
+            </button>
+            <button
+              type="button"
               onClick={() => setArchiveModal(true)}
               className="min-h-[44px] px-4 rounded border border-outline-strong bg-surface-container text-on-surface font-label text-label-md hover:border-error hover:text-error inline-flex items-center gap-1.5"
             >
@@ -289,7 +301,20 @@ export default function BookingDetails() {
               <h2 className="font-headline text-headline-md text-on-surface">Customer Information</h2>
               <div className="flex flex-wrap items-center gap-2">
                 <a
-                  href={`https://wa.me/${cleanWa}?text=${encodeURIComponent(`Hello ${liveRec.name}, regarding your Lakshy Saree Draping request ${liveRec.ref} (${opStatus}). Studio contact: ${settings.studio_phone}`)}`}
+                  href={buildWaUrl(
+                    cleanWa,
+                    formatWaTemplate(
+                      contentBlocks?.whatsapp_templates?.admin_status_update ||
+                        DEFAULT_WHATSAPP_TEMPLATES.admin_status_update,
+                      {
+                        name: liveRec.name,
+                        ref: liveRec.ref,
+                        status: opStatus,
+                        date: liveRec.date || 'TBD',
+                        phone: settings.studio_phone,
+                      }
+                    )
+                  )}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="min-h-[44px] px-4 inline-flex items-center gap-1.5 rounded bg-success text-on-success font-label text-label-md"
@@ -434,6 +459,12 @@ export default function BookingDetails() {
               </button>
             </div>
           </section>
+
+          <CustomerHistoryPanel
+            phone={liveRec.phone}
+            currentRef={liveRec.ref}
+            allBookings={bookings}
+          />
         </div>
 
         {/* Live Persisted Booking Timeline */}
@@ -533,6 +564,12 @@ export default function BookingDetails() {
           </div>
         </form>
       </ModalDialog>
+
+      <PrintableInvoiceModal
+        open={invoiceOpen}
+        onClose={() => setInvoiceOpen(false)}
+        record={liveRec}
+      />
     </AdminLayout>
   );
 }

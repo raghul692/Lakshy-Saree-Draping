@@ -79,23 +79,35 @@ export function computeLookMeta(item) {
     startingPrice = (isKanjeevaram || isBanarasi) ? 750 : 500;
   }
 
-  const fitSpecs = isPrePleat
-    ? [
-        'Calibrated 6-pleat waist & shoulder fall tailored to height',
-        'Zari-safe warm steam finish with acid-free travel box fold',
-        'Ready in 24–48 hrs (12h express priority option available)',
-      ]
-    : isMadisar
+  const customPrice = Number(item.priceInr);
+  if (Number.isFinite(customPrice) && customPrice > 0) {
+    startingPrice = customPrice;
+  }
+
+  const customSpecs =
+    Array.isArray(item.customFitSpecs) && item.customFitSpecs.length > 0
+      ? item.customFitSpecs.filter(Boolean)
+      : null;
+
+  const fitSpecs =
+    customSpecs ||
+    (isPrePleat
       ? [
-          'Authentic 9-yard Iyer / Iyengar Madisar ceremonial pin placement',
-          'Reinforced waist tuck built for comfortable floor seating',
-          'Includes full on-site Muhurtham venue readiness check',
+          'Calibrated 6-pleat waist & shoulder fall tailored to height',
+          'Zari-safe warm steam finish with acid-free travel box fold',
+          'Ready in 24–48 hrs (12h express priority option available)',
         ]
-      : [
-          'Precision bridal shoulder pleats sculpted around temple jewelry',
-          'Invisible micro-pinning safe for delicate pure silk & organza',
-          'On-site draping at home, studio, or wedding mandapam',
-        ];
+      : isMadisar
+        ? [
+            'Authentic 9-yard Iyer / Iyengar Madisar ceremonial pin placement',
+            'Reinforced waist tuck built for comfortable floor seating',
+            'Includes full on-site Muhurtham venue readiness check',
+          ]
+        : [
+            'Precision bridal shoulder pleats sculpted around temple jewelry',
+            'Invisible micro-pinning safe for delicate pure silk & organza',
+            'On-site draping at home, studio, or wedding mandapam',
+          ]);
 
   return {
     serviceMode,
@@ -174,7 +186,7 @@ export default function usePortfolioLookbook() {
     const dynamic = cmsRows.map((r, i) => ({
       id: r.id,
       lookKey: `cms-${r.id}`,
-      displayNumber: `CMS-${i + 1}`,
+      displayNumber: String(i + 1).padStart(2, '0'),
       category: r.category || 'Bridal Draping',
       title: r.title,
       fabric: r.fabric || 'Pure Silk',
@@ -182,17 +194,22 @@ export default function usePortfolioLookbook() {
       image: r.image_url,
       serviceRoute: r.service_route || '/services/bridal-draping',
       isFeatured: Boolean(r.is_featured),
+      priceInr: r.price_inr,
+      customFitSpecs: r.fit_specs,
       isCms: true,
       alt: `${r.title} — ${r.fabric || 'Pure Silk'}`,
     }));
 
-    const staticNormalized = GALLERY_ITEMS.map((g) => ({
-      ...g,
-      lookKey: `look-${g.id}`,
-      displayNumber: String(g.id).padStart(2, '0'),
-      isFeatured: g.id <= 6,
-      isCms: false,
-    }));
+    const staticNormalized =
+      dynamic.length > 0
+        ? []
+        : GALLERY_ITEMS.map((g) => ({
+            ...g,
+            lookKey: `look-${g.id}`,
+            displayNumber: String(g.id).padStart(2, '0'),
+            isFeatured: g.id <= 6,
+            isCms: false,
+          }));
 
     return [...dynamic, ...staticNormalized].map((item, idx) => {
       const meta = computeLookMeta(item);

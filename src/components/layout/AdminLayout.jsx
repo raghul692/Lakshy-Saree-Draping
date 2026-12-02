@@ -1,6 +1,7 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import Breadcrumb from '../common/Breadcrumb';
+import CommandPalette from '../admin/CommandPalette';
 import { useBooking } from '../../context/BookingContext';
 import { useAdminAuth } from '../../context/AdminAuthContext';
 
@@ -21,6 +22,18 @@ export default function AdminLayout({ title = 'Lakshy Saree Draping | Admin', ch
   const navigate = useNavigate();
   const { bookings } = useBooking();
   const { idleSecondsLeft, stayActive, logoutCurrent } = useAdminAuth();
+  const [cmdOpen, setCmdOpen] = useState(false);
+
+  useEffect(() => {
+    const onKeyDown = (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setCmdOpen((prev) => !prev);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
 
   const newCount = bookings.filter((b) => !b.archived && b.status === 'New').length;
 
@@ -38,8 +51,11 @@ export default function AdminLayout({ title = 'Lakshy Saree Draping | Admin', ch
 
   return (
     <div className="min-h-screen flex flex-col lg:flex-row bg-background text-on-surface overflow-x-clip">
+      <a href="#main-content" className="skip-to-content">
+        Skip to main content
+      </a>
       {/* Desktop Sidebar */}
-      <aside className="hidden lg:flex lg:flex-col w-64 shrink-0 bg-surface border-r border-outline min-h-screen justify-between p-5">
+      <aside className="no-print hidden lg:flex lg:flex-col w-64 shrink-0 bg-surface border-r border-outline min-h-screen justify-between p-5">
         <div className="flex flex-col gap-5">
           <div className="border-b border-outline pb-4 flex flex-col items-start gap-2">
             <div className="inline-flex items-center justify-center rounded-md bg-[#310A1F] px-2.5 py-1.5 border border-antique-gold/40">
@@ -53,6 +69,18 @@ export default function AdminLayout({ title = 'Lakshy Saree Draping | Admin', ch
               Admin Control Center
             </span>
           </div>
+
+          <button
+            type="button"
+            onClick={() => setCmdOpen(true)}
+            className="min-h-[40px] w-full flex items-center justify-between gap-2 px-3 rounded border border-outline-strong bg-surface-container-low text-on-surface-muted hover:border-antique-gold hover:text-primary font-label text-[12px]"
+          >
+            <span className="inline-flex items-center gap-2">
+              <span className="material-symbols-outlined text-[16px]" aria-hidden="true">search</span>
+              <span>Quick Search</span>
+            </span>
+            <kbd className="px-1.5 py-0.5 rounded border border-outline font-mono text-[10px]">Ctrl K</kbd>
+          </button>
 
           <nav aria-label="Admin Sidebar" className="flex flex-col gap-1">
             {SIDEBAR_ITEMS.map((item) => (
@@ -90,7 +118,7 @@ export default function AdminLayout({ title = 'Lakshy Saree Draping | Admin', ch
       </aside>
 
       {/* Mobile Header */}
-      <header className="lg:hidden sticky top-0 z-40 bg-surface border-b border-outline px-4 h-16 flex items-center justify-between gap-3">
+      <header className="no-print lg:hidden sticky top-0 z-40 bg-surface border-b border-outline px-4 h-16 flex items-center justify-between gap-3">
         <div className="flex items-center gap-2.5 min-w-0">
           <img
             src="/assets/logo/lakshy-logo-mark.png"
@@ -99,17 +127,27 @@ export default function AdminLayout({ title = 'Lakshy Saree Draping | Admin', ch
           />
           <span className="font-display text-title-md text-primary font-semibold truncate">{title}</span>
         </div>
-        <button
-          type="button"
-          onClick={handleLogout}
-          aria-label="Logout"
-          className="w-11 h-11 shrink-0 inline-flex items-center justify-center rounded border border-outline text-on-surface-muted hover:text-error"
-        >
-          <span className="material-symbols-outlined" aria-hidden="true">logout</span>
-        </button>
+        <div className="flex items-center gap-1.5 shrink-0">
+          <button
+            type="button"
+            onClick={() => setCmdOpen(true)}
+            aria-label="Quick search (Ctrl+K)"
+            className="w-11 h-11 shrink-0 inline-flex items-center justify-center rounded border border-outline text-on-surface-muted hover:text-primary"
+          >
+            <span className="material-symbols-outlined" aria-hidden="true">search</span>
+          </button>
+          <button
+            type="button"
+            onClick={handleLogout}
+            aria-label="Logout"
+            className="w-11 h-11 shrink-0 inline-flex items-center justify-center rounded border border-outline text-on-surface-muted hover:text-error"
+          >
+            <span className="material-symbols-outlined" aria-hidden="true">logout</span>
+          </button>
+        </div>
       </header>
 
-      <main className="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 flex flex-col gap-6 pb-24 lg:pb-8">
+      <main id="main-content" tabIndex={-1} className="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 flex flex-col gap-6 pb-24 lg:pb-8 focus:outline-none">
         {idleSecondsLeft !== null && (
           <div
             role="alert"
@@ -186,7 +224,7 @@ export default function AdminLayout({ title = 'Lakshy Saree Draping | Admin', ch
       {/* Mobile Bottom Navigation */}
       <nav
         aria-label="Admin Mobile"
-        className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-surface border-t border-outline grid grid-cols-5 h-16 pb-[env(safe-area-inset-bottom)]"
+        className="no-print lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-surface border-t border-outline grid grid-cols-5 h-16 pb-[env(safe-area-inset-bottom)]"
       >
         {[
           ['/admin/overview', 'dashboard', 'Overview'],
@@ -209,6 +247,8 @@ export default function AdminLayout({ title = 'Lakshy Saree Draping | Admin', ch
           </Link>
         ))}
       </nav>
+
+      <CommandPalette open={cmdOpen} onClose={() => setCmdOpen(false)} />
     </div>
   );
 }

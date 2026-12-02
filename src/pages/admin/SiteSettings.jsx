@@ -2,16 +2,22 @@ import React, { useState, useEffect } from 'react';
 import AdminLayout from '../../components/layout/AdminLayout';
 import { useSiteConfig } from '../../context/SiteConfigContext';
 import { useToast } from '../../context/ToastContext';
+import { DEFAULT_WHATSAPP_TEMPLATES } from '../../lib/whatsappTemplates';
 
 export default function SiteSettings() {
-  const { settings, updateSettings } = useSiteConfig();
+  const { settings, contentBlocks, updateSettings } = useSiteConfig();
   const { showToast } = useToast();
   const [form, setForm] = useState(settings);
+  const [waTemplates, setWaTemplates] = useState(contentBlocks.whatsapp_templates || DEFAULT_WHATSAPP_TEMPLATES);
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     setForm(settings);
   }, [settings]);
+
+  useEffect(() => {
+    setWaTemplates(contentBlocks.whatsapp_templates || DEFAULT_WHATSAPP_TEMPLATES);
+  }, [contentBlocks.whatsapp_templates]);
 
   const setField = (key, value) => setForm((prev) => ({ ...prev, [key]: value }));
 
@@ -37,6 +43,10 @@ export default function SiteSettings() {
       maintenance_banner_enabled: Boolean(form.maintenance_banner_enabled),
       maintenance_banner_text: String(form.maintenance_banner_text || '').trim(),
       pause_new_bookings: Boolean(form.pause_new_bookings),
+      content_blocks: {
+        ...contentBlocks,
+        whatsapp_templates: waTemplates,
+      },
     };
     const res = await updateSettings(patch);
     setSaving(false);
@@ -185,6 +195,41 @@ export default function SiteSettings() {
               className="min-h-[44px] px-3 rounded border border-outline-strong bg-surface"
             />
           </label>
+        </section>
+
+        {/* WhatsApp Message Templates */}
+        <section className="bg-surface border border-outline rounded-lg p-6 flex flex-col gap-4">
+          <div className="border-b border-outline pb-2.5">
+            <h2 className="font-headline text-headline-md text-on-surface">
+              WhatsApp Message Templates
+            </h2>
+            <p className="font-body text-body-sm text-on-surface-muted mt-0.5">
+              Customize outgoing client &amp; studio WhatsApp pre-fills. Supported placeholders:{' '}
+              <code className="font-mono text-[12px] bg-silk-warm px-1.5 py-0.5 rounded">{'{name}'}</code>{' '}
+              <code className="font-mono text-[12px] bg-silk-warm px-1.5 py-0.5 rounded">{'{ref}'}</code>{' '}
+              <code className="font-mono text-[12px] bg-silk-warm px-1.5 py-0.5 rounded">{'{date}'}</code>{' '}
+              <code className="font-mono text-[12px] bg-silk-warm px-1.5 py-0.5 rounded">{'{status}'}</code>{' '}
+              <code className="font-mono text-[12px] bg-silk-warm px-1.5 py-0.5 rounded">{'{phone}'}</code>
+            </p>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {[
+              ['booking_confirmation', 'Customer Booking Confirmation Summary', 3],
+              ['admin_status_update', 'Admin Client Status Reply', 2],
+              ['appointment_reminder', 'Tomorrow Appointment Reminder', 2],
+              ['look_enquiry', 'Gallery Look Enquiry Message', 3],
+            ].map(([key, label, rows]) => (
+              <label key={key} className="flex flex-col gap-1">
+                <span className="font-label text-label-sm text-on-surface">{label}</span>
+                <textarea
+                  rows={rows}
+                  value={waTemplates[key] || ''}
+                  onChange={(e) => setWaTemplates((prev) => ({ ...prev, [key]: e.target.value }))}
+                  className="p-3 rounded border border-outline-strong bg-surface font-body text-body-sm"
+                />
+              </label>
+            ))}
+          </div>
         </section>
       </form>
     </AdminLayout>

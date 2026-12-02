@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import PublicLayout from '../../components/layout/PublicLayout';
 import Breadcrumb from '../../components/common/Breadcrumb';
 import ReviewsSection from '../../components/reviews/ReviewsSection';
+import { useSiteConfig } from '../../context/SiteConfigContext';
 
 const SERVICE_CONFIG = {
   'pre-pleating': {
@@ -62,7 +63,17 @@ const SERVICE_CONFIG = {
 };
 
 export default function ServiceDetail({ type = 'pre-pleating' }) {
-  const cfg = SERVICE_CONFIG[type] || SERVICE_CONFIG['pre-pleating'];
+  const { contentBlocks } = useSiteConfig();
+  const baseCfg = SERVICE_CONFIG[type] || SERVICE_CONFIG['pre-pleating'];
+  const liveLeadMap = {
+    'pre-pleating': contentBlocks.services?.prePleatingLead,
+    'bridal-draping': contentBlocks.services?.bridalLead,
+    'wedding-event-draping': contentBlocks.services?.eventLead,
+  };
+  const cfg = {
+    ...baseCfg,
+    lead: liveLeadMap[type] || baseCfg.lead,
+  };
 
   return (
     <PublicLayout>

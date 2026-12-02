@@ -2,12 +2,15 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import PublicLayout from '../../components/layout/PublicLayout';
 import usePageMeta from '../../hooks/usePageMeta';
+import { useSiteConfig } from '../../context/SiteConfigContext';
 
 export default function About() {
   usePageMeta({
     title: 'About Mrs. Poonguzhali | Lakshy Saree Draping',
     description: 'Learn about Lakshy Saree Draping, founded by Mrs. Poonguzhali for bespoke saree pre-pleating and bridal draping.',
   });
+  const { contentBlocks } = useSiteConfig();
+  const aboutCopy = contentBlocks.about;
   return (
     <PublicLayout>
       <div className="py-12 md:py-16">
@@ -22,13 +25,13 @@ export default function About() {
                 />
               </div>
               <p className="font-label text-label-md uppercase tracking-widest text-antique-gold-text">
-                About Lakshy Saree Draping
+                {aboutCopy.eyebrow}
               </p>
               <h1 className="font-display text-display-lg-mobile md:text-display-lg text-on-surface text-balance">
-                Honouring Silk Tradition &amp; Bridal Poise
+                {aboutCopy.heading}
               </h1>
               <p className="font-body text-body-lg text-on-surface-muted max-w-[62ch] text-pretty">
-                Founded by Saree Drapist Mrs. Poonguzhali, Lakshy Saree Draping offers dedicated saree pre-pleating and on-site bridal &amp; event draping services designed to help you wear cherished sarees comfortably and effortlessly.
+                {aboutCopy.bio}
               </p>
             </div>
             <div className="lg:col-span-5">
@@ -44,27 +47,13 @@ export default function About() {
           </div>
 
           <section className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <article className="bg-surface border border-outline rounded-lg p-6 flex flex-col gap-2">
-              <span className="material-symbols-outlined text-primary text-headline-md" aria-hidden="true">straighten</span>
-              <h2 className="font-headline text-headline-md text-on-surface">Precision Pleating</h2>
-              <p className="font-body text-body-md text-on-surface-muted">
-                Every saree is measured, pleated, and folded to suit your silhouette and fabric weight—from crisp Kanjeevaram to delicate organza.
-              </p>
-            </article>
-            <article className="bg-surface border border-outline rounded-lg p-6 flex flex-col gap-2">
-              <span className="material-symbols-outlined text-primary text-headline-md" aria-hidden="true">schedule</span>
-              <h2 className="font-headline text-headline-md text-on-surface">Personal Availability Review</h2>
-              <p className="font-body text-body-md text-on-surface-muted">
-                We intentionally use a request-based booking model so every Muhurtham, venue, and turnaround schedule is personally verified before confirmation.
-              </p>
-            </article>
-            <article className="bg-surface border border-outline rounded-lg p-6 flex flex-col gap-2">
-              <span className="material-symbols-outlined text-primary text-headline-md" aria-hidden="true">handshake</span>
-              <h2 className="font-headline text-headline-md text-on-surface">Direct Owner Care</h2>
-              <p className="font-body text-body-md text-on-surface-muted">
-                From your initial enquiry to final handover or venue arrival, you coordinate directly with Lakshy Saree Draping.
-              </p>
-            </article>
+            {(aboutCopy.pillars || []).map((pillar) => (
+              <article key={pillar.title} className="bg-surface border border-outline rounded-lg p-6 flex flex-col gap-2">
+                <span className="material-symbols-outlined text-primary text-headline-md" aria-hidden="true">{pillar.icon || 'auto_awesome'}</span>
+                <h2 className="font-headline text-headline-md text-on-surface">{pillar.title}</h2>
+                <p className="font-body text-body-md text-on-surface-muted">{pillar.desc}</p>
+              </article>
+            ))}
           </section>
 
           <section className="bg-surface border border-outline rounded-lg p-6 md:p-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">

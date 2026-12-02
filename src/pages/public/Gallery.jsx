@@ -271,7 +271,7 @@ export default function Gallery() {
                   <span>Shortlist ({savedCount})</span>
                 </button>
               </div>
-              <span className="font-mono text-[11px] sm:text-[12px] text-on-surface-muted tabular-nums">
+              <span aria-live="polite" className="font-mono text-[11px] sm:text-[12px] text-on-surface-muted tabular-nums">
                 Showing {shownItems.length} of {filtered.length} looks
               </span>
             </div>

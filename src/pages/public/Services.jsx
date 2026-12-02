@@ -4,22 +4,25 @@ import PublicLayout from '../../components/layout/PublicLayout';
 import TiltCard from '../../components/motion/TiltCard';
 import PriceEstimator from '../../components/services/PriceEstimator';
 import usePageMeta from '../../hooks/usePageMeta';
+import { useSiteConfig } from '../../context/SiteConfigContext';
 
 export default function Services() {
   usePageMeta({
     title: 'Services & Price Estimator | Lakshy Saree Draping',
     description: 'Explore bespoke saree pre-pleating, bridal draping, and wedding guest draping packages with our interactive price estimator.',
   });
+  const { contentBlocks } = useSiteConfig();
+  const svcCopy = contentBlocks.services;
   return (
     <PublicLayout>
       <section className="py-12 md:py-16 border-b border-outline bg-surface">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <p className="font-label text-label-md uppercase tracking-[0.2em] text-antique-gold-text mb-2">Services Catalog</p>
+          <p className="font-label text-label-md uppercase tracking-[0.2em] text-antique-gold-text mb-2">{svcCopy.eyebrow}</p>
           <h1 className="font-display text-display-lg-mobile md:text-display-lg text-on-surface mb-4">
-            Tailored Saree Preparation &amp; <em className="italic font-medium text-primary">Couture</em> Draping
+            {svcCopy.heading}
           </h1>
           <p className="font-body text-body-lg text-on-surface-muted max-w-2xl">
-            Every booking is request-based. Select the service tailored to your occasion to submit your details—pricing and slot availability are confirmed directly by the business owner.
+            {svcCopy.intro}
           </p>
         </div>
       </section>
@@ -70,7 +73,7 @@ export default function Services() {
                   <Link to="/services/pre-pleating" className="hover:text-primary">Saree Pre-Pleating</Link>
                 </h2>
                 <p className="font-body text-body-md text-on-surface-muted">
-                  Professional pleating and preparation to make your saree ready for your special occasion. Standard (24–48 hours) and Express (same-day / 12-hour with surcharge) turnaround options.
+                  {svcCopy.prePleatingSummary}
                 </p>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-silk-warm/50 border border-outline rounded p-4">
@@ -122,7 +125,7 @@ export default function Services() {
                   <Link to="/services/bridal-draping" className="hover:text-primary">Bridal Saree Draping</Link>
                 </h2>
                 <p className="font-body text-body-md text-on-surface-muted">
-                  Dedicated on-site bridal saree draping for Muhurtham, wedding ceremonies, and bridal portraits. Early-morning Muhurtham appointments available by arrangement.
+                  {svcCopy.bridalSummary}
                 </p>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-silk-warm/50 border border-outline rounded p-4">
@@ -173,7 +176,7 @@ export default function Services() {
                   <Link to="/services/wedding-event-draping" className="hover:text-primary">Event / Wedding Guest Draping</Link>
                 </h2>
                 <p className="font-body text-body-md text-on-surface-muted">
-                  On-site saree draping for bridesmaids, wedding guests, and reception ceremonies so everyone steps out with neat, comfortable pleats.
+                  {svcCopy.eventSummary}
                 </p>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-silk-warm/50 border border-outline rounded p-4">
