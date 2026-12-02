@@ -1,7 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import PublicLayout from '../../components/layout/PublicLayout';
-import BackButton from '../../components/common/BackButton';
 import TiltCard from '../../components/motion/TiltCard';
 import PriceEstimator from '../../components/services/PriceEstimator';
 import usePageMeta from '../../hooks/usePageMeta';
@@ -13,9 +12,8 @@ export default function Services() {
   });
   return (
     <PublicLayout>
-      <section className="py-12 md:py-20 border-b border-outline bg-surface">
+      <section className="py-12 md:py-16 border-b border-outline bg-surface">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <BackButton fallbackTo="/" label="Back" className="mb-4" />
           <p className="font-label text-label-md uppercase tracking-[0.2em] text-antique-gold-text mb-2">Services Catalog</p>
           <h1 className="font-display text-display-lg-mobile md:text-display-lg text-on-surface mb-4">
             Tailored Saree Preparation &amp; <em className="italic font-medium text-primary">Couture</em> Draping

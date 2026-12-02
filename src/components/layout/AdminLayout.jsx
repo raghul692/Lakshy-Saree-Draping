@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import BackButton from '../common/BackButton';
+import Breadcrumb from '../common/Breadcrumb';
 import { useBooking } from '../../context/BookingContext';
 import { useAdminAuth } from '../../context/AdminAuthContext';
 
@@ -131,13 +131,17 @@ export default function AdminLayout({ title = 'Lakshy Saree Draping | Admin', ch
           </div>
         )}
 
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <BackButton
-            fallbackTo={isActive('/admin/overview') ? '/' : '/admin/overview'}
-            label={isActive('/admin/overview') ? 'Public Site' : 'Back'}
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-outline/60 pb-2.5">
+          <Breadcrumb
+            items={
+              isActive('/admin/overview')
+                ? [{ label: 'Control Center' }, { label: 'Overview' }]
+                : [{ label: 'Control Center', to: '/admin/overview' }, { label: title }]
+            }
           />
-          <Link to="/" className="font-label text-label-sm text-on-surface-muted hover:text-primary">
-            View Public Website
+          <Link to="/" className="font-label text-label-sm text-on-surface-muted hover:text-primary inline-flex items-center gap-1">
+            <span>Public Website</span>
+            <span className="material-symbols-outlined text-[14px]" aria-hidden="true">open_in_new</span>
           </Link>
         </div>
 

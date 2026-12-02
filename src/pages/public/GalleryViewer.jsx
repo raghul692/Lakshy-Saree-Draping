@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useSearchParams, useNavigate } from 'react-router-dom';
 import PublicLayout from '../../components/layout/PublicLayout';
+import Breadcrumb from '../../components/common/Breadcrumb';
 import LookDetailStudio from '../../components/gallery/LookDetailStudio';
 import usePortfolioLookbook from '../../hooks/usePortfolioLookbook';
 import usePageMeta from '../../hooks/usePageMeta';
@@ -59,17 +60,20 @@ export default function GalleryViewer() {
     <PublicLayout>
       <div className="py-6 md:py-10">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col gap-6">
-          <div className="flex items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-outline pb-3">
+            <Breadcrumb
+              items={[
+                { label: 'Home', to: '/' },
+                { label: 'Lookbook', to: '/gallery' },
+                { label: looks[idx]?.title || 'Inspect Style' },
+              ]}
+            />
             <Link
               to="/gallery"
-              className="min-h-[44px] inline-flex items-center gap-1.5 font-label text-label-lg text-primary hover:text-secondary"
+              className="font-label text-label-sm text-primary hover:underline"
             >
-              <span className="material-symbols-outlined text-title-md" aria-hidden="true">arrow_back</span>
-              <span>Back to Lookbook</span>
+              All {looks.length} Looks
             </Link>
-            <span className="font-mono text-label-sm text-antique-gold-text tabular-nums">
-              {looks.length} Curated Styles
-            </span>
           </div>
 
           <LookDetailStudio

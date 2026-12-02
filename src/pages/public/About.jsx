@@ -1,7 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import PublicLayout from '../../components/layout/PublicLayout';
-import BackButton from '../../components/common/BackButton';
 import usePageMeta from '../../hooks/usePageMeta';
 
 export default function About() {
@@ -13,7 +12,6 @@ export default function About() {
     <PublicLayout>
       <div className="py-12 md:py-16">
         <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col gap-12">
-          <BackButton fallbackTo="/" label="Back" className="self-start -mb-6" />
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
             <div className="lg:col-span-7 flex flex-col gap-4">
               <div className="inline-flex items-center gap-4 self-start rounded-lg bg-[#310A1F] px-4 py-3 border-2 border-antique-gold/60 shadow-sm">

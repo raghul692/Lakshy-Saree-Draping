@@ -1,17 +1,15 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import BackButton from '../../components/common/BackButton';
 
 export default function NotFound() {
   return (
     <div className="min-h-screen flex flex-col bg-background text-on-surface">
       <header className="bg-surface border-b border-outline">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-          <BackButton fallbackTo="/" label="Back" />
           <Link to="/" className="font-display text-headline-md text-primary">
             Lakshy Saree Draping
           </Link>
-          <Link to="/" className="font-label text-label-lg text-primary hover:underline">
+          <Link to="/" className="font-label text-label-md text-primary hover:underline">
             Return Home
           </Link>
         </div>

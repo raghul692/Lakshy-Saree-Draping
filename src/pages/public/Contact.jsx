@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import PublicLayout from '../../components/layout/PublicLayout';
-import BackButton from '../../components/common/BackButton';
 import usePageMeta from '../../hooks/usePageMeta';
 import { useToast } from '../../context/ToastContext';
 import { useSiteConfig } from '../../context/SiteConfigContext';
@@ -31,7 +30,6 @@ export default function Contact() {
     <PublicLayout>
       <div className="py-12 md:py-16">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col gap-6">
-          <BackButton fallbackTo="/" label="Back" className="self-start" />
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10">
           <div className="lg:col-span-5 flex flex-col gap-6">
             <div>

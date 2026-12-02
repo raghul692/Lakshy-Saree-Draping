@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import PublicLayout from '../../components/layout/PublicLayout';
-import BackButton from '../../components/common/BackButton';
 import SkeletonLoader from '../../components/loaders/SkeletonLoader';
 import { supabase, isSupabaseConfigured } from '../../lib/supabaseClient';
 import { useBooking } from '../../context/BookingContext';
@@ -97,8 +96,6 @@ export default function TrackBooking() {
   return (
     <PublicLayout>
       <section className="py-12 md:py-16 px-4 sm:px-6 lg:px-8 max-w-4xl mx-auto flex flex-col gap-8">
-        <BackButton fallbackTo="/" label="Back to Home" className="self-start -mb-4" />
-
         <div className="text-center max-w-2xl mx-auto flex flex-col gap-3">
           <p className="font-label text-label-md uppercase tracking-[0.2em] text-antique-gold-text">
             Live Concierge Tracker

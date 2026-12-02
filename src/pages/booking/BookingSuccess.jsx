@@ -2,7 +2,6 @@ import React from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useBooking } from '../../context/BookingContext';
 import { useToast } from '../../context/ToastContext';
-import BackButton from '../../components/common/BackButton';
 import ZariConfetti from '../../components/motion/ZariConfetti';
 import { trackEvent } from '../../lib/analytics';
 
@@ -78,8 +77,8 @@ export default function BookingSuccess() {
     <div className="min-h-screen flex flex-col bg-background text-on-surface">
       <header className="bg-surface border-b border-outline print:hidden">
         <div className="max-w-3xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
-          <BackButton fallbackTo="/services" label="Services" />
           <Link to="/" className="font-display text-headline-md text-primary">Lakshy Saree Draping</Link>
+          <span className="font-label text-label-sm uppercase tracking-widest text-antique-gold-text">Booking Confirmed</span>
         </div>
       </header>
 

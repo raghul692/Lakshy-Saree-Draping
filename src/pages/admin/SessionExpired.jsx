@@ -1,15 +1,16 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import BackButton from '../../components/common/BackButton';
 
 export default function SessionExpired() {
   return (
     <div className="min-h-screen flex flex-col bg-background text-on-surface">
       <header className="bg-surface border-b border-outline">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
-          <BackButton fallbackTo="/" label="Back" />
           <Link to="/" className="font-display text-headline-md text-primary">
             Lakshy Saree Draping · Admin
+          </Link>
+          <Link to="/admin/login" className="font-label text-label-md text-primary hover:underline">
+            Admin Sign In
           </Link>
         </div>
       </header>

@@ -1,7 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import PublicLayout from '../../components/layout/PublicLayout';
-import BackButton from '../../components/common/BackButton';
+import Breadcrumb from '../../components/common/Breadcrumb';
 import PullToRefresh from '../../components/motion/PullToRefresh';
 import BoutiqueImage from '../../components/common/BoutiqueImage';
 import BeforeAfterSlider from '../../components/common/BeforeAfterSlider';
@@ -176,10 +176,10 @@ export default function Gallery() {
     <PublicLayout showMobileCta>
       <PullToRefresh onRefresh={reloadLookbook} toastMessage="Lookbook refreshed">
         {/* Compact Editorial Header — keeps first row of saree cards visible right above fold */}
-        <section className="pt-6 pb-5 sm:pt-8 sm:pb-6 bg-surface border-b border-outline">
+        <section className="pt-5 pb-5 sm:pt-7 sm:pb-6 bg-surface border-b border-outline">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col gap-3">
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <BackButton fallbackTo="/" label="Back to Home" />
+              <Breadcrumb items={[{ label: 'Home', to: '/' }, { label: 'Lookbook' }]} />
               <button
                 type="button"
                 onClick={() => setShortlistOpen(true)}

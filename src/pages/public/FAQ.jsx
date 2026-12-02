@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import PublicLayout from '../../components/layout/PublicLayout';
-import BackButton from '../../components/common/BackButton';
+import Breadcrumb from '../../components/common/Breadcrumb';
 import usePageMeta from '../../hooks/usePageMeta';
 import AnimatedAccordion from '../../components/motion/AnimatedAccordion';
 
@@ -63,7 +63,7 @@ export default function FAQ() {
     <PublicLayout>
       <div className="py-12 md:py-16">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col gap-8">
-          <BackButton fallbackTo="/" label="Back" className="self-start -mb-4" />
+          <Breadcrumb items={[{ label: 'Home', to: '/' }, { label: 'FAQ' }]} />
           <div>
             <p className="font-label text-label-md uppercase tracking-widest text-antique-gold-text mb-2">Help &amp; Guidance</p>
             <h1 className="font-display text-display-lg-mobile md:text-display-lg text-on-surface mb-3">

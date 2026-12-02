@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import PublicLayout from '../../components/layout/PublicLayout';
-import BackButton from '../../components/common/BackButton';
 
 export default function EnquiryResult() {
   const [outcome, setOutcome] = useState('success');
@@ -11,7 +10,6 @@ export default function EnquiryResult() {
     <PublicLayout>
       <div className="py-12 md:py-16 px-4 sm:px-6 flex items-center justify-center">
         <div className="max-w-xl w-full flex flex-col gap-6">
-          <BackButton fallbackTo="/contact" label="Back to Contact" className="self-start" />
           <div className="flex flex-wrap items-center justify-center gap-2">
             <button
               type="button"

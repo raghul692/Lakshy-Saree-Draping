@@ -1,13 +1,13 @@
 import React from 'react';
 import PublicLayout from '../../components/layout/PublicLayout';
-import BackButton from '../../components/common/BackButton';
+import Breadcrumb from '../../components/common/Breadcrumb';
 
 export default function TermsConditions() {
   return (
     <PublicLayout>
       <div className="py-12 md:py-16">
         <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 mb-4">
-          <BackButton fallbackTo="/" label="Back" />
+          <Breadcrumb items={[{ label: 'Home', to: '/' }, { label: 'Terms & Conditions' }]} />
         </div>
         <article className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 bg-surface border border-outline rounded-lg p-6 md:p-10 flex flex-col gap-6">
           <div className="border-b border-outline pb-4">
