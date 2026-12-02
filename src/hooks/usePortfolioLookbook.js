@@ -1,7 +1,6 @@
 import { useEffect, useState, useMemo, useCallback } from 'react';
 import { GALLERY_ITEMS } from '../data/galleryItems';
 import { supabase, isSupabaseConfigured } from '../lib/supabaseClient';
-import { useSiteConfig } from '../context/SiteConfigContext';
 
 export const LOOKBOOK_COLLECTIONS = [
   'All Looks',
@@ -47,7 +46,7 @@ export function inferDrapeStyle(item) {
   return 'Bridal Muhurtham';
 }
 
-export function computeLookMeta(item, settings) {
+export function computeLookMeta(item) {
   const isPrePleat =
     item.category === 'Saree Pre-Pleating' || item.serviceRoute === '/services/pre-pleating';
   const serviceMode = isPrePleat ? 'pre-pleating' : 'draping';
@@ -55,22 +54,30 @@ export function computeLookMeta(item, settings) {
   const titleLower = String(item.title || '').toLowerCase();
 
   const isMadisar = fabricLower.includes('madisar') || titleLower.includes('madisar');
-  const isHeavyZari =
-    fabricLower.includes('kanjeevaram') ||
-    fabricLower.includes('zari') ||
-    fabricLower.includes('banarasi');
+  const isPaithani = fabricLower.includes('paithani');
+  const isKanjeevaram = fabricLower.includes('kanjeevaram');
+  const isBanarasi = fabricLower.includes('banarasi');
+  const isTissueOrOrganza = fabricLower.includes('organza') || fabricLower.includes('tissue');
 
-  const addon = isMadisar
-    ? Number(settings.madisar_addon ?? 500)
-    : isHeavyZari
-      ? Number(settings.heavy_zari_addon ?? 100)
-      : 0;
-
-  const base = isPrePleat
-    ? Number(settings.pre_pleating_rate ?? 350)
-    : Number(settings.bridal_draping_rate ?? 3500);
-
-  const startingPrice = Math.max(0, base + addon);
+  // Curated boutique gallery tiers strictly within [250, 400, 450, 500, 750, 1000]
+  let startingPrice = 500;
+  if (isMadisar || isPaithani) {
+    startingPrice = 1000;
+  } else if (isPrePleat) {
+    if (titleLower.includes('express') || (isKanjeevaram && (titleLower.includes('handloom') || titleLower.includes('care') || titleLower.includes('loom')))) {
+      startingPrice = 450;
+    } else if (isKanjeevaram || isBanarasi || isTissueOrOrganza) {
+      startingPrice = 400;
+    } else {
+      startingPrice = 250;
+    }
+  } else if (item.category === 'Bridal Draping') {
+    startingPrice = isKanjeevaram ? 1000 : 750;
+  } else if (item.category === 'Traditional Saree Styling') {
+    startingPrice = isKanjeevaram ? 750 : 500;
+  } else if (item.category === 'Wedding Draping') {
+    startingPrice = (isKanjeevaram || isBanarasi) ? 750 : 500;
+  }
 
   const fitSpecs = isPrePleat
     ? [
@@ -98,7 +105,7 @@ export function computeLookMeta(item, settings) {
         ? 'Event Draping'
         : 'Bridal Draping',
     startingPrice,
-    priceUnit: isPrePleat ? 'per saree' : 'per bridal session',
+    priceUnit: isPrePleat ? 'per saree' : 'per session',
     fitSpecs,
     drapeStyle: inferDrapeStyle(item),
   };
@@ -135,7 +142,6 @@ export function buildBookingDraftForLook(item) {
 }
 
 export default function usePortfolioLookbook() {
-  const { settings } = useSiteConfig();
   const [cmsRows, setCmsRows] = useState([]);
   const [loadingCms, setLoadingCms] = useState(isSupabaseConfigured);
 
@@ -189,14 +195,14 @@ export default function usePortfolioLookbook() {
     }));
 
     return [...dynamic, ...staticNormalized].map((item, idx) => {
-      const meta = computeLookMeta(item, settings);
+      const meta = computeLookMeta(item);
       return {
         ...item,
         ...meta,
         viewerIndex: idx,
       };
     });
-  }, [cmsRows, settings]);
+  }, [cmsRows]);
 
   return {
     looks,

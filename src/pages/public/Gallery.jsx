@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import PublicLayout from '../../components/layout/PublicLayout';
 import BackButton from '../../components/common/BackButton';
@@ -9,8 +9,6 @@ import ModalDialog from '../../components/common/ModalDialog';
 import LookDetailStudio from '../../components/gallery/LookDetailStudio';
 import ShortlistDrawer from '../../components/gallery/ShortlistDrawer';
 import PriceEstimator from '../../components/services/PriceEstimator';
-import SkeletonLoader from '../../components/loaders/SkeletonLoader';
-import useInfiniteScroll from '../../hooks/useInfiniteScroll';
 import usePortfolioLookbook, {
   LOOKBOOK_COLLECTIONS,
   matchesCollection,
@@ -68,18 +66,7 @@ export default function Gallery() {
     });
   }, [looks, activeCollection, serviceFilter, savedOnly, isSaved]);
 
-  const { visibleCount, isLoadingMore, hasMore, sentinelRef, reset } = useInfiniteScroll({
-    totalCount: filtered.length,
-    batchSize: 12,
-    delayMs: 180,
-  });
-
-  useEffect(() => {
-    reset();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeCollection, serviceFilter, savedOnly]);
-
-  const shownItems = filtered.slice(0, visibleCount);
+  const shownItems = filtered;
   const firstBatch = shownItems.slice(0, 8);
   const remainingBatch = shownItems.slice(8);
 
@@ -99,7 +86,7 @@ export default function Gallery() {
 
   const waNum = String(settings.studio_whatsapp || '918946092718').replace(/\D/g, '') || '918946092718';
 
-  const renderLookCard = (item) => {
+  const renderLookCard = (item, idx = 99) => {
     const saved = isSaved(item.lookKey);
     return (
       <article
@@ -117,7 +104,7 @@ export default function Gallery() {
             <BoutiqueImage
               src={item.image}
               alt={item.alt || item.title}
-              loading="lazy"
+              loading={idx < 8 ? 'eager' : 'lazy'}
               decoding="async"
               className="w-full h-full object-cover object-top transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.04]"
             />
@@ -323,7 +310,7 @@ export default function Gallery() {
               <>
                 {/* First 8 Portrait Cards */}
                 <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-6">
-                  {firstBatch.map(renderLookCard)}
+                  {firstBatch.map((item, idx) => renderLookCard(item, idx))}
                 </div>
 
                 {/* Mid-Scroll Editorial Before & After Transformation Callout */}
@@ -361,19 +348,7 @@ export default function Gallery() {
                 {/* Remaining Portrait Cards */}
                 {remainingBatch.length > 0 && (
                   <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-6">
-                    {remainingBatch.map(renderLookCard)}
-                  </div>
-                )}
-
-                {hasMore && (
-                  <div ref={sentinelRef} className="py-4 flex flex-col items-center gap-3" aria-live="polite">
-                    {isLoadingMore ? (
-                      <SkeletonLoader rows={2} />
-                    ) : (
-                      <span className="font-label text-label-sm text-on-surface-muted tabular-nums">
-                        Scroll to load more ({shownItems.length} of {filtered.length})
-                      </span>
-                    )}
+                    {remainingBatch.map((item, idx) => renderLookCard(item, idx + 8))}
                   </div>
                 )}
               </>
