@@ -22,7 +22,7 @@ export default function AdminLogin() {
   const [step, setStep] = useState(searchParams.get('step') === 'verify' ? 2 : 1);
   const [method, setMethod] = useState('email'); // 'email' | 'totp'
   const [showPass, setShowPass] = useState(false);
-  const [email, setEmail] = useState('admin@lakshysareedraping.com');
+  const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [otpCode, setOtpCode] = useState('');
   const [cooldown, setCooldown] = useState(0);
@@ -210,6 +210,7 @@ export default function AdminLogin() {
                 type="email"
                 required
                 autoComplete="email"
+                placeholder="Enter admin email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 className="w-full min-h-[44px] px-3.5 py-2.5 rounded bg-surface border border-outline-strong text-on-surface font-body text-body-md focus:border-primary focus:ring-1 focus:ring-primary"

@@ -4,7 +4,7 @@ import { supabase, isSupabaseConfigured } from '../../lib/supabaseClient';
 
 export default function ForgotPassword() {
   const [recoveryMode, setRecoveryMode] = useState(false);
-  const [email, setEmail] = useState('admin@lakshysareedraping.com');
+  const [email, setEmail] = useState('');
   const [newPass, setNewPass] = useState('');
   const [confirmPass, setConfirmPass] = useState('');
   const [showNew, setShowNew] = useState(false);
@@ -132,6 +132,8 @@ export default function ForgotPassword() {
                 <input
                   type="email"
                   required
+                  autoComplete="email"
+                  placeholder="Enter admin email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   className="w-full min-h-[44px] px-3.5 py-2.5 rounded bg-surface border border-outline-strong text-on-surface font-body text-body-md focus:border-primary focus:ring-1 focus:ring-primary"
