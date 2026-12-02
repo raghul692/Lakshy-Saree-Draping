@@ -28,7 +28,7 @@ export default function Gallery() {
   usePageMeta({
     title: 'Luxury Saree Lookbook & Draping Gallery | Lakshy Saree Draping',
     description:
-      'Browse 50+ curated Kanjeevaram bridal draping and saree pre-pleating styles with live starting rates, bridal shortlist wishlist, and direct Book-the-Look scheduling.',
+      'Browse curated Kanjeevaram bridal draping and saree pre-pleating styles with transparent pricing, bridal shortlist wishlist, and direct Book-the-Look scheduling.',
   });
 
   const [searchParams, setSearchParams] = useSearchParams();
@@ -292,7 +292,7 @@ export default function Gallery() {
                 <p className="font-body text-body-md text-on-surface-muted max-w-md">
                   {savedOnly
                     ? 'Tap the bookmark icon on any saree look to build your shortlist for wedding or pre-pleating comparison.'
-                    : 'Reset your collection or service filter to explore all 50+ curated sarees.'}
+                    : 'Reset your collection or service filter to explore all curated sarees.'}
                 </p>
                 <button
                   type="button"

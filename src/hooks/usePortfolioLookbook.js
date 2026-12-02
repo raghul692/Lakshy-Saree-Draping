@@ -64,9 +64,9 @@ export function computeLookMeta(item) {
   if (isMadisar || isPaithani) {
     startingPrice = 1000;
   } else if (isPrePleat) {
-    if (titleLower.includes('express') || (isKanjeevaram && (titleLower.includes('handloom') || titleLower.includes('care') || titleLower.includes('loom')))) {
+    if (titleLower.includes('express') || titleLower.includes('handloom') || titleLower.includes('peacock')) {
       startingPrice = 450;
-    } else if (isKanjeevaram || isBanarasi || isTissueOrOrganza) {
+    } else if (isKanjeevaram || isBanarasi) {
       startingPrice = 400;
     } else {
       startingPrice = 250;
