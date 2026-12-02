@@ -4,6 +4,7 @@ import { AdminAuthProvider } from './context/AdminAuthContext';
 import { SiteConfigProvider } from './context/SiteConfigContext';
 import { BookingProvider } from './context/BookingContext';
 import { ReviewsProvider } from './context/ReviewsContext';
+import { ShortlistProvider } from './context/ShortlistContext';
 import { ToastProvider } from './context/ToastContext';
 import { initGA, trackPageView } from './lib/analytics';
 import ScrollToTop from './components/common/ScrollToTop';
@@ -77,7 +78,8 @@ export default function App() {
         <SiteConfigProvider>
           <BookingProvider>
             <ReviewsProvider>
-              <BrowserRouter>
+              <ShortlistProvider>
+                <BrowserRouter>
                 <AnalyticsTracker />
                 <TopProgressBar />
                 <ScrollToTop />
@@ -141,6 +143,7 @@ export default function App() {
                   </Routes>
                 </Suspense>
               </BrowserRouter>
+              </ShortlistProvider>
             </ReviewsProvider>
           </BookingProvider>
         </SiteConfigProvider>
