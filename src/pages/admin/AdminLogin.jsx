@@ -76,6 +76,7 @@ export default function AdminLogin() {
     }
     if (busy || lockoutSec > 0) return;
     setAlert(null);
+    setOtpCode('');
     setBusy(true);
 
     const res = await signInPassword(email, password);
@@ -92,7 +93,6 @@ export default function AdminLogin() {
     }
 
     setStep(2);
-    setOtpCode('');
     setPassword('');
     setAlert(null);
   };
