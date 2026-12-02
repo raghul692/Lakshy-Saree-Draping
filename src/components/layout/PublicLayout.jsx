@@ -3,13 +3,13 @@ import { Link, useLocation } from 'react-router-dom';
 import { trackEvent } from '../../lib/analytics';
 
 const NAV_ITEMS = [
-  { to: '/', label: 'Home' },
-  { to: '/services', label: 'Services' },
-  { to: '/offers', label: 'Offers' },
-  { to: '/gallery', label: 'Gallery' },
-  { to: '/track-booking', label: 'Track Booking' },
-  { to: '/about', label: 'About' },
-  { to: '/contact', label: 'Contact' },
+  { to: '/', label: 'Home', icon: 'home' },
+  { to: '/services', label: 'Services', icon: 'design_services' },
+  { to: '/offers', label: 'Offers', icon: 'sell' },
+  { to: '/gallery', label: 'Gallery', icon: 'photo_library' },
+  { to: '/track-booking', label: 'Track Booking', icon: 'track_changes' },
+  { to: '/about', label: 'About', icon: 'info' },
+  { to: '/contact', label: 'Contact', icon: 'call' },
 ];
 
 export default function PublicLayout({ children, showMobileCta = false }) {
@@ -80,7 +80,7 @@ export default function PublicLayout({ children, showMobileCta = false }) {
               </Link>
               <button
                 type="button"
-                aria-label="Open menu"
+                aria-label={drawerOpen ? 'Close menu' : 'Open menu'}
                 aria-expanded={drawerOpen}
                 onClick={() => setDrawerOpen((v) => !v)}
                 className="md:hidden inline-flex items-center justify-center w-11 h-11 rounded border border-outline bg-surface text-on-surface hover:bg-surface-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
@@ -92,45 +92,82 @@ export default function PublicLayout({ children, showMobileCta = false }) {
             </div>
           </div>
         </div>
-
-        {/* Mobile Navigation Drawer */}
-        {drawerOpen && (
-          <div className="md:hidden border-t border-antique-gold/25 bg-surface px-4 py-5 max-h-[calc(100dvh-4rem)] overflow-y-auto shadow-lg">
-            <nav aria-label="Mobile" className="flex flex-col gap-2.5">
-              {NAV_ITEMS.map((item) => (
-                <Link
-                  key={item.to}
-                  to={item.to}
-                  onClick={() => setDrawerOpen(false)}
-                  className={
-                    isActive(item.to)
-                      ? 'min-h-[44px] flex items-center px-3.5 rounded bg-silk-warm font-label text-label-lg text-primary border-l-2 border-antique-gold'
-                      : 'min-h-[44px] flex items-center px-3.5 rounded font-label text-label-lg text-on-surface hover:bg-surface-container'
-                  }
-                >
-                  {item.label}
-                </Link>
-              ))}
-              <div className="pt-3 mt-1 border-t border-outline flex flex-col gap-2.5">
-                <Link
-                  to="/booking/pre-pleating/step-1"
-                  onClick={() => setDrawerOpen(false)}
-                  className="min-h-[44px] flex items-center justify-center rounded bg-primary text-on-primary font-label text-label-lg"
-                >
-                  Book Pre-Pleating
-                </Link>
-                <Link
-                  to="/booking/draping/step-1"
-                  onClick={() => setDrawerOpen(false)}
-                  className="min-h-[44px] flex items-center justify-center rounded border border-antique-gold bg-surface text-primary font-label text-label-lg"
-                >
-                  Book Bridal &amp; Event Draping
-                </Link>
-              </div>
-            </nav>
-          </div>
-        )}
       </header>
+
+      {/* Native Slide-Over Mobile Drawer & Dimmed Backdrop */}
+      <div
+        aria-hidden={!drawerOpen}
+        className={`fixed inset-0 z-50 md:hidden transition-opacity duration-300 ${
+          drawerOpen ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
+        }`}
+      >
+        <div
+          onClick={() => setDrawerOpen(false)}
+          className="absolute inset-0 bg-plum-deep/55 backdrop-blur-xs"
+          aria-hidden="true"
+        />
+        <aside
+          role="dialog"
+          aria-modal="true"
+          aria-label="Mobile navigation"
+          className={`absolute inset-y-0 right-0 w-[82vw] max-w-xs bg-surface border-l border-antique-gold/40 shadow-2xl flex flex-col justify-between transition-transform duration-300 ease-out ${
+            drawerOpen ? 'translate-x-0' : 'translate-x-full'
+          }`}
+        >
+          <div className="flex items-center justify-between px-4 h-16 border-b border-antique-gold/25 shrink-0">
+            <img
+              src="/assets/logo/lakshy-logo-transparent.png"
+              alt="Lakshy Saree Draping"
+              className="h-9 w-auto object-contain"
+            />
+            <button
+              type="button"
+              onClick={() => setDrawerOpen(false)}
+              aria-label="Close menu"
+              className="w-10 h-10 inline-flex items-center justify-center rounded border border-outline bg-surface text-on-surface hover:bg-surface-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+            >
+              <span className="material-symbols-outlined" aria-hidden="true">close</span>
+            </button>
+          </div>
+
+          <nav aria-label="Mobile" className="flex-1 overflow-y-auto px-3 py-4 flex flex-col gap-1">
+            {NAV_ITEMS.map((item) => (
+              <Link
+                key={item.to}
+                to={item.to}
+                onClick={() => setDrawerOpen(false)}
+                className={
+                  isActive(item.to)
+                    ? 'min-h-[44px] flex items-center gap-3 px-3.5 rounded-md bg-silk-warm font-label text-label-lg text-primary border-l-2 border-antique-gold'
+                    : 'min-h-[44px] flex items-center gap-3 px-3.5 rounded-md font-label text-label-lg text-on-surface hover:bg-surface-container'
+                }
+              >
+                <span className="material-symbols-outlined text-[20px] text-antique-gold-text" aria-hidden="true">
+                  {item.icon}
+                </span>
+                <span>{item.label}</span>
+              </Link>
+            ))}
+          </nav>
+
+          <div className="p-4 border-t border-outline bg-surface-container-low flex flex-col gap-2.5 pb-[max(1rem,env(safe-area-inset-bottom))] shrink-0">
+            <Link
+              to="/booking/pre-pleating/step-1"
+              onClick={() => setDrawerOpen(false)}
+              className="min-h-[44px] flex items-center justify-center rounded bg-primary text-on-primary font-label text-label-md hover:bg-secondary"
+            >
+              Book Pre-Pleating
+            </Link>
+            <Link
+              to="/booking/draping/step-1"
+              onClick={() => setDrawerOpen(false)}
+              className="min-h-[44px] flex items-center justify-center rounded border border-antique-gold bg-surface text-primary font-label text-label-md hover:bg-silk-warm"
+            >
+              Book Bridal &amp; Event Draping
+            </Link>
+          </div>
+        </aside>
+      </div>
 
       <main className="flex-1">{children}</main>
 
