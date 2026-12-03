@@ -41,11 +41,7 @@ export function initGA() {
   );
 
   const scheduleIdle = () => {
-    if ('requestIdleCallback' in window) {
-      window.requestIdleCallback(() => loadGtagScript(), { timeout: 3500 });
-    } else {
-      window.setTimeout(loadGtagScript, 2500);
-    }
+    window.setTimeout(loadGtagScript, 6500);
   };
   if (document.readyState === 'complete') {
     scheduleIdle();

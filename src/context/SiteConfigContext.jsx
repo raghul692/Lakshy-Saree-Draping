@@ -315,8 +315,6 @@ export function SiteConfigProvider({ children }) {
     const isAdminPath = typeof window !== 'undefined' && window.location.pathname.startsWith('/admin');
     if (isAdminPath || hasStoredSupabaseSession()) {
       attachRealtime();
-    } else {
-      idleTimer = window.setTimeout(attachRealtime, 4500);
     }
 
     const onVis = () => {
@@ -326,7 +324,6 @@ export function SiteConfigProvider({ children }) {
 
     return () => {
       active = false;
-      if (idleTimer) window.clearTimeout(idleTimer);
       window.removeEventListener('visibilitychange', onVis);
       if (supaRef && channel) supaRef.removeChannel(channel);
     };

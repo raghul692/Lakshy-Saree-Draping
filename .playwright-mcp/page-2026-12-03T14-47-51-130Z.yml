@@ -1,0 +1,315 @@
+- generic [ref=f1e3]:
+  - link "Skip to main content" [ref=f1e4] [cursor=pointer]:
+    - /url: "#main-content"
+  - banner [ref=f1e5]:
+    - generic [ref=f1e7]:
+      - link "Lakshy Saree Draping Home" [ref=f1e8] [cursor=pointer]:
+        - /url: /
+        - img "Lakshy Saree Draping" [ref=f1e9]
+      - navigation "Primary" [ref=f1e10]:
+        - link "Home" [ref=f1e11] [cursor=pointer]:
+          - /url: /
+        - link "Services" [ref=f1e12] [cursor=pointer]:
+          - /url: /services
+        - link "Offers" [ref=f1e13] [cursor=pointer]:
+          - /url: /offers
+        - link "Gallery" [ref=f1e14] [cursor=pointer]:
+          - /url: /gallery
+        - link "Track Booking" [ref=f1e15] [cursor=pointer]:
+          - /url: /track-booking
+        - link "About" [ref=f1e16] [cursor=pointer]:
+          - /url: /about
+        - link "Contact" [ref=f1e17] [cursor=pointer]:
+          - /url: /contact
+      - link "Book Your Slot" [ref=f1e19] [cursor=pointer]:
+        - /url: /services
+        - generic [aria-hidden] [ref=f1e21]: arrow_forward
+  - main [ref=f1e22]:
+    - generic [ref=f1e25]:
+      - generic [ref=f1e26]:
+        - generic [ref=f1e27]:
+          - paragraph [ref=f1e29]: Saree Drapist Mrs. Poonguzhali · Bespoke Atelier
+          - generic [ref=f1e30]: Muhurtham Slots Available
+        - heading [level=1] [ref=f1e35]:
+          - text: Every Drape Carries a
+          - emphasis [ref=f1e36]: Family
+          - text: Heritage.
+        - paragraph [ref=f1e37]: Tailored saree pre-pleating and serene on-site bridal draping, prepared for early-morning Muhurthams and heirloom silks.
+        - generic [ref=f1e38]:
+          - link "Request Pre-Pleating" [ref=f1e39] [cursor=pointer]:
+            - /url: /booking/pre-pleating/step-1
+            - generic [aria-hidden] [ref=f1e41]: arrow_forward
+          - link "Book Bridal & Event Draping" [ref=f1e42] [cursor=pointer]:
+            - /url: /booking/draping/step-1
+        - generic [ref=f1e43]:
+          - generic [ref=f1e44]:
+            - generic [ref=f1e45]: 24–48h
+            - generic [ref=f1e46]: Standard Pleating
+          - generic [ref=f1e47]:
+            - generic [ref=f1e48]: 12h
+            - generic [ref=f1e49]: Express Turnaround
+          - generic [ref=f1e50]:
+            - generic [ref=f1e51]: 100%
+            - generic [ref=f1e52]: Pin-Safe Silk Care
+      - generic [ref=f1e54]:
+        - img "Deep plum and antique gold Kanjeevaram silk saree draped on a boutique form" [ref=f1e57]
+        - generic [ref=f1e58]:
+          - generic [aria-hidden] [ref=f1e59]: verified_user
+          - generic [ref=f1e60]:
+            - paragraph [ref=f1e61]: Muhurtham-Ready Atelier
+            - paragraph [ref=f1e62]: Personal availability verification
+    - generic [ref=f1e65]:
+      - generic [ref=f1e66]:
+        - generic [ref=f1e67]: Heirloom Craftsmanship
+        - heading "Pin-Safe Kanjeevaram & Zari Protection Guarantee" [level=2] [ref=f1e68]
+      - generic [ref=f1e69]:
+        - generic [ref=f1e70]:
+          - generic [aria-hidden] [ref=f1e71]: verified
+          - heading "Zero-Damage Pressing" [level=3] [ref=f1e72]
+          - paragraph [ref=f1e73]: Controlled steam setting tailored to pure silk, tissue, and organza weaves.
+        - generic [ref=f1e74]:
+          - generic [aria-hidden] [ref=f1e75]: shield
+          - heading "Zari-Safe Pinning" [level=3] [ref=f1e76]
+          - paragraph [ref=f1e77]: Micro-pinning techniques that protect delicate gold zari borders from snags.
+        - generic [ref=f1e78]:
+          - generic [aria-hidden] [ref=f1e79]: straighten
+          - heading "Bespoke Sizing" [level=3] [ref=f1e80]
+          - paragraph [ref=f1e81]: Shoulder pallu width and waist pleats calibrated to your exact height.
+    - generic [ref=f1e83]:
+      - generic [ref=f1e84]:
+        - generic [ref=f1e85]:
+          - paragraph [ref=f1e86]: Our Services
+          - heading "Two Dedicated Journeys for Your Occasion" [level=2] [ref=f1e87]
+        - link "Compare All Services" [ref=f1e88] [cursor=pointer]:
+          - /url: /services
+          - generic [aria-hidden] [ref=f1e90]: arrow_forward
+      - generic [ref=f1e91]:
+        - article [ref=f1e92]:
+          - generic [ref=f1e93]:
+            - img "Neatly pre-pleated and box-folded Indian silk sarees arranged for handover" [ref=f1e96]
+            - generic [ref=f1e98]:
+              - heading [level=3] [ref=f1e99]:
+                - link "Saree Pre-Pleating" [ref=f1e100] [cursor=pointer]:
+                  - /url: /services/pre-pleating
+              - paragraph [ref=f1e101]: Standard 24–48h · Express 12h
+            - paragraph [ref=f1e102]: Crisp, ready-to-wear pleats and compact travel box-folding prepared ahead of your celebration—wear any silk saree in under 3 minutes.
+          - generic [ref=f1e103]:
+            - generic [ref=f1e104]: "Pricing: Contact for Quote"
+            - link "Request Pre-Pleating" [ref=f1e105] [cursor=pointer]:
+              - /url: /booking/pre-pleating/step-1
+        - article [ref=f1e106]:
+          - generic [ref=f1e107]:
+            - img "South Indian bridal Kanjeevaram silk saree pallu with antique gold zari border" [ref=f1e109]
+            - generic [ref=f1e111]:
+              - heading [level=3] [ref=f1e112]:
+                - link "Bridal & Event Draping" [ref=f1e113] [cursor=pointer]:
+                  - /url: /services/bridal-draping
+              - paragraph [ref=f1e114]: On-Site Muhurtham & Reception
+            - paragraph [ref=f1e115]: Calm, punctual on-site draping for brides, bridesmaids, and family functions—supporting multi-session wedding itineraries.
+          - generic [ref=f1e116]:
+            - generic [ref=f1e117]: "Pricing: Contact for Quote"
+            - link "Book Draping" [ref=f1e118] [cursor=pointer]:
+              - /url: /booking/draping/step-1
+    - generic [ref=f1e120]:
+      - generic [ref=f1e121]:
+        - paragraph [ref=f1e122]: The Atelier Process
+        - heading "From Heirloom Silk to Effortless Drape" [level=2] [ref=f1e123]
+      - generic [ref=f1e130]:
+        - generic [ref=f1e131]:
+          - generic [ref=f1e132]:
+            - generic [ref=f1e133]: "01"
+            - generic [aria-hidden] [ref=f1e134]: inventory_2
+          - heading "Drop Saree" [level=3] [ref=f1e135]
+          - generic [ref=f1e136]: Studio or Porter
+          - paragraph [ref=f1e137]: Hand over your Kanjeevaram, Banarasi, or heirloom silks with custom pleat notes.
+        - generic [ref=f1e138]:
+          - generic [ref=f1e139]:
+            - generic [ref=f1e140]: "02"
+            - generic [aria-hidden] [ref=f1e141]: iron
+          - heading "Steam & Precision Pleat" [level=3] [ref=f1e142]
+          - generic [ref=f1e143]: Pin-Safe Care
+          - paragraph [ref=f1e144]: Gentle steam-setting and tailored shoulder-to-floor pleats matched to your silhouette.
+        - generic [ref=f1e145]:
+          - generic [ref=f1e146]:
+            - generic [ref=f1e147]: "03"
+            - generic [aria-hidden] [ref=f1e148]: redeem
+          - heading "Travel Box-Fold" [level=3] [ref=f1e149]
+          - generic [ref=f1e150]: 24–48h Standard · 12h Express
+          - paragraph [ref=f1e151]: Crease-controlled box folding designed for effortless suitcase travel and storage.
+        - generic [ref=f1e152]:
+          - generic [ref=f1e153]:
+            - generic [ref=f1e154]: "04"
+            - generic [aria-hidden] [ref=f1e155]: auto_awesome
+          - heading "3-Min Ready-to-Wear" [level=3] [ref=f1e156]
+          - generic [ref=f1e157]: Event-Day Ease
+          - paragraph [ref=f1e158]: Step into crisp, balanced pleats in minutes—zero last-minute pinning stress.
+    - generic [ref=f1e160]:
+      - generic [ref=f1e161]:
+        - paragraph [ref=f1e162]: Precision Transformation
+        - heading [level=2] [ref=f1e163]:
+          - text: See the
+          - emphasis [ref=f1e164]: Box-Folded
+          - text: Difference
+        - paragraph [ref=f1e165]: Slide to compare raw folded Kanjeevaram silk against our precision pre-pleated and travel-ready box fold. Every pleat stays aligned for your ceremony.
+        - link "Schedule Pre-Pleating" [ref=f1e166] [cursor=pointer]:
+          - /url: /booking/pre-pleating/step-1
+          - generic [aria-hidden] [ref=f1e168]: arrow_forward
+      - generic [ref=f1e170]:
+        - generic [ref=f1e171]:
+          - img "Precision pre-pleated and box-folded silk sarees ready to wear" [ref=f1e172]
+          - img "Unpleated handwoven Kanjeevaram silk saree folds" [ref=f1e174]
+          - generic: Unpleated Silk
+          - generic: Pre-Pleated & Box-Folded
+          - generic:
+            - generic:
+              - generic [aria-hidden]: compare_arrows
+          - slider "Compare unpleated silk vs pre-pleated ready-to-wear saree" [ref=f1e175]: "52"
+        - generic [ref=f1e176]:
+          - generic [ref=f1e177]: Drag slider to compare
+          - generic [ref=f1e178]: 52% / 48%
+    - generic [ref=f1e180]:
+      - generic [ref=f1e181]:
+        - generic [ref=f1e182]:
+          - paragraph [ref=f1e183]: Lookbook
+          - heading "Signature Bridal & Silk Styling" [level=2] [ref=f1e184]
+        - link "Explore Full Gallery" [ref=f1e185] [cursor=pointer]:
+          - /url: /gallery
+          - generic [aria-hidden] [ref=f1e187]: arrow_forward
+      - generic [ref=f1e188]:
+        - article [ref=f1e189] [cursor=pointer]:
+          - img "Illustrative bridal Kanjeevaram silk saree preparation" [ref=f1e191]
+          - generic [ref=f1e192]:
+            - text: Bridal Draping
+            - paragraph [ref=f1e193]: Kanjeevaram Muhurtham Pallu
+        - generic [ref=f1e194]:
+          - article [ref=f1e195] [cursor=pointer]:
+            - img "Illustrative pre-pleated silk sarees arranged for handover" [ref=f1e197]
+            - generic [ref=f1e198]:
+              - text: Pre-Pleating
+              - paragraph [ref=f1e199]: Travel Box-Folded Silks
+          - article [ref=f1e200] [cursor=pointer]:
+            - img "Wedding silk saree collection" [ref=f1e202]
+            - generic [ref=f1e203]:
+              - text: Wedding Guest
+              - paragraph [ref=f1e204]: Reception & Guest Collection
+          - article [ref=f1e205] [cursor=pointer]:
+            - img "Illustrative traditional South Indian silk saree pleated on boutique form" [ref=f1e207]
+            - generic [ref=f1e208]:
+              - text: Traditional Styling
+              - paragraph [ref=f1e209]: Classic Temple Border Drape
+              - paragraph [ref=f1e210]: Balanced vertical pleats crafted for temple & traditional ceremonies.
+    - generic [ref=f1e212]:
+      - generic [ref=f1e213]:
+        - generic [ref=f1e214]:
+          - paragraph [ref=f1e215]: Verified Client Reviews
+          - heading "Loved by Brides & Silk Connoisseurs" [level=2] [ref=f1e216]
+        - button "Write a Review" [ref=f1e217] [cursor=pointer]:
+          - generic [aria-hidden] [ref=f1e218]: rate_review
+      - generic [ref=f1e220]:
+        - generic [ref=f1e221]:
+          - generic [ref=f1e222]:
+            - generic [ref=f1e223]: "5.0"
+            - generic [ref=f1e224]: out of 5
+          - img "5 out of 5 stars" [ref=f1e225]:
+            - generic [aria-hidden] [ref=f1e226]: star
+            - generic [aria-hidden] [ref=f1e227]: star
+            - generic [aria-hidden] [ref=f1e228]: star
+            - generic [aria-hidden] [ref=f1e229]: star
+            - generic [aria-hidden] [ref=f1e230]: star
+          - paragraph [ref=f1e231]:
+            - text: Based on
+            - strong [ref=f1e232]: "0"
+            - text: boutique reviews (0 verified bookings)
+        - generic [ref=f1e233]:
+          - button "5 ★ 0% (0)" [ref=f1e234] [cursor=pointer]:
+            - generic [ref=f1e235]: 5 ★
+            - generic [ref=f1e237]: 0% (0)
+          - button "4 ★ 0% (0)" [ref=f1e238] [cursor=pointer]:
+            - generic [ref=f1e239]: 4 ★
+            - generic [ref=f1e241]: 0% (0)
+          - button "3 ★ 0% (0)" [ref=f1e242] [cursor=pointer]:
+            - generic [ref=f1e243]: 3 ★
+            - generic [ref=f1e245]: 0% (0)
+          - button "2 ★ 0% (0)" [ref=f1e246] [cursor=pointer]:
+            - generic [ref=f1e247]: 2 ★
+            - generic [ref=f1e249]: 0% (0)
+          - button "1 ★ 0% (0)" [ref=f1e250] [cursor=pointer]:
+            - generic [ref=f1e251]: 1 ★
+            - generic [ref=f1e253]: 0% (0)
+      - generic [ref=f1e254]:
+        - button "All" [ref=f1e255] [cursor=pointer]
+        - button "Bridal Draping" [ref=f1e256] [cursor=pointer]
+        - button "Saree Pre-Pleating" [ref=f1e257] [cursor=pointer]
+        - button "Wedding & Event Draping" [ref=f1e258] [cursor=pointer]
+        - button "Verified Only" [ref=f1e259] [cursor=pointer]:
+          - generic [aria-hidden] [ref=f1e260]: verified_user
+      - generic [ref=f1e262]:
+        - paragraph [ref=f1e263]: No reviews match this filter yet
+        - button "Reset Filters" [ref=f1e264] [cursor=pointer]
+    - generic [ref=f1e266]:
+      - generic [ref=f1e267]:
+        - paragraph [ref=f1e268]: Questions
+        - heading "Frequently Asked Questions" [level=2] [ref=f1e269]
+      - generic [ref=f1e270]:
+        - group [ref=f1e271]:
+          - generic "Does submitting a form confirm my booking automatically?" [ref=f1e272] [cursor=pointer]:
+            - generic [aria-hidden] [ref=f1e274]: expand_more
+          - paragraph [ref=f1e275]: No. Submitting a Pre-Pleating or Bridal & Event Draping form creates a booking request with status "New". Mrs. Poonguzhali reviews date, timing, and venue availability manually and contacts you directly to confirm.
+        - group [ref=f1e276]:
+          - generic "How will I know my booking reference?" [ref=f1e277] [cursor=pointer]:
+            - generic [aria-hidden] [ref=f1e279]: expand_more
+        - group [ref=f1e280]:
+          - generic "How are sarees handed over for pre-pleating?" [ref=f1e281] [cursor=pointer]:
+            - generic [aria-hidden] [ref=f1e283]: expand_more
+        - group [ref=f1e284]:
+          - generic "Can I include different saree fabrics in one pre-pleating request?" [ref=f1e285] [cursor=pointer]:
+            - generic [aria-hidden] [ref=f1e287]: expand_more
+        - group [ref=f1e288]:
+          - generic "Can I book draping for multiple wedding functions (Muhurtham + Reception)?" [ref=f1e289] [cursor=pointer]:
+            - generic [aria-hidden] [ref=f1e291]: expand_more
+  - contentinfo [ref=f1e292]:
+    - generic [ref=f1e293]:
+      - generic [ref=f1e294]:
+        - generic [ref=f1e295]:
+          - img "Lakshy Saree Draping" [ref=f1e297]
+          - paragraph [ref=f1e298]: Bespoke saree pre-pleating and bridal & event draping atelier led by Mrs. Poonguzhali.
+        - generic [ref=f1e299]:
+          - heading "Navigation" [level=3] [ref=f1e300]
+          - link "Home" [ref=f1e301] [cursor=pointer]:
+            - /url: /
+          - link "Services" [ref=f1e302] [cursor=pointer]:
+            - /url: /services
+          - link "Gallery" [ref=f1e303] [cursor=pointer]:
+            - /url: /gallery
+          - link "About" [ref=f1e304] [cursor=pointer]:
+            - /url: /about
+          - link "Contact" [ref=f1e305] [cursor=pointer]:
+            - /url: /contact
+        - generic [ref=f1e306]:
+          - heading "Booking" [level=3] [ref=f1e307]
+          - link "Book Saree Pre-Pleating" [ref=f1e308] [cursor=pointer]:
+            - /url: /booking/pre-pleating/step-1
+          - link "Book Bridal & Event Draping" [ref=f1e309] [cursor=pointer]:
+            - /url: /booking/draping
+          - link "Track Your Booking" [ref=f1e310] [cursor=pointer]:
+            - /url: /track-booking
+          - link "Booking Help" [ref=f1e311] [cursor=pointer]:
+            - /url: /booking-help
+        - generic [ref=f1e312]:
+          - heading "Concierge" [level=3] [ref=f1e313]
+          - paragraph [ref=f1e314]: "8946092718"
+          - paragraph [ref=f1e315]: Chengalpattu, Kancheepuram & Chennai
+          - link "Message on WhatsApp" [ref=f1e316] [cursor=pointer]:
+            - /url: https://wa.me/918946092718?text=Hello%20Lakshy%20Saree%20Draping%2C%20I%20would%20like%20to%20enquire%20about%20a%20service.
+            - generic [aria-hidden] [ref=f1e317]: chat
+      - generic [ref=f1e319]:
+        - paragraph [ref=f1e320]: © 2026 Lakshy Saree Draping. All rights reserved.
+        - generic [ref=f1e321]:
+          - link "FAQ" [ref=f1e322] [cursor=pointer]:
+            - /url: /faq
+          - link "Privacy Policy" [ref=f1e323] [cursor=pointer]:
+            - /url: /legal/privacy-policy
+          - link "Terms & Conditions" [ref=f1e324] [cursor=pointer]:
+            - /url: /legal/terms-conditions
+          - link "Admin" [ref=f1e325] [cursor=pointer]:
+            - /url: /admin/login

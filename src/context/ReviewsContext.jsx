@@ -88,13 +88,10 @@ export function ReviewsProvider({ children }) {
     const isAdminPath = typeof window !== 'undefined' && window.location.pathname.startsWith('/admin');
     if (isAdminPath || hasStoredSupabaseSession()) {
       attachRealtime();
-    } else {
-      idleTimer = window.setTimeout(attachRealtime, 4500);
     }
 
     return () => {
       active = false;
-      if (idleTimer) window.clearTimeout(idleTimer);
       authSub?.unsubscribe?.();
       if (supaRef && channel) supaRef.removeChannel(channel);
     };
