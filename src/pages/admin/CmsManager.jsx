@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import AdminLayout from '../../components/layout/AdminLayout';
 import ModalDialog from '../../components/common/ModalDialog';
 import CmsSiteContentTab from '../../components/admin/CmsSiteContentTab';
-import { supabase, isSupabaseConfigured } from '../../lib/supabaseClient';
+import { getSupabase, isSupabaseConfigured } from '../../lib/supabaseClient';
 import { useToast } from '../../context/ToastContext';
 import { compressImageFile } from '../../lib/imageCompress';
 import { logAdminAction } from '../../lib/auditLogger';
@@ -55,6 +55,7 @@ export default function CmsManager() {
   const [editOffer, setEditOffer] = useState(null);
 
   const loadData = async () => {
+    const supabase = await getSupabase();
     if (!isSupabaseConfigured || !supabase) return;
     const [gRes, oRes] = await Promise.all([
       supabase
@@ -98,6 +99,8 @@ export default function CmsManager() {
     }
     setBusy(true);
     try {
+      const supabase = await getSupabase();
+      if (!supabase) throw new Error('Supabase unavailable');
       const optimized = await compressImageFile(gFile, { maxWidth: 1600, quality: 0.85 });
       const ext = optimized.name.split('.').pop() || 'webp';
       const path = `cms-${Date.now()}.${ext}`;
@@ -165,6 +168,8 @@ export default function CmsManager() {
   const handleSaveGalleryEdit = async (e) => {
     e.preventDefault();
     if (!editGallery) return;
+    const supabase = await getSupabase();
+    if (!supabase) return;
     const { id, title, category, fabric, caption, is_featured, price_inr, fitSpecsText } = editGallery;
     const parsedPrice = Number(price_inr) > 0 ? Math.round(Number(price_inr)) : null;
     const parsedSpecs =
@@ -205,6 +210,8 @@ export default function CmsManager() {
 
   const reorderGalleryRows = async (fromIdx, toIdx) => {
     if (fromIdx === toIdx || fromIdx < 0 || toIdx < 0 || toIdx >= galleryRows.length) return;
+    const supabase = await getSupabase();
+    if (!supabase) return;
     const next = [...galleryRows];
     const [moved] = next.splice(fromIdx, 1);
     next.splice(toIdx, 0, moved);
@@ -230,6 +237,8 @@ export default function CmsManager() {
   };
 
   const toggleGalleryPublish = async (row) => {
+    const supabase = await getSupabase();
+    if (!supabase) return;
     const { error } = await supabase
       .from('gallery_items')
       .update({ is_published: !row.is_published })
@@ -245,6 +254,8 @@ export default function CmsManager() {
     }
     setBusy(true);
     try {
+      const supabase = await getSupabase();
+      if (!supabase) throw new Error('Supabase unavailable');
       const { data: inserted, error } = await supabase
         .from('seasonal_offers')
         .insert([
@@ -287,6 +298,8 @@ export default function CmsManager() {
   const handleSaveOfferEdit = async (e) => {
     e.preventDefault();
     if (!editOffer) return;
+    const supabase = await getSupabase();
+    if (!supabase) return;
     const { id, title, badge, description, discount_note, valid_until, starts_at, ends_at } = editOffer;
     const { error } = await supabase
       .from('seasonal_offers')
@@ -316,12 +329,15 @@ export default function CmsManager() {
   };
 
   const toggleOfferActive = async (row) => {
-    await supabase.from('seasonal_offers').update({ is_active: !row.is_active }).eq('id', row.id);
+    const supabase = await getSupabase();
+    await supabase?.from('seasonal_offers').update({ is_active: !row.is_active }).eq('id', row.id);
     loadData();
   };
 
   const confirmDeleteAction = async () => {
     if (!deleteTarget) return;
+    const supabase = await getSupabase();
+    if (!supabase) return;
     const { kind, row } = deleteTarget;
     if (kind === 'gallery') {
       const storagePath = extractStoragePath(row);

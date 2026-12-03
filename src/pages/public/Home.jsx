@@ -97,9 +97,12 @@ export default function Home() {
                   <div className="relative aspect-[4/5] w-full rounded-lg overflow-hidden border border-antique-gold/60 bg-surface-container">
                     <img
                       src="/assets/images/hero-kanjeevaram-drape.webp"
+                      srcSet="/assets/images/hero-kanjeevaram-drape-480w.webp 480w, /assets/images/hero-kanjeevaram-drape-800w.webp 800w"
+                      sizes="(max-width: 1023px) 92vw, 512px"
                       alt="Deep plum and antique gold Kanjeevaram silk saree draped on a boutique form"
                       width={800}
-                      height={1000}
+                      height={597}
+                      loading="eager"
                       fetchPriority="high"
                       className="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03]"
                       decoding="async"
@@ -168,6 +171,10 @@ export default function Home() {
                 <div className="aspect-[16/10] rounded overflow-hidden border border-outline bg-surface-container">
                   <BoutiqueImage
                     src="/assets/images/pre-pleating-box-folded.webp"
+                    srcSet="/assets/images/pre-pleating-box-folded-480w.webp 480w, /assets/images/pre-pleating-box-folded-800w.webp 800w"
+                    sizes="(max-width: 767px) 92vw, 560px"
+                    width={800}
+                    height={597}
                     alt="Neatly pre-pleated and box-folded Indian silk sarees arranged for handover"
                     className="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03]"
                     loading="lazy"
@@ -202,6 +209,10 @@ export default function Home() {
                 <div className="aspect-[16/10] rounded overflow-hidden border border-outline bg-surface-container">
                   <img
                     src="/assets/images/bridal-kanjeevaram-pallu.webp"
+                    srcSet="/assets/images/bridal-kanjeevaram-pallu-480w.webp 480w, /assets/images/bridal-kanjeevaram-pallu-800w.webp 800w"
+                    sizes="(max-width: 767px) 92vw, 560px"
+                    width={800}
+                    height={597}
                     alt="South Indian bridal Kanjeevaram silk saree pallu with antique gold zari border"
                     className="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03]"
                     loading="lazy"
@@ -324,6 +335,10 @@ export default function Home() {
               <div className="aspect-[4/5] w-full overflow-hidden">
                 <img
                   src="/assets/images/bridal-kanjeevaram-pallu.webp"
+                  srcSet="/assets/images/bridal-kanjeevaram-pallu-480w.webp 480w, /assets/images/bridal-kanjeevaram-pallu-800w.webp 800w"
+                  sizes="(max-width: 767px) 92vw, 500px"
+                  width={800}
+                  height={597}
                   alt="Illustrative bridal Kanjeevaram silk saree preparation"
                   className="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.04]"
                   loading="lazy"
@@ -344,6 +359,10 @@ export default function Home() {
                 <div className="aspect-[4/3] w-full overflow-hidden bg-surface-container">
                   <img
                     src="/assets/images/pre-pleating-box-folded.webp"
+                    srcSet="/assets/images/pre-pleating-box-folded-480w.webp 480w, /assets/images/pre-pleating-box-folded-800w.webp 800w"
+                    sizes="(max-width: 767px) 92vw, 360px"
+                    width={800}
+                    height={597}
                     alt="Illustrative pre-pleated silk sarees arranged for handover"
                     className="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.04]"
                     loading="lazy"
@@ -363,6 +382,10 @@ export default function Home() {
                 <div className="aspect-[4/3] w-full overflow-hidden bg-surface-container">
                   <img
                     src="/assets/images/wedding-guest-silk-collection.webp"
+                    srcSet="/assets/images/wedding-guest-silk-collection-480w.webp 480w, /assets/images/wedding-guest-silk-collection-800w.webp 800w"
+                    sizes="(max-width: 767px) 92vw, 360px"
+                    width={800}
+                    height={597}
                     alt="Wedding silk saree collection"
                     className="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.04]"
                     loading="lazy"
@@ -382,6 +405,10 @@ export default function Home() {
                 <div className="sm:col-span-6 aspect-[16/10] w-full overflow-hidden bg-surface-container">
                   <img
                     src="/assets/images/traditional-temple-drape.webp"
+                    srcSet="/assets/images/traditional-temple-drape-480w.webp 480w, /assets/images/traditional-temple-drape-800w.webp 800w"
+                    sizes="(max-width: 767px) 92vw, 360px"
+                    width={800}
+                    height={597}
                     alt="Illustrative traditional South Indian silk saree pleated on boutique form"
                     className="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.04]"
                     loading="lazy"

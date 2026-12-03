@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, useMemo } from 'react';
-import { supabase, isSupabaseConfigured } from '../lib/supabaseClient';
+import { getSupabase, hasStoredSupabaseSession, isSupabaseConfigured, publicRestSelect } from '../lib/supabaseClient';
 import { logAdminAction } from '../lib/auditLogger';
 import { DEFAULT_WHATSAPP_TEMPLATES } from '../lib/whatsappTemplates';
 
@@ -247,18 +247,34 @@ export function SiteConfigProvider({ children }) {
   const [loaded, setLoaded] = useState(!isSupabaseConfigured);
 
   const refreshConfig = useCallback(async () => {
-    if (!isSupabaseConfigured || !supabase) return;
+    if (!isSupabaseConfigured) return;
+    const isAdminPath = typeof window !== 'undefined' && window.location.pathname.startsWith('/admin');
+    if (isAdminPath || hasStoredSupabaseSession()) {
+      const supabase = await getSupabase();
+      if (!supabase) return;
+      const [sRes, bRes, fRes] = await Promise.all([
+        supabase.from('site_settings').select('*').eq('id', 1).maybeSingle(),
+        supabase.from('blocked_dates').select('*').order('block_date', { ascending: true }),
+        supabase
+          .from('faq_items')
+          .select('*')
+          .order('sort_order', { ascending: true })
+          .order('created_at', { ascending: true }),
+      ]);
+      if (!sRes.error && sRes.data) setSettings((prev) => ({ ...prev, ...sRes.data }));
+      if (!bRes.error && Array.isArray(bRes.data)) setBlockedDates(bRes.data);
+      if (!fRes.error && Array.isArray(fRes.data) && fRes.data.length > 0) setFaqs(fRes.data);
+      setLoaded(true);
+      return;
+    }
+
     const [sRes, bRes, fRes] = await Promise.all([
-      supabase.from('site_settings').select('*').eq('id', 1).maybeSingle(),
-      supabase.from('blocked_dates').select('*').order('block_date', { ascending: true }),
-      supabase
-        .from('faq_items')
-        .select('*')
-        .order('sort_order', { ascending: true })
-        .order('created_at', { ascending: true }),
+      publicRestSelect('site_settings', 'select=*&id=eq.1'),
+      publicRestSelect('blocked_dates', 'select=*&order=block_date.asc'),
+      publicRestSelect('faq_items', 'select=*&order=sort_order.asc,created_at.asc'),
     ]);
-    if (!sRes.error && sRes.data) {
-      setSettings((prev) => ({ ...prev, ...sRes.data }));
+    if (!sRes.error && Array.isArray(sRes.data) && sRes.data[0]) {
+      setSettings((prev) => ({ ...prev, ...sRes.data[0] }));
     }
     if (!bRes.error && Array.isArray(bRes.data)) {
       setBlockedDates(bRes.data);
@@ -270,21 +286,38 @@ export function SiteConfigProvider({ children }) {
   }, []);
 
   useEffect(() => {
-    if (!isSupabaseConfigured || !supabase) return undefined;
+    if (!isSupabaseConfigured) return undefined;
     refreshConfig();
 
-    const ch = supabase
-      .channel('public:site_config_sync')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'site_settings' }, (payload) => {
-        if (payload.new) setSettings((prev) => ({ ...prev, ...payload.new }));
-      })
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'blocked_dates' }, () => {
-        refreshConfig();
-      })
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'faq_items' }, () => {
-        refreshConfig();
-      })
-      .subscribe();
+    let active = true;
+    let channel = null;
+    let supaRef = null;
+    let idleTimer = null;
+
+    const attachRealtime = async () => {
+      const supabase = await getSupabase();
+      if (!active || !supabase) return;
+      supaRef = supabase;
+      channel = supabase
+        .channel('public:site_config_sync')
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'site_settings' }, (payload) => {
+          if (payload.new) setSettings((prev) => ({ ...prev, ...payload.new }));
+        })
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'blocked_dates' }, () => {
+          refreshConfig();
+        })
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'faq_items' }, () => {
+          refreshConfig();
+        })
+        .subscribe();
+    };
+
+    const isAdminPath = typeof window !== 'undefined' && window.location.pathname.startsWith('/admin');
+    if (isAdminPath || hasStoredSupabaseSession()) {
+      attachRealtime();
+    } else {
+      idleTimer = window.setTimeout(attachRealtime, 4500);
+    }
 
     const onVis = () => {
       if (document.visibilityState === 'visible') refreshConfig();
@@ -292,8 +325,10 @@ export function SiteConfigProvider({ children }) {
     window.addEventListener('visibilitychange', onVis);
 
     return () => {
+      active = false;
+      if (idleTimer) window.clearTimeout(idleTimer);
       window.removeEventListener('visibilitychange', onVis);
-      supabase.removeChannel(ch);
+      if (supaRef && channel) supaRef.removeChannel(channel);
     };
   }, [refreshConfig]);
 
@@ -304,6 +339,7 @@ export function SiteConfigProvider({ children }) {
 
   const updateSettings = useCallback(
     async (patch) => {
+      const supabase = await getSupabase();
       if (!isSupabaseConfigured || !supabase) return { ok: false, error: 'Supabase not configured' };
       const previous = settings;
       const optimistic = { ...settings, ...patch };
@@ -348,6 +384,7 @@ export function SiteConfigProvider({ children }) {
 
   const saveFaq = useCallback(
     async (faq) => {
+      const supabase = await getSupabase();
       if (!isSupabaseConfigured || !supabase) return { ok: false, error: 'Supabase not configured' };
       const payload = {
         category: faq.category || 'booking',
@@ -399,6 +436,7 @@ export function SiteConfigProvider({ children }) {
 
   const deleteFaq = useCallback(
     async (faq) => {
+      const supabase = await getSupabase();
       if (!isSupabaseConfigured || !supabase || !faq?.id) return { ok: false, error: 'Invalid FAQ ID' };
       const { error } = await supabase.from('faq_items').delete().eq('id', faq.id);
       if (error) return { ok: false, error: error.message };
@@ -417,6 +455,7 @@ export function SiteConfigProvider({ children }) {
 
   const reorderFaqs = useCallback(
     async (orderedRows) => {
+      const supabase = await getSupabase();
       if (!isSupabaseConfigured || !supabase) return { ok: false, error: 'Supabase not configured' };
       setFaqs(orderedRows);
       const results = await Promise.all(
@@ -442,6 +481,7 @@ export function SiteConfigProvider({ children }) {
   );
 
   const blockDate = useCallback(async ({ blockDate: d, timeSlot = 'ALL_DAY', maxCapacity = null, reason }) => {
+    const supabase = await getSupabase();
     if (!isSupabaseConfigured || !supabase) return { ok: false, error: 'Supabase not configured' };
     const cleanReason = (reason || 'Fully booked / Studio unavailable').trim();
     const { data, error } = await supabase
@@ -473,6 +513,7 @@ export function SiteConfigProvider({ children }) {
   }, [refreshConfig]);
 
   const unblockDate = useCallback(async (row) => {
+    const supabase = await getSupabase();
     if (!isSupabaseConfigured || !supabase || !row?.id) return { ok: false, error: 'Invalid date block' };
     const { error } = await supabase.from('blocked_dates').delete().eq('id', row.id);
     if (error) return { ok: false, error: error.message };
@@ -489,6 +530,7 @@ export function SiteConfigProvider({ children }) {
 
   const getPublicAvailability = useCallback(async (isoDate) => {
     if (!isoDate) return null;
+    const supabase = isSupabaseConfigured ? await getSupabase() : null;
     if (!isSupabaseConfigured || !supabase) {
       const localMatches = blockedDates.filter((b) => b.block_date === isoDate);
       const allDay = localMatches.some((b) => b.time_slot === 'ALL_DAY');

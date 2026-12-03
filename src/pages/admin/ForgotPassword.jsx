@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { supabase, isSupabaseConfigured } from '../../lib/supabaseClient';
+import { getSupabase, isSupabaseConfigured } from '../../lib/supabaseClient';
 
 export default function ForgotPassword() {
   const [recoveryMode, setRecoveryMode] = useState(false);
@@ -13,17 +13,27 @@ export default function ForgotPassword() {
   const [alert, setAlert] = useState(null);
 
   useEffect(() => {
-    if (!isSupabaseConfigured || !supabase) return undefined;
-    const { data: sub } = supabase.auth.onAuthStateChange((event) => {
-      if (event === 'PASSWORD_RECOVERY') {
-        setRecoveryMode(true);
-        setAlert({
-          kind: 'info',
-          msg: 'Recovery link verified. Enter a new password for your admin account below.',
-        });
-      }
-    });
-    return () => sub?.subscription?.unsubscribe();
+    if (!isSupabaseConfigured) return undefined;
+    let active = true;
+    let sub = null;
+    (async () => {
+      const supabase = await getSupabase();
+      if (!active || !supabase) return;
+      const res = supabase.auth.onAuthStateChange((event) => {
+        if (event === 'PASSWORD_RECOVERY') {
+          setRecoveryMode(true);
+          setAlert({
+            kind: 'info',
+            msg: 'Recovery link verified. Enter a new password for your admin account below.',
+          });
+        }
+      });
+      sub = res?.data?.subscription;
+    })();
+    return () => {
+      active = false;
+      sub?.unsubscribe?.();
+    };
   }, []);
 
   const handleForgot = async (e) => {
@@ -32,6 +42,7 @@ export default function ForgotPassword() {
       setAlert({ kind: 'error', msg: 'Please enter a valid admin email address.' });
       return;
     }
+    const supabase = await getSupabase();
     if (!isSupabaseConfigured || !supabase) {
       setAlert({ kind: 'error', msg: 'Supabase Auth is not configured in this environment.' });
       return;
@@ -65,6 +76,7 @@ export default function ForgotPassword() {
       setAlert({ kind: 'error', msg: 'Passwords do not match. Please re-enter.' });
       return;
     }
+    const supabase = await getSupabase();
     if (!isSupabaseConfigured || !supabase) return;
 
     setBusy(true);

@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState, useEffect, useRef, useCallback } from 'react';
-import { supabase, isSupabaseConfigured } from '../lib/supabaseClient';
+import { getSupabase, hasStoredSupabaseSession, isSupabaseConfigured } from '../lib/supabaseClient';
 
 const IDLE_TIMEOUT_MS = 30 * 60 * 1000;
 const IDLE_WARNING_MS = 28 * 60 * 1000;
@@ -10,12 +10,14 @@ const AdminAuthContext = createContext(null);
 export async function callAdminOtpFunction(action, payload = {}, explicitToken = null) {
   const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
   const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
-  if (!supabaseUrl || !supabaseAnonKey || !supabase) {
+  if (!supabaseUrl || !supabaseAnonKey || !isSupabaseConfigured) {
     return { status: 500, data: { ok: false, error: 'Supabase is not configured.' } };
   }
 
   let token = explicitToken;
   if (!token) {
+    const supabase = await getSupabase();
+    if (!supabase) return { status: 500, data: { ok: false, error: 'Supabase is not configured.' } };
     const { data } = await supabase.auth.getSession();
     token = data?.session?.access_token;
   }
@@ -51,6 +53,7 @@ export function AdminAuthProvider({ children }) {
   const lastPingRef = useRef(Date.now());
 
   const loadTotpFactors = useCallback(async () => {
+    const supabase = await getSupabase();
     if (!isSupabaseConfigured || !supabase) return [];
     try {
       const { data } = await supabase.auth.mfa.listFactors();
@@ -65,6 +68,7 @@ export function AdminAuthProvider({ children }) {
 
   const refreshStatus = useCallback(
     async (sessOverride = null) => {
+      const supabase = await getSupabase();
       if (!isSupabaseConfigured || !supabase) {
         setSession(null);
         setUser(null);
@@ -107,32 +111,45 @@ export function AdminAuthProvider({ children }) {
   );
 
   useEffect(() => {
-    if (!isSupabaseConfigured || !supabase) {
+    if (!isSupabaseConfigured) {
+      setChecking(false);
+      return undefined;
+    }
+
+    const isAdminPath = typeof window !== 'undefined' && window.location.pathname.startsWith('/admin');
+    // Skip downloading @supabase/supabase-js on public routes when no admin session token exists
+    if (!isAdminPath && !hasStoredSupabaseSession()) {
       setChecking(false);
       return undefined;
     }
 
     let mounted = true;
-    refreshStatus();
+    let unsub = null;
 
-    const { data: sub } = supabase.auth.onAuthStateChange((event, nextSess) => {
-      if (!mounted) return;
-      if (event === 'SIGNED_OUT' || !nextSess) {
-        setSession(null);
-        setUser(null);
-        setTwoFaVerified(false);
-        setTotpFactors([]);
-        setChecking(false);
-        return;
-      }
-      if (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED' || event === 'MFA_CHALLENGE_VERIFIED') {
-        refreshStatus(nextSess);
-      }
-    });
+    (async () => {
+      await refreshStatus();
+      const supabase = await getSupabase();
+      if (!mounted || !supabase) return;
+      const { data: sub } = supabase.auth.onAuthStateChange((event, nextSess) => {
+        if (!mounted) return;
+        if (event === 'SIGNED_OUT' || !nextSess) {
+          setSession(null);
+          setUser(null);
+          setTwoFaVerified(false);
+          setTotpFactors([]);
+          setChecking(false);
+          return;
+        }
+        if (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED' || event === 'MFA_CHALLENGE_VERIFIED') {
+          refreshStatus(nextSess);
+        }
+      });
+      unsub = sub?.subscription;
+    })();
 
     return () => {
       mounted = false;
-      sub?.subscription?.unsubscribe();
+      unsub?.unsubscribe?.();
     };
   }, [refreshStatus]);
 
@@ -140,6 +157,7 @@ export function AdminAuthProvider({ children }) {
     setTimedOut(expired);
     setTwoFaVerified(false);
     setIdleSecondsLeft(null);
+    const supabase = await getSupabase();
     if (isSupabaseConfigured && supabase) {
       await callAdminOtpFunction('revoke', { scope: 'current' }).catch(() => {});
       await supabase.auth.signOut().catch(() => {});
@@ -153,6 +171,7 @@ export function AdminAuthProvider({ children }) {
     setTimedOut(false);
     setTwoFaVerified(false);
     setIdleSecondsLeft(null);
+    const supabase = await getSupabase();
     if (isSupabaseConfigured && supabase) {
       await callAdminOtpFunction('revoke', { scope: 'global' }).catch(() => {});
       await supabase.auth.signOut({ scope: 'global' }).catch(() => {});
@@ -222,6 +241,7 @@ export function AdminAuthProvider({ children }) {
   const signInPassword = useCallback(
     async (email, password) => {
       setTimedOut(false);
+      const supabase = await getSupabase();
       if (!isSupabaseConfigured || !supabase) {
         return { ok: false, error: 'Supabase authentication is not configured.' };
       }
@@ -278,6 +298,7 @@ export function AdminAuthProvider({ children }) {
 
   const verifyTotpCode = useCallback(
     async (factorId, code) => {
+      const supabase = await getSupabase();
       if (!supabase) return { ok: false, error: 'Supabase not configured' };
       const { data, error } = await supabase.auth.mfa.challengeAndVerify({
         factorId,

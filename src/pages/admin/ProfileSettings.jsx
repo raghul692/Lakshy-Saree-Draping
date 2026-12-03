@@ -5,7 +5,7 @@ import ModalDialog from '../../components/common/ModalDialog';
 import { useToast } from '../../context/ToastContext';
 import { useAdminAuth } from '../../context/AdminAuthContext';
 import { useSiteConfig } from '../../context/SiteConfigContext';
-import { supabase, isSupabaseConfigured } from '../../lib/supabaseClient';
+import { getSupabase, isSupabaseConfigured } from '../../lib/supabaseClient';
 import { logAdminAction } from '../../lib/auditLogger';
 
 export default function ProfileSettings() {
@@ -44,6 +44,7 @@ export default function ProfileSettings() {
       return;
     }
 
+    const supabase = await getSupabase();
     if (!isSupabaseConfigured || !supabase) return;
     setSavingPw(true);
     setPwFeedback(null);
@@ -70,6 +71,7 @@ export default function ProfileSettings() {
   };
 
   const handleStartTotpEnroll = async () => {
+    const supabase = await getSupabase();
     if (!supabase || mfaBusy) return;
     setMfaBusy(true);
     const { data, error } = await supabase.auth.mfa.enroll({
@@ -87,6 +89,7 @@ export default function ProfileSettings() {
 
   const handleVerifyTotpEnroll = async (e) => {
     e.preventDefault();
+    const supabase = await getSupabase();
     if (!enrollData || !supabase || mfaBusy) return;
     const code = totpVerifyCode.replace(/\D/g, '');
     if (code.length !== 6) {
@@ -116,6 +119,7 @@ export default function ProfileSettings() {
   };
 
   const handleRemoveTotp = async (factorId) => {
+    const supabase = await getSupabase();
     if (!supabase || mfaBusy) return;
     setMfaBusy(true);
     const { error } = await supabase.auth.mfa.unenroll({ factorId });

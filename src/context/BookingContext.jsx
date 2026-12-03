@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { trackEvent } from '../lib/analytics';
-import { supabase, isSupabaseConfigured } from '../lib/supabaseClient';
+import { getSupabase, isSupabaseConfigured } from '../lib/supabaseClient';
 import { useAdminAuth } from './AdminAuthContext';
 import { useSiteConfig } from './SiteConfigContext';
 import { logAdminAction } from '../lib/auditLogger';
@@ -78,6 +78,7 @@ export function BookingProvider({ children }) {
   const [lastBooking, setLastBooking] = useState(() => readJson(KEYS.LAST_BOOKING, null));
 
   const fetchAdminBookings = useCallback(async () => {
+    const supabase = await getSupabase();
     if (!isSupabaseConfigured || !supabase || !session || !twoFaVerified) return;
     setLoadingBookings(true);
     try {
@@ -95,31 +96,39 @@ export function BookingProvider({ children }) {
 
   // Clear privileged booking list on logout/unverified + subscribe & fallback poll when verified
   useEffect(() => {
-    if (!isSupabaseConfigured || !supabase || !session || !twoFaVerified) {
+    if (!isSupabaseConfigured || !session || !twoFaVerified) {
       setBookings([]);
       return undefined;
     }
 
     fetchAdminBookings();
 
-    const channel = supabase
-      .channel('admin:bookings_realtime')
-      .on(
-        'postgres_changes',
-        { event: '*', schema: 'public', table: 'bookings' },
-        (payload) => {
-          if (payload.eventType === 'INSERT' && payload.new) {
-            const rec = mapDbRowToBooking(payload.new);
-            setBookings((prev) => (prev.some((b) => b.ref === rec.ref) ? prev : [rec, ...prev]));
-          } else if (payload.eventType === 'UPDATE' && payload.new) {
-            const rec = mapDbRowToBooking(payload.new);
-            setBookings((prev) => prev.map((b) => (b.ref === rec.ref ? rec : b)));
-          } else if (payload.eventType === 'DELETE' && payload.old) {
-            setBookings((prev) => prev.filter((b) => b.id !== payload.old.id));
+    let active = true;
+    let channel = null;
+    let supaRef = null;
+    (async () => {
+      const supabase = await getSupabase();
+      if (!active || !supabase) return;
+      supaRef = supabase;
+      channel = supabase
+        .channel('admin:bookings_realtime')
+        .on(
+          'postgres_changes',
+          { event: '*', schema: 'public', table: 'bookings' },
+          (payload) => {
+            if (payload.eventType === 'INSERT' && payload.new) {
+              const rec = mapDbRowToBooking(payload.new);
+              setBookings((prev) => (prev.some((b) => b.ref === rec.ref) ? prev : [rec, ...prev]));
+            } else if (payload.eventType === 'UPDATE' && payload.new) {
+              const rec = mapDbRowToBooking(payload.new);
+              setBookings((prev) => prev.map((b) => (b.ref === rec.ref ? rec : b)));
+            } else if (payload.eventType === 'DELETE' && payload.old) {
+              setBookings((prev) => prev.filter((b) => b.id !== payload.old.id));
+            }
           }
-        }
-      )
-      .subscribe();
+        )
+        .subscribe();
+    })();
 
     const onWake = () => {
       if (document.visibilityState === 'visible') fetchAdminBookings();
@@ -129,10 +138,11 @@ export function BookingProvider({ children }) {
     const pollId = setInterval(fetchAdminBookings, 45000);
 
     return () => {
+      active = false;
       window.removeEventListener('visibilitychange', onWake);
       window.removeEventListener('online', fetchAdminBookings);
       clearInterval(pollId);
-      supabase.removeChannel(channel);
+      if (supaRef && channel) supaRef.removeChannel(channel);
     };
   }, [session, twoFaVerified, fetchAdminBookings]);
 
@@ -198,7 +208,7 @@ export function BookingProvider({ children }) {
       ...payload,
     };
 
-    if (isSupabaseConfigured && supabase) {
+    if (isSupabaseConfigured) {
       const dbPayload = {
         ref: record.ref,
         service: record.service || 'Saree Service',
@@ -222,23 +232,26 @@ export function BookingProvider({ children }) {
         source: 'website',
         details: payload,
       };
-      supabase.from('bookings').insert([dbPayload]).then(({ error }) => {
-        if (!error) {
-          supabase.functions
-            .invoke('booking-notify', {
-              body: {
-                type: 'new_booking',
-                ref: record.ref,
-                name: record.name,
-                email: record.email,
-                phone: `${record.cc || '+91'} ${record.phone || ''}`.trim(),
-                service: record.service,
-                date: record.date,
-                extra: record.extra || record.qtyLabel,
-              },
-            })
-            .catch(() => {});
-        }
+      getSupabase().then((supabase) => {
+        if (!supabase) return;
+        supabase.from('bookings').insert([dbPayload]).then(({ error }) => {
+          if (!error) {
+            supabase.functions
+              .invoke('booking-notify', {
+                body: {
+                  type: 'new_booking',
+                  ref: record.ref,
+                  name: record.name,
+                  email: record.email,
+                  phone: `${record.cc || '+91'} ${record.phone || ''}`.trim(),
+                  service: record.service,
+                  date: record.date,
+                  extra: record.extra || record.qtyLabel,
+                },
+              })
+              .catch(() => {});
+          }
+        });
       });
     }
 
@@ -253,6 +266,7 @@ export function BookingProvider({ children }) {
 
   const createManualBooking = useCallback(
     async (payload, { sendEmail = false } = {}) => {
+      const supabase = await getSupabase();
       if (!isSupabaseConfigured || !supabase) {
         return { ok: false, error: 'Supabase is not configured' };
       }
@@ -328,6 +342,7 @@ export function BookingProvider({ children }) {
 
   const mutateBooking = useCallback(
     async (ref, patch, dbFields, auditMeta) => {
+      const supabase = await getSupabase();
       if (!ref || !isSupabaseConfigured || !supabase) {
         return { ok: false, error: 'Database connection unavailable' };
       }
@@ -402,6 +417,7 @@ export function BookingProvider({ children }) {
       );
 
       let notifyResult = null;
+      const supabase = isSupabaseConfigured ? await getSupabase() : null;
       if (res.ok && notifyCustomer && res.booking?.email && supabase) {
         const { data: fnData } = await supabase.functions
           .invoke('booking-notify', {
@@ -530,6 +546,7 @@ export function BookingProvider({ children }) {
   const bulkMutateBookings = useCallback(
     async (refs, { status, archived } = {}) => {
       if (!Array.isArray(refs) || refs.length === 0) return { ok: false, error: 'No bookings selected' };
+      const supabase = await getSupabase();
       if (!isSupabaseConfigured || !supabase) return { ok: false, error: 'Database connection unavailable' };
 
       const dbPatch = {};

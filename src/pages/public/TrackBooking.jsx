@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import PublicLayout from '../../components/layout/PublicLayout';
 import SkeletonLoader from '../../components/loaders/SkeletonLoader';
-import { supabase, isSupabaseConfigured } from '../../lib/supabaseClient';
+import { getSupabase, isSupabaseConfigured } from '../../lib/supabaseClient';
 import { useBooking } from '../../context/BookingContext';
 import usePageMeta from '../../hooks/usePageMeta';
 
@@ -49,6 +49,7 @@ export default function TrackBooking() {
     setLoading(true);
 
     try {
+      const supabase = isSupabaseConfigured ? await getSupabase() : null;
       if (isSupabaseConfigured && supabase) {
         const { data, error: rpcErr } = await supabase.rpc('track_booking_status', {
           p_ref: cleanRef,

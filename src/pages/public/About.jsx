@@ -19,8 +19,10 @@ export default function About() {
             <div className="lg:col-span-7 flex flex-col gap-4">
               <div className="inline-flex items-center gap-4 self-start rounded-lg bg-[#310A1F] px-4 py-3 border-2 border-antique-gold/60 shadow-sm">
                 <img
-                  src="/assets/logo/lakshy-logo-full.png"
+                  src="/assets/logo/lakshy-logo-full.webp"
                   alt="Lakshy Saree Draping Official Crest"
+                  width={232}
+                  height={240}
                   className="h-16 sm:h-20 w-auto object-contain"
                 />
               </div>
@@ -38,6 +40,10 @@ export default function About() {
               <div className="aspect-[4/3] rounded-lg overflow-hidden border border-outline bg-surface-container">
                 <img
                   src="/assets/images/about-silk-zari-folds.webp"
+                  srcSet="/assets/images/about-silk-zari-folds-480w.webp 480w, /assets/images/about-silk-zari-folds-800w.webp 800w"
+                  sizes="(max-width: 1023px) 92vw, 440px"
+                  width={800}
+                  height={597}
                   alt="Fine Indian silk saree fabric folds and zari detailing in boutique daylight"
                   className="w-full h-full object-cover"
                   decoding="async"

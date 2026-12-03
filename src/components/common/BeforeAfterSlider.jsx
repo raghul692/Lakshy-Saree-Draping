@@ -2,9 +2,11 @@ import React, { useState } from 'react';
 
 export default function BeforeAfterSlider({
   beforeImg = '/assets/images/about-silk-zari-folds.webp',
+  beforeSrcSet = '/assets/images/about-silk-zari-folds-480w.webp 480w, /assets/images/about-silk-zari-folds-800w.webp 800w',
   beforeAlt = 'Unpleated handwoven Kanjeevaram silk saree folds',
   beforeLabel = 'Unpleated Silk',
   afterImg = '/assets/images/pre-pleating-box-folded.webp',
+  afterSrcSet = '/assets/images/pre-pleating-box-folded-480w.webp 480w, /assets/images/pre-pleating-box-folded-800w.webp 800w',
   afterAlt = 'Precision pre-pleated and box-folded silk sarees ready to wear',
   afterLabel = 'Pre-Pleated & Box-Folded',
 }) {
@@ -16,6 +18,10 @@ export default function BeforeAfterSlider({
         {/* After (Base Layer) */}
         <img
           src={afterImg}
+          srcSet={afterSrcSet}
+          sizes="(max-width: 1023px) 92vw, 620px"
+          width={800}
+          height={597}
           alt={afterAlt}
           className="absolute inset-0 w-full h-full object-cover"
           loading="lazy"
@@ -29,6 +35,10 @@ export default function BeforeAfterSlider({
         >
           <img
             src={beforeImg}
+            srcSet={beforeSrcSet}
+            sizes="(max-width: 1023px) 92vw, 620px"
+            width={800}
+            height={597}
             alt={beforeAlt}
             className="w-full h-full object-cover"
             loading="lazy"

@@ -1,0 +1,28 @@
+# Lakshy Saree Draping
+
+> Bespoke saree pre-pleating, travel box-folding, and signature bridal & event saree draping by Mrs. Poonguzhali across Madurantakam, Chengalpattu, Kancheepuram, and Chennai.
+
+Lakshy Saree Draping uses a request-based booking model so every Muhurtham, turnaround window (Standard 24-48h or Express 12h), and venue itinerary is personally verified before confirmation.
+
+## Services
+- [Home & Studio Overview](https://lakshysareedraping.vercel.app/): Brand introduction, turnaround highlights, interactive pre-pleating comparison, and client reviews.
+- [Services & Price Estimator](https://lakshysareedraping.vercel.app/services): Full catalog covering Saree Pre-Pleating, Bridal Saree Draping, and Event / Wedding Guest Draping with live INR estimator.
+- [Saree Pre-Pleating Details](https://lakshysareedraping.vercel.app/services/pre-pleating): Tailored shoulder pallu and waist pleats interleaved for effortless 3-minute wearing.
+- [Bridal Saree Draping Details](https://lakshysareedraping.vercel.app/services/bridal-draping): Early-morning on-site Muhurtham draping and multi-session wedding itineraries.
+- [Wedding & Event Draping Details](https://lakshysareedraping.vercel.app/services/wedding-event-draping): Coordinated draping for bridesmaids, family members, and reception guests.
+
+## Lookbook & Offers
+- [Curated Lookbook Gallery](https://lakshysareedraping.vercel.app/gallery): Browse bridal Muhurtham, Kanjeevaram silk, Madisar, organza, and box-folded pre-pleat looks with starting pricing and shortlist comparison.
+- [Seasonal & Muhurtham Offers](https://lakshysareedraping.vercel.app/offers): Active multi-saree trousseau and seasonal studio promotions.
+
+## Booking & Support
+- [Request Saree Pre-Pleating](https://lakshysareedraping.vercel.app/booking/pre-pleating/step-1): Submit saree count, fabric notes, drop-off/ready dates, and handover preference.
+- [Book Bridal & Event Draping](https://lakshysareedraping.vercel.app/booking/draping/step-1): Schedule single or multi-session on-site bridal and family draping requests.
+- [Track Your Booking](https://lakshysareedraping.vercel.app/track-booking): Check live request status using booking reference (`LSD-YYYY-XXXX`) and mobile number.
+- [Frequently Asked Questions](https://lakshysareedraping.vercel.app/faq): Answers on handover, multi-fabric bookings, Muhurtham timings, and offline payment policies.
+- [About Mrs. Poonguzhali](https://lakshysareedraping.vercel.app/about): Founder story and atelier craftsmanship standards.
+- [Contact & Studio Location](https://lakshysareedraping.vercel.app/contact): Phone, WhatsApp concierge, studio hours, and direct enquiry form.
+
+## Machine-Readable Discovery
+- [Agentic Resource Discovery Manifest](https://lakshysareedraping.vercel.app/.well-known/ard.json): ARD v0.91 JSON catalog of discoverable studio pages and services.
+- [XML Sitemap](https://lakshysareedraping.vercel.app/sitemap.xml): Search engine URL index of all public pages.

@@ -1,6 +1,6 @@
 import { useEffect, useState, useMemo, useCallback } from 'react';
 import { GALLERY_ITEMS } from '../data/galleryItems';
-import { supabase, isSupabaseConfigured } from '../lib/supabaseClient';
+import { isSupabaseConfigured, publicRestSelect } from '../lib/supabaseClient';
 
 export const LOOKBOOK_COLLECTIONS = [
   'All Looks',
@@ -158,18 +158,15 @@ export default function usePortfolioLookbook() {
   const [loadingCms, setLoadingCms] = useState(isSupabaseConfigured);
 
   const loadCms = useCallback(async () => {
-    if (!isSupabaseConfigured || !supabase) {
+    if (!isSupabaseConfigured) {
       setLoadingCms(false);
       return;
     }
     try {
-      const { data, error } = await supabase
-        .from('gallery_items')
-        .select('*')
-        .eq('is_published', true)
-        .order('is_featured', { ascending: false })
-        .order('sort_order', { ascending: true })
-        .order('created_at', { ascending: false });
+      const { data, error } = await publicRestSelect(
+        'gallery_items',
+        'select=*&is_published=eq.true&order=is_featured.desc,sort_order.asc,created_at.desc'
+      );
       if (!error && Array.isArray(data)) {
         setCmsRows(data);
       }

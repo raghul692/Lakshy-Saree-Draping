@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import AdminLayout from '../../components/layout/AdminLayout';
 import ModalDialog from '../../components/common/ModalDialog';
-import { supabase, isSupabaseConfigured } from '../../lib/supabaseClient';
+import { getSupabase, isSupabaseConfigured } from '../../lib/supabaseClient';
 import { useToast } from '../../context/ToastContext';
 import { buildCsvString, triggerFileDownload } from '../../lib/csvExport';
 import { logAdminAction } from '../../lib/auditLogger';
@@ -16,6 +16,7 @@ export default function AuditLogs() {
   const [exporting, setExporting] = useState(false);
 
   const loadLogs = useCallback(async () => {
+    const supabase = await getSupabase();
     if (!isSupabaseConfigured || !supabase) return;
     setLoading(true);
     const { data, error } = await supabase
@@ -50,6 +51,7 @@ export default function AuditLogs() {
   }, [logs, actionFilter, query]);
 
   const handleFullBackupJson = async () => {
+    const supabase = await getSupabase();
     if (!isSupabaseConfigured || !supabase || exporting) return;
     setExporting(true);
     try {

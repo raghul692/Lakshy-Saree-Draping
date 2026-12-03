@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import AdminLayout from '../../components/layout/AdminLayout';
-import { supabase, isSupabaseConfigured } from '../../lib/supabaseClient';
+import { getSupabase, isSupabaseConfigured } from '../../lib/supabaseClient';
 import { useBooking } from '../../context/BookingContext';
 import { useSiteConfig } from '../../context/SiteConfigContext';
 import { useToast } from '../../context/ToastContext';
@@ -23,6 +23,7 @@ export default function Notifications() {
   const [retryingId, setRetryingId] = useState(null);
 
   const loadLogs = useCallback(async () => {
+    const supabase = await getSupabase();
     if (!isSupabaseConfigured || !supabase) {
       setLoading(false);
       return;
@@ -38,12 +39,23 @@ export default function Notifications() {
 
   useEffect(() => {
     loadLogs();
-    if (!isSupabaseConfigured || !supabase) return undefined;
-    const ch = supabase
-      .channel('admin:notification_logs')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'notification_logs' }, () => loadLogs())
-      .subscribe();
-    return () => supabase.removeChannel(ch);
+    if (!isSupabaseConfigured) return undefined;
+    let active = true;
+    let ch = null;
+    let supaRef = null;
+    (async () => {
+      const supabase = await getSupabase();
+      if (!active || !supabase) return;
+      supaRef = supabase;
+      ch = supabase
+        .channel('admin:notification_logs')
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'notification_logs' }, () => loadLogs())
+        .subscribe();
+    })();
+    return () => {
+      active = false;
+      if (supaRef && ch) supaRef.removeChannel(ch);
+    };
   }, [loadLogs]);
 
   const unreadCount = useMemo(() => logs.filter((l) => !l.is_read).length, [logs]);
@@ -60,16 +72,19 @@ export default function Notifications() {
 
   const markRead = async (id) => {
     setLogs((prev) => prev.map((l) => (l.id === id ? { ...l, is_read: true } : l)));
+    const supabase = await getSupabase();
     await supabase?.from('notification_logs').update({ is_read: true }).eq('id', id);
   };
 
   const markAllRead = async () => {
     setLogs((prev) => prev.map((l) => ({ ...l, is_read: true })));
+    const supabase = await getSupabase();
     await supabase?.from('notification_logs').update({ is_read: true }).eq('is_read', false);
     showToast('All notifications marked as read.', 'info');
   };
 
   const handleRetryEmail = async (log) => {
+    const supabase = await getSupabase();
     if (!supabase || !log.booking_ref) return;
     const match = bookings.find((b) => b.ref === log.booking_ref);
     if (!match) {

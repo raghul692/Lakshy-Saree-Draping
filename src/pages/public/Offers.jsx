@@ -4,7 +4,7 @@ import PublicLayout from '../../components/layout/PublicLayout';
 import PullToRefresh from '../../components/motion/PullToRefresh';
 import TiltCard from '../../components/motion/TiltCard';
 import { trackEvent } from '../../lib/analytics';
-import { supabase, isSupabaseConfigured } from '../../lib/supabaseClient';
+import { publicRestSelect } from '../../lib/supabaseClient';
 import usePageMeta from '../../hooks/usePageMeta';
 
 export default function Offers() {
@@ -15,13 +15,8 @@ export default function Offers() {
   const [cmsOffers, setCmsOffers] = useState([]);
 
   useEffect(() => {
-    if (!isSupabaseConfigured || !supabase) return;
     const today = new Date().toISOString().split('T')[0];
-    supabase
-      .from('seasonal_offers')
-      .select('*')
-      .eq('is_active', true)
-      .order('created_at', { ascending: false })
+    publicRestSelect('seasonal_offers', 'select=*&is_active=eq.true&order=created_at.desc')
       .then(({ data, error }) => {
         if (!error && Array.isArray(data)) {
           const valid = data.filter((o) => {

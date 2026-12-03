@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, useMemo } from 'react';
-import { supabase, isSupabaseConfigured } from '../lib/supabaseClient';
+import { getSupabase, hasStoredSupabaseSession, isSupabaseConfigured, publicRestSelect } from '../lib/supabaseClient';
 import { logAdminAction } from '../lib/auditLogger';
 
 const ReviewsContext = createContext(null);
@@ -17,15 +17,26 @@ export function ReviewsProvider({ children }) {
   const [loading, setLoading] = useState(isSupabaseConfigured);
 
   const loadReviews = useCallback(async () => {
-    if (!isSupabaseConfigured || !supabase) {
+    if (!isSupabaseConfigured) {
       setLoading(false);
       return;
     }
     try {
-      const { data, error } = await supabase
-        .from('reviews')
-        .select('*')
-        .order('created_at', { ascending: false });
+      const isAdminPath = typeof window !== 'undefined' && window.location.pathname.startsWith('/admin');
+      if (isAdminPath || hasStoredSupabaseSession()) {
+        const supabase = await getSupabase();
+        if (!supabase) return;
+        const { data, error } = await supabase
+          .from('reviews')
+          .select('*')
+          .order('created_at', { ascending: false });
+        if (!error && Array.isArray(data)) {
+          setReviews(data);
+        }
+        return;
+      }
+
+      const { data, error } = await publicRestSelect('reviews', 'select=*&order=created_at.desc');
       if (!error && Array.isArray(data)) {
         setReviews(data);
       }
@@ -35,39 +46,57 @@ export function ReviewsProvider({ children }) {
   }, []);
 
   useEffect(() => {
-    if (!isSupabaseConfigured || !supabase) return undefined;
+    if (!isSupabaseConfigured) return undefined;
     let active = true;
+    let channel = null;
+    let supaRef = null;
+    let authSub = null;
+    let idleTimer = null;
+
     loadReviews();
 
-    const channel = supabase
-      .channel('public:reviews')
-      .on(
-        'postgres_changes',
-        { event: '*', schema: 'public', table: 'reviews' },
-        (payload) => {
-          if (!active) return;
-          if (payload.eventType === 'INSERT' && payload.new) {
-            setReviews((prev) =>
-              prev.some((r) => r.id === payload.new.id) ? prev : [payload.new, ...prev]
-            );
-          } else if (payload.eventType === 'UPDATE' && payload.new) {
-            setReviews((prev) => prev.map((r) => (r.id === payload.new.id ? payload.new : r)));
-          } else if (payload.eventType === 'DELETE' && payload.old) {
-            setReviews((prev) => prev.filter((r) => r.id !== payload.old.id));
+    const attachRealtime = async () => {
+      const supabase = await getSupabase();
+      if (!active || !supabase) return;
+      supaRef = supabase;
+      channel = supabase
+        .channel('public:reviews')
+        .on(
+          'postgres_changes',
+          { event: '*', schema: 'public', table: 'reviews' },
+          (payload) => {
+            if (!active) return;
+            if (payload.eventType === 'INSERT' && payload.new) {
+              setReviews((prev) =>
+                prev.some((r) => r.id === payload.new.id) ? prev : [payload.new, ...prev]
+              );
+            } else if (payload.eventType === 'UPDATE' && payload.new) {
+              setReviews((prev) => prev.map((r) => (r.id === payload.new.id ? payload.new : r)));
+            } else if (payload.eventType === 'DELETE' && payload.old) {
+              setReviews((prev) => prev.filter((r) => r.id !== payload.old.id));
+            }
           }
-        }
-      )
-      .subscribe();
+        )
+        .subscribe();
 
-    const { data: authSub } = supabase.auth.onAuthStateChange(() => {
-      // Re-fetch so admins see hidden reviews too once 2FA unlocks RLS
-      loadReviews();
-    });
+      const authRes = supabase.auth.onAuthStateChange(() => {
+        loadReviews();
+      });
+      authSub = authRes?.data?.subscription;
+    };
+
+    const isAdminPath = typeof window !== 'undefined' && window.location.pathname.startsWith('/admin');
+    if (isAdminPath || hasStoredSupabaseSession()) {
+      attachRealtime();
+    } else {
+      idleTimer = window.setTimeout(attachRealtime, 4500);
+    }
 
     return () => {
       active = false;
-      authSub?.subscription?.unsubscribe();
-      supabase.removeChannel(channel);
+      if (idleTimer) window.clearTimeout(idleTimer);
+      authSub?.unsubscribe?.();
+      if (supaRef && channel) supaRef.removeChannel(channel);
     };
   }, [loadReviews]);
 
@@ -93,6 +122,7 @@ export function ReviewsProvider({ children }) {
   }, [visibleReviews]);
 
   const addReview = useCallback(async (payload) => {
+    const supabase = await getSupabase();
     if (!isSupabaseConfigured || !supabase) {
       throw new Error('Reviews database is unavailable right now.');
     }
@@ -150,8 +180,9 @@ export function ReviewsProvider({ children }) {
         )
       );
 
-      if (isSupabaseConfigured && supabase) {
-        await supabase.rpc('increment_review_helpful', {
+      if (isSupabaseConfigured) {
+        const supabase = await getSupabase();
+        await supabase?.rpc('increment_review_helpful', {
           p_review_id: id,
           p_delta: delta,
         });
@@ -162,6 +193,7 @@ export function ReviewsProvider({ children }) {
 
   const mutateReview = useCallback(
     async (id, patch, auditMeta) => {
+      const supabase = await getSupabase();
       if (!isSupabaseConfigured || !supabase) return { ok: false, error: 'Database unavailable' };
       const prevRow = reviews.find((r) => r.id === id) || null;
       setReviews((prev) => prev.map((r) => (r.id === id ? { ...r, ...patch } : r)));

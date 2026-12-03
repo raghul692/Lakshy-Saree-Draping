@@ -30,7 +30,11 @@ function formatRelativeDate(iso) {
 
 function StarRow({ rating, size = 'text-[18px]' }) {
   return (
-    <div className="inline-flex items-center gap-0.5 text-antique-gold" aria-label={`${rating} out of 5 stars`}>
+    <div
+      role="img"
+      className="inline-flex items-center gap-0.5 text-antique-gold"
+      aria-label={`${rating} out of 5 stars`}
+    >
       {[1, 2, 3, 4, 5].map((n) => (
         <span
           key={n}
@@ -219,8 +223,8 @@ export default function ReviewsSection({ defaultService = 'All', compact = false
                   <span className="font-mono text-body-sm text-primary w-12 shrink-0">{row.star} ★</span>
                   <div className="flex-1 h-2.5 rounded-full bg-surface-container-high overflow-hidden">
                     <div
-                      className="h-full rounded-full bg-antique-gold transition-all duration-300"
-                      style={{ width: `${row.pct}%` }}
+                      className="h-full w-full rounded-full bg-antique-gold origin-left transition-transform duration-300"
+                      style={{ transform: `scaleX(${Math.max(0, Math.min(1, (row.pct || 0) / 100))})` }}
                     />
                   </div>
                   <span className="font-mono text-body-sm text-on-surface-muted w-14 text-right shrink-0">

@@ -1,4 +1,4 @@
-import { supabase, isSupabaseConfigured } from './supabaseClient';
+import { getSupabase, isSupabaseConfigured } from './supabaseClient';
 
 /**
  * Append an immutable audit entry to public.admin_audit_logs.
@@ -11,8 +11,10 @@ export async function logAdminAction({
   beforeData = null,
   afterData = null,
 }) {
-  if (!isSupabaseConfigured || !supabase) return;
+  if (!isSupabaseConfigured) return;
   try {
+    const supabase = await getSupabase();
+    if (!supabase) return;
     const { data } = await supabase.auth.getUser();
     const user = data?.user;
     if (!user?.email) return;

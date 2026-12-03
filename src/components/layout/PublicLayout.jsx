@@ -94,8 +94,10 @@ export default function PublicLayout({ children, showMobileCta = false }) {
               aria-label="Lakshy Saree Draping Home"
             >
               <img
-                src="/assets/logo/lakshy-logo-transparent.png"
+                src="/assets/logo/lakshy-logo-transparent.webp"
                 alt="Lakshy Saree Draping"
+                width={150}
+                height={155}
                 className="h-11 md:h-14 w-auto object-contain"
               />
             </Link>
@@ -144,8 +146,9 @@ export default function PublicLayout({ children, showMobileCta = false }) {
       {/* Native Slide-Over Mobile Drawer & Dimmed Backdrop */}
       <div
         aria-hidden={!drawerOpen}
-        className={`fixed inset-0 z-50 md:hidden transition-opacity duration-300 ${
-          drawerOpen ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
+        inert={!drawerOpen ? true : undefined}
+        className={`fixed inset-0 z-50 md:hidden transition-all duration-300 ${
+          drawerOpen ? 'opacity-100 visible pointer-events-auto' : 'opacity-0 invisible pointer-events-none'
         }`}
       >
         <div
@@ -153,7 +156,7 @@ export default function PublicLayout({ children, showMobileCta = false }) {
           className="absolute inset-0 bg-plum-deep/55 backdrop-blur-xs"
           aria-hidden="true"
         />
-        <aside
+        <div
           ref={drawerRef}
           role="dialog"
           aria-modal="true"
@@ -164,8 +167,10 @@ export default function PublicLayout({ children, showMobileCta = false }) {
         >
           <div className="flex items-center justify-between px-4 h-16 border-b border-antique-gold/25 shrink-0">
             <img
-              src="/assets/logo/lakshy-logo-transparent.png"
+              src="/assets/logo/lakshy-logo-transparent.webp"
               alt="Lakshy Saree Draping"
+              width={150}
+              height={155}
               className="h-9 w-auto object-contain"
             />
             <button
@@ -214,7 +219,7 @@ export default function PublicLayout({ children, showMobileCta = false }) {
               Book Bridal &amp; Event Draping
             </Link>
           </div>
-        </aside>
+        </div>
       </div>
 
       <main id="main-content" tabIndex={-1} className="flex-1 focus:outline-none">{children}</main>
@@ -230,8 +235,12 @@ export default function PublicLayout({ children, showMobileCta = false }) {
             <div className="md:col-span-1 flex flex-col gap-3">
               <div className="inline-flex self-start rounded-md bg-[#310A1F] p-2 border border-antique-gold/35">
                 <img
-                  src="/assets/logo/lakshy-logo-full.png"
+                  src="/assets/logo/lakshy-logo-full.webp"
                   alt="Lakshy Saree Draping"
+                  width={232}
+                  height={240}
+                  loading="lazy"
+                  decoding="async"
                   className="h-20 md:h-24 w-auto object-contain"
                 />
               </div>
@@ -252,10 +261,10 @@ export default function PublicLayout({ children, showMobileCta = false }) {
             <div className="flex flex-col gap-2.5">
               <h3 className="font-label text-label-md uppercase tracking-wider text-antique-gold mb-1">Booking</h3>
               <Link to="/booking/pre-pleating/step-1" className="font-body text-body-sm text-on-primary/80 hover:text-gold-container">
-                Saree Pre-Pleating
+                Book Saree Pre-Pleating
               </Link>
               <Link to="/booking/draping" className="font-body text-body-sm text-on-primary/80 hover:text-gold-container">
-                Bridal &amp; Event Draping
+                Book Bridal &amp; Event Draping
               </Link>
               <Link to="/track-booking" className="font-body text-body-sm text-on-primary/80 hover:text-gold-container">
                 Track Your Booking

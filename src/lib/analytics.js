@@ -1,5 +1,15 @@
 const GA_ID = import.meta.env.VITE_GA_MEASUREMENT_ID;
 let initialized = false;
+let scriptInjected = false;
+
+function loadGtagScript() {
+  if (typeof window === 'undefined' || scriptInjected || !GA_ID) return;
+  scriptInjected = true;
+  const script = document.createElement('script');
+  script.async = true;
+  script.src = `https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(GA_ID)}`;
+  document.head.appendChild(script);
+}
 
 export function initGA() {
   if (typeof window === 'undefined' || initialized) return;
@@ -19,10 +29,29 @@ export function initGA() {
   window.gtag('js', new Date());
   window.gtag('config', GA_ID, { send_page_view: false });
 
-  const script = document.createElement('script');
-  script.async = true;
-  script.src = `https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(GA_ID)}`;
-  document.head.appendChild(script);
+  // Defer third-party GTM script until first interaction or post-load idle window so LCP/TBT stay fast
+  const trigger = () => {
+    ['pointerdown', 'keydown', 'scroll', 'touchstart'].forEach((ev) =>
+      window.removeEventListener(ev, trigger)
+    );
+    loadGtagScript();
+  };
+  ['pointerdown', 'keydown', 'scroll', 'touchstart'].forEach((ev) =>
+    window.addEventListener(ev, trigger, { once: true, passive: true })
+  );
+
+  const scheduleIdle = () => {
+    if ('requestIdleCallback' in window) {
+      window.requestIdleCallback(() => loadGtagScript(), { timeout: 3500 });
+    } else {
+      window.setTimeout(loadGtagScript, 2500);
+    }
+  };
+  if (document.readyState === 'complete') {
+    scheduleIdle();
+  } else {
+    window.addEventListener('load', scheduleIdle, { once: true });
+  }
 }
 
 export function trackPageView(pagePath) {
