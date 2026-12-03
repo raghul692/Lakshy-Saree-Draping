@@ -12,6 +12,7 @@ export default defineConfig({
       workbox: {
         globPatterns: ['**/*.{js,css,html,ico,png,svg}'],
         navigateFallbackDenylist: [
+          /^\/_vercel\//,
           /^\/llms\.txt$/,
           /^\/\.well-known\//,
           /^\/sitemap\.xml$/,
