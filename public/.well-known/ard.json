@@ -7,89 +7,32 @@
   "entries": [
     {
       "@context": "https://agenticresourcediscovery.org/context/v1",
-      "identifier": "urn:air:lakshysareedraping.vercel.app:doc:llms-txt",
+      "identifier": "urn:air:lakshysareedraping.vercel.app:agent-card:studio",
+      "displayName": "Lakshy Saree Draping Agent Card",
+      "type": "application/agent-card+json",
+      "url": "https://lakshysareedraping.vercel.app/.well-known/agent-card.json",
+      "representativeQueries": [
+        "Book saree pre-pleating or bridal saree draping in Chengalpattu and Chennai",
+        "Check availability, pricing catalog, or track Lakshy Saree Draping booking status"
+      ],
+      "trustManifest": {
+        "identity": "https://lakshysareedraping.vercel.app",
+        "contact": "raghulraja2006@gmail.com",
+        "updatedAt": "2026-12-03T00:00:00Z"
+      }
+    },
+    {
+      "@context": "https://agenticresourcediscovery.org/context/v1",
+      "identifier": "urn:air:lakshysareedraping.vercel.app:agent-skills:llms-txt",
       "displayName": "Lakshy Saree Draping LLMs Guide",
-      "type": "text/markdown",
+      "type": "text/markdown; profile=\"urn:air:agent-skills\"",
       "url": "https://lakshysareedraping.vercel.app/llms.txt",
       "representativeQueries": [
-        "Summarize Lakshy Saree Draping services and booking policies",
-        "Find links to saree pre-pleating and bridal draping pages"
+        "Summarize Lakshy Saree Draping services, turnaround options, and booking policies",
+        "Find links to saree lookbook gallery, FAQ, and online booking forms"
       ],
       "trustManifest": {
-        "contact": "raghulraja2006@gmail.com",
-        "updatedAt": "2026-12-03T00:00:00Z"
-      }
-    },
-    {
-      "@context": "https://agenticresourcediscovery.org/context/v1",
-      "identifier": "urn:air:lakshysareedraping.vercel.app:page:services",
-      "displayName": "Services & Live INR Price Estimator",
-      "type": "text/html",
-      "url": "https://lakshysareedraping.vercel.app/services",
-      "representativeQueries": [
-        "Calculate cost for saree pre-pleating or bridal draping",
-        "Compare standard 24-48h and 12h express saree pre-pleating turnaround"
-      ],
-      "trustManifest": {
-        "contact": "raghulraja2006@gmail.com",
-        "updatedAt": "2026-12-03T00:00:00Z"
-      }
-    },
-    {
-      "@context": "https://agenticresourcediscovery.org/context/v1",
-      "identifier": "urn:air:lakshysareedraping.vercel.app:page:gallery",
-      "displayName": "Luxury Saree Lookbook & Portfolio Gallery",
-      "type": "text/html",
-      "url": "https://lakshysareedraping.vercel.app/gallery",
-      "representativeQueries": [
-        "Browse Kanjeevaram bridal draping and Madisar saree styles",
-        "See saree pre-pleating box-fold lookbook and starting prices"
-      ],
-      "trustManifest": {
-        "contact": "raghulraja2006@gmail.com",
-        "updatedAt": "2026-12-03T00:00:00Z"
-      }
-    },
-    {
-      "@context": "https://agenticresourcediscovery.org/context/v1",
-      "identifier": "urn:air:lakshysareedraping.vercel.app:flow:booking-prepleating",
-      "displayName": "Book Saree Pre-Pleating & Box Folding",
-      "type": "text/html",
-      "url": "https://lakshysareedraping.vercel.app/booking/pre-pleating/step-1",
-      "representativeQueries": [
-        "Submit a saree pre-pleating request in Chengalpattu or Chennai",
-        "Schedule travel box-folding for silk sarees"
-      ],
-      "trustManifest": {
-        "contact": "raghulraja2006@gmail.com",
-        "updatedAt": "2026-12-03T00:00:00Z"
-      }
-    },
-    {
-      "@context": "https://agenticresourcediscovery.org/context/v1",
-      "identifier": "urn:air:lakshysareedraping.vercel.app:flow:booking-draping",
-      "displayName": "Book Bridal & Event On-Site Draping",
-      "type": "text/html",
-      "url": "https://lakshysareedraping.vercel.app/booking/draping/step-1",
-      "representativeQueries": [
-        "Book early-morning Muhurtham bridal saree draping",
-        "Request wedding guest and bridesmaid saree draping"
-      ],
-      "trustManifest": {
-        "contact": "raghulraja2006@gmail.com",
-        "updatedAt": "2026-12-03T00:00:00Z"
-      }
-    },
-    {
-      "@context": "https://agenticresourcediscovery.org/context/v1",
-      "identifier": "urn:air:lakshysareedraping.vercel.app:tool:track-booking",
-      "displayName": "Track Booking Status",
-      "type": "text/html",
-      "url": "https://lakshysareedraping.vercel.app/track-booking",
-      "representativeQueries": [
-        "Check booking status by LSD-2026-XXXX reference ID and phone"
-      ],
-      "trustManifest": {
+        "identity": "https://lakshysareedraping.vercel.app",
         "contact": "raghulraja2006@gmail.com",
         "updatedAt": "2026-12-03T00:00:00Z"
       }

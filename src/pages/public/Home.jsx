@@ -97,7 +97,7 @@ export default function Home() {
                   <div className="relative aspect-[4/5] w-full rounded-lg overflow-hidden border border-antique-gold/60 bg-surface-container">
                     <img
                       src="/assets/images/hero-kanjeevaram-drape.webp"
-                      srcSet="/assets/images/hero-kanjeevaram-drape-480w.webp 480w, /assets/images/hero-kanjeevaram-drape-800w.webp 800w"
+                      srcSet="/assets/images/hero-kanjeevaram-drape-480w.webp 480w, /assets/images/hero-kanjeevaram-drape-600w.webp 600w, /assets/images/hero-kanjeevaram-drape-800w.webp 800w"
                       sizes="(max-width: 1023px) 92vw, 512px"
                       alt="Deep plum and antique gold Kanjeevaram silk saree draped on a boutique form"
                       width={800}
@@ -105,7 +105,7 @@ export default function Home() {
                       loading="eager"
                       fetchPriority="high"
                       className="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03]"
-                      decoding="async"
+                      decoding="sync"
                     />
                   </div>
                 }

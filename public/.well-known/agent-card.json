@@ -1,0 +1,38 @@
+{
+  "name": "Lakshy Saree Draping",
+  "description": "Bespoke saree pre-pleating, travel box-folding, and signature bridal & event saree draping led by Mrs. Poonguzhali across Madurantakam, Chengalpattu, Kancheepuram, and Chennai.",
+  "url": "https://lakshysareedraping.vercel.app",
+  "version": "1.0.0",
+  "provider": {
+    "organization": "Lakshy Saree Draping",
+    "url": "https://lakshysareedraping.vercel.app",
+    "contactEmail": "raghulraja2006@gmail.com",
+    "telephone": "+91-8946092718"
+  },
+  "capabilities": {
+    "streaming": false,
+    "pushNotifications": false,
+    "stateTransitionHistory": false
+  },
+  "skills": [
+    {
+      "id": "saree-pre-pleating",
+      "name": "Saree Pre-Pleating & Box Folding",
+      "description": "Custom shoulder-to-floor pleating and travel box-folding (Standard 24-48h or Express 12h).",
+      "url": "https://lakshysareedraping.vercel.app/booking/pre-pleating/step-1"
+    },
+    {
+      "id": "bridal-event-draping",
+      "name": "Bridal & Event On-Site Saree Draping",
+      "description": "Early-morning Muhurtham bridal draping and coordinated group wedding saree draping.",
+      "url": "https://lakshysareedraping.vercel.app/booking/draping/step-1"
+    },
+    {
+      "id": "track-booking",
+      "name": "Track Booking Status",
+      "description": "Check live booking request status using reference ID (LSD-YYYY-XXXX) and mobile number.",
+      "url": "https://lakshysareedraping.vercel.app/track-booking"
+    }
+  ],
+  "documentationUrl": "https://lakshysareedraping.vercel.app/llms.txt"
+}

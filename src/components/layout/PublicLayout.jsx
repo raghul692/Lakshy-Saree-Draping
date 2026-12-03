@@ -96,8 +96,8 @@ export default function PublicLayout({ children, showMobileCta = false }) {
               <img
                 src="/assets/logo/lakshy-logo-transparent.webp"
                 alt="Lakshy Saree Draping"
-                width={112}
-                height={116}
+                width={80}
+                height={83}
                 className="h-11 md:h-14 w-auto object-contain"
               />
             </Link>
@@ -169,8 +169,8 @@ export default function PublicLayout({ children, showMobileCta = false }) {
             <img
               src="/assets/logo/lakshy-logo-transparent.webp"
               alt="Lakshy Saree Draping"
-              width={112}
-              height={116}
+              width={80}
+              height={83}
               className="h-9 w-auto object-contain"
             />
             <button
