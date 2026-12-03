@@ -1,6 +1,7 @@
 import React, { Suspense, lazy, useEffect } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { Analytics } from '@vercel/analytics/react';
+import { SpeedInsights } from '@vercel/speed-insights/react';
 import { AdminAuthProvider } from './context/AdminAuthContext';
 import { SiteConfigProvider } from './context/SiteConfigContext';
 import { BookingProvider } from './context/BookingContext';
@@ -83,6 +84,7 @@ export default function App() {
                 <BrowserRouter>
                 <AnalyticsTracker />
                 <Analytics />
+                <SpeedInsights />
                 <TopProgressBar />
                 <ScrollToTop />
                 <Suspense fallback={<FullScreenLoader />}>
