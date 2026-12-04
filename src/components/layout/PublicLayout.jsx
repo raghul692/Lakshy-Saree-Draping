@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { trackEvent } from '../../lib/analytics';
 import { useSiteConfig } from '../../context/SiteConfigContext';
+import NetworkStatusBanner from '../common/NetworkStatusBanner';
 
 const NAV_ITEMS = [
   { to: '/', label: 'Home', icon: 'home' },
@@ -167,6 +168,7 @@ export default function PublicLayout({ children, showMobileCta = false }) {
       <a href="#main-content" className="skip-to-content">
         Skip to main content
       </a>
+      <NetworkStatusBanner mode="public" />
       {settings.maintenance_banner_enabled && settings.maintenance_banner_text && (
         <div role="status" className="bg-plum-deep text-gold-container border-b border-antique-gold/40 px-4 py-2 text-center font-label text-label-sm">
           {settings.maintenance_banner_text}
@@ -410,9 +412,12 @@ export default function PublicLayout({ children, showMobileCta = false }) {
           <div className="pt-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 font-body text-body-sm text-on-primary/70">
             <p>© 2026 Lakshy Saree Draping. All rights reserved.</p>
             <div className="flex flex-wrap items-center gap-5">
+              <Link to="/guides" className="hover:text-gold-container">Bridal Guides</Link>
+              <Link to="/partners" className="hover:text-gold-container">Partners &amp; MUA Kit</Link>
               <Link to="/faq" className="hover:text-gold-container">FAQ</Link>
               <Link to="/legal/privacy-policy" className="hover:text-gold-container">Privacy Policy</Link>
               <Link to="/legal/terms-conditions" className="hover:text-gold-container">Terms &amp; Conditions</Link>
+              <Link to="/legal/cancellation-policy" className="hover:text-gold-container">Cancellation Policy</Link>
               <Link to="/admin/login" className="hover:text-gold-container">Admin</Link>
             </div>
           </div>

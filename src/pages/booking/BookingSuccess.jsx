@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { useBooking } from '../../context/BookingContext';
 import { useToast } from '../../context/ToastContext';
 import ZariConfetti from '../../components/motion/ZariConfetti';
+import BookingCsatWidget from '../../components/booking/BookingCsatWidget';
 import { trackEvent } from '../../lib/analytics';
 
 export default function BookingSuccess() {
@@ -185,6 +186,14 @@ export default function BookingSuccess() {
               <span>Share Booking Details on WhatsApp</span>
             </a>
 
+            <Link
+              to={`/share/${encodeURIComponent(displayRef)}`}
+              className="min-h-[44px] w-full inline-flex items-center justify-center gap-2 px-6 py-3 rounded border border-antique-gold bg-silk-warm text-primary font-label text-label-lg hover:bg-gold-container/50"
+            >
+              <span className="material-symbols-outlined text-title-md" aria-hidden="true">qr_code_2</span>
+              <span>View &amp; Share Bridal Pass</span>
+            </Link>
+
             <a
               href="tel:+918946092718"
               className="min-h-[44px] w-full inline-flex items-center justify-center gap-2 px-6 py-3 rounded border border-outline-strong bg-surface text-primary font-label text-label-lg hover:bg-surface-container"
@@ -192,6 +201,8 @@ export default function BookingSuccess() {
               <span className="material-symbols-outlined text-title-md" aria-hidden="true">call</span>
               <span>Call the Business (8946092718)</span>
             </a>
+
+            <BookingCsatWidget bookingRef={displayRef} source="booking_success" />
 
             <Link
               to="/"

@@ -14,6 +14,7 @@ import ScrollToTop from './components/common/ScrollToTop';
 import FullScreenLoader from './components/loaders/FullScreenLoader';
 import TopProgressBar from './components/loaders/TopProgressBar';
 import ProtectedRoute from './components/auth/ProtectedRoute';
+import AppErrorBoundary from './components/common/AppErrorBoundary';
 
 // Eager initial route for fast LCP
 import Home from './pages/public/Home';
@@ -32,6 +33,13 @@ const BookingHelp = lazy(() => import('./pages/public/BookingHelp'));
 const TrackBooking = lazy(() => import('./pages/public/TrackBooking'));
 const PrivacyPolicy = lazy(() => import('./pages/public/PrivacyPolicy'));
 const TermsConditions = lazy(() => import('./pages/public/TermsConditions'));
+const LegalHub = lazy(() => import('./pages/public/LegalHub'));
+const Maintenance = lazy(() => import('./pages/public/Maintenance'));
+const OccasionLanding = lazy(() => import('./pages/public/OccasionLanding'));
+const GuidesHub = lazy(() => import('./pages/public/GuidesHub'));
+const GuideArticle = lazy(() => import('./pages/public/GuideArticle'));
+const PartnerBrandKit = lazy(() => import('./pages/public/PartnerBrandKit'));
+const ShareBookingPass = lazy(() => import('./pages/public/ShareBookingPass'));
 const NotFound = lazy(() => import('./pages/public/NotFound'));
 
 // Booking pages (lazy-loaded)
@@ -52,6 +60,7 @@ const AdminLogin = lazy(() => import('./pages/admin/AdminLogin'));
 const ForgotPassword = lazy(() => import('./pages/admin/ForgotPassword'));
 const SessionExpired = lazy(() => import('./pages/admin/SessionExpired'));
 const Overview = lazy(() => import('./pages/admin/Overview'));
+const AnalyticsPage = lazy(() => import('./pages/admin/Analytics'));
 const Bookings = lazy(() => import('./pages/admin/Bookings'));
 const BookingDetails = lazy(() => import('./pages/admin/BookingDetails'));
 const ArchivedBookings = lazy(() => import('./pages/admin/ArchivedBookings'));
@@ -131,6 +140,7 @@ export default function App() {
                 <TopProgressBar />
                 <ScrollToTop />
                 <Suspense fallback={<FullScreenLoader />}>
+                  <AppErrorBoundary>
                   <Routes>
                     {/* Public Website */}
                     <Route path="/" element={<Home />} />
@@ -147,8 +157,20 @@ export default function App() {
                     <Route path="/faq" element={<FAQ />} />
                     <Route path="/booking-help" element={<BookingHelp />} />
                     <Route path="/track-booking" element={<TrackBooking />} />
-                    <Route path="/legal/privacy-policy" element={<PrivacyPolicy />} />
-                    <Route path="/legal/terms-conditions" element={<TermsConditions />} />
+                    <Route path="/legal/privacy-policy" element={<LegalHub activeDoc="privacy-policy" />} />
+                    <Route path="/legal/terms-conditions" element={<LegalHub activeDoc="terms-conditions" />} />
+                    <Route path="/legal/cancellation-policy" element={<LegalHub activeDoc="cancellation-policy" />} />
+                    <Route path="/privacy-policy" element={<Navigate to="/legal/privacy-policy" replace />} />
+                    <Route path="/terms" element={<Navigate to="/legal/terms-conditions" replace />} />
+                    <Route path="/maintenance" element={<Maintenance />} />
+                    <Route path="/occasions/bridal-muhurtham" element={<OccasionLanding occasionKey="bridal-muhurtham" />} />
+                    <Route path="/occasions/reception-styling" element={<OccasionLanding occasionKey="reception-styling" />} />
+                    <Route path="/occasions/bridesmaid-group-draping" element={<OccasionLanding occasionKey="bridesmaid-group-draping" />} />
+                    <Route path="/guides" element={<GuidesHub />} />
+                    <Route path="/guides/:slug" element={<GuideArticle />} />
+                    <Route path="/partners" element={<PartnerBrandKit />} />
+                    <Route path="/brand" element={<Navigate to="/partners" replace />} />
+                    <Route path="/share/:ref" element={<ShareBookingPass />} />
 
                     {/* Booking Journeys */}
                     <Route path="/booking/pre-pleating/step-1" element={<PrePleatingStep1 />} />
@@ -168,6 +190,7 @@ export default function App() {
                     <Route path="/admin/forgot-password" element={<ForgotPassword />} />
                     <Route path="/admin/session-expired" element={<SessionExpired />} />
                     <Route path="/admin/overview" element={<ProtectedRoute><Overview /></ProtectedRoute>} />
+                    <Route path="/admin/analytics" element={<ProtectedRoute><AnalyticsPage /></ProtectedRoute>} />
                     <Route path="/admin/bookings" element={<ProtectedRoute><Bookings /></ProtectedRoute>} />
                     <Route path="/admin/booking-details" element={<ProtectedRoute><BookingDetails /></ProtectedRoute>} />
                     <Route path="/admin/archived-bookings" element={<ProtectedRoute><ArchivedBookings /></ProtectedRoute>} />
@@ -186,8 +209,10 @@ export default function App() {
                     <Route path="/admin" element={<Navigate to="/admin/overview" replace />} />
 
                     {/* 404 Wildcard */}
+                    <Route path="/404" element={<NotFound />} />
                     <Route path="*" element={<NotFound />} />
                   </Routes>
+                  </AppErrorBoundary>
                 </Suspense>
               </BrowserRouter>
               </ShortlistProvider>

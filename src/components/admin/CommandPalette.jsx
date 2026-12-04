@@ -5,6 +5,7 @@ import { useBooking } from '../../context/BookingContext';
 const ADMIN_PAGES = [
   { label: 'Overview Dashboard', path: '/admin/overview', icon: 'dashboard', hint: 'Stats & agenda' },
   { label: 'All Bookings', path: '/admin/bookings', icon: 'list_alt', hint: 'Search, filter & batch' },
+  { label: 'Revenue & Season Analytics', path: '/admin/analytics', icon: 'track_changes', hint: 'Monthly revenue & repeats' },
   { label: 'Calendar & Blocks', path: '/admin/calendar-conflicts', icon: 'calendar_month', hint: 'Slots & blocked dates' },
   { label: 'Pricing & Site Config', path: '/admin/settings', icon: 'tune', hint: 'Rates, WA templates, banners' },
   { label: 'CMS (Gallery, Offers & Content)', path: '/admin/cms', icon: 'photo_library', hint: 'Photos, FAQs & copy' },

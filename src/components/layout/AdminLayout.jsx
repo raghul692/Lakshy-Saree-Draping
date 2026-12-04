@@ -2,12 +2,15 @@ import React, { useState, useEffect } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import Breadcrumb from '../common/Breadcrumb';
 import CommandPalette from '../admin/CommandPalette';
+import NetworkStatusBanner from '../common/NetworkStatusBanner';
+import ShortcutsModal from '../admin/ShortcutsModal';
 import { useBooking } from '../../context/BookingContext';
 import { useAdminAuth } from '../../context/AdminAuthContext';
 
 const SIDEBAR_ITEMS = [
   { to: '/admin/overview', icon: 'dashboard', label: 'Overview', short: 'Home' },
   { to: '/admin/bookings', icon: 'list_alt', label: 'Bookings', short: 'Bookings' },
+  { to: '/admin/analytics', icon: 'track_changes', label: 'Revenue Analytics', short: 'Analytics' },
   { to: '/admin/calendar-conflicts', icon: 'calendar_month', label: 'Calendar & Blocks', short: 'Calendar' },
   { to: '/admin/cms', icon: 'photo_library', label: 'CMS (Gallery & Offers)', short: 'CMS' },
   { to: '/admin/reviews', icon: 'star', label: 'Reviews', short: 'Reviews' },
@@ -23,12 +26,20 @@ export default function AdminLayout({ title = 'Lakshy Saree Draping | Admin', ch
   const { bookings } = useBooking();
   const { idleSecondsLeft, stayActive, logoutCurrent } = useAdminAuth();
   const [cmdOpen, setCmdOpen] = useState(false);
+  const [shortcutsOpen, setShortcutsOpen] = useState(false);
 
   useEffect(() => {
     const onKeyDown = (e) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
         setCmdOpen((prev) => !prev);
+        return;
+      }
+      const tag = String(e.target?.tagName || '').toLowerCase();
+      const isTyping = tag === 'input' || tag === 'textarea' || tag === 'select' || e.target?.isContentEditable;
+      if (!isTyping && e.key === '?') {
+        e.preventDefault();
+        setShortcutsOpen((prev) => !prev);
       }
     };
     window.addEventListener('keydown', onKeyDown);
@@ -54,6 +65,7 @@ export default function AdminLayout({ title = 'Lakshy Saree Draping | Admin', ch
       <a href="#main-content" className="skip-to-content">
         Skip to main content
       </a>
+      <NetworkStatusBanner mode="admin" />
       {/* Desktop Sidebar */}
       <aside className="no-print hidden lg:flex lg:flex-col w-64 shrink-0 bg-surface border-r border-outline min-h-screen justify-between p-5">
         <div className="flex flex-col gap-5">
@@ -249,6 +261,7 @@ export default function AdminLayout({ title = 'Lakshy Saree Draping | Admin', ch
       </nav>
 
       <CommandPalette open={cmdOpen} onClose={() => setCmdOpen(false)} />
+      <ShortcutsModal open={shortcutsOpen} onClose={() => setShortcutsOpen(false)} />
     </div>
   );
 }

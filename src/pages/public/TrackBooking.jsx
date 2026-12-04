@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import PublicLayout from '../../components/layout/PublicLayout';
 import SkeletonLoader from '../../components/loaders/SkeletonLoader';
+import BookingCsatWidget from '../../components/booking/BookingCsatWidget';
 import { getSupabase, isSupabaseConfigured } from '../../lib/supabaseClient';
 import { useBooking } from '../../context/BookingContext';
 import usePageMeta from '../../hooks/usePageMeta';
@@ -239,6 +240,13 @@ export default function TrackBooking() {
                 Need to reschedule or update saree count?
               </p>
               <div className="flex flex-wrap gap-3">
+                <Link
+                  to={`/share/${encodeURIComponent(result.ref)}`}
+                  className="min-h-[44px] px-4 py-2 inline-flex items-center gap-2 rounded border border-antique-gold bg-silk-warm text-primary font-label text-label-md hover:bg-gold-container/50"
+                >
+                  <span className="material-symbols-outlined text-[18px]" aria-hidden="true">qr_code_2</span>
+                  <span>Share Bridal Pass</span>
+                </Link>
                 <a
                   href={`https://wa.me/918946092718?text=${encodeURIComponent(`Hello Lakshy Saree Draping, I am checking on my booking ${result.ref}.`)}`}
                   target="_blank"
@@ -256,6 +264,7 @@ export default function TrackBooking() {
                 </Link>
               </div>
             </div>
+            <BookingCsatWidget bookingRef={result.ref} source="track_booking" />
           </div>
         )}
       </section>

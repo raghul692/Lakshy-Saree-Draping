@@ -9,6 +9,7 @@ import ModalDialog from '../../components/common/ModalDialog';
 import LookDetailStudio from '../../components/gallery/LookDetailStudio';
 import ShortlistDrawer from '../../components/gallery/ShortlistDrawer';
 import PriceEstimator from '../../components/services/PriceEstimator';
+import SkeletonLoader from '../../components/loaders/SkeletonLoader';
 import usePortfolioLookbook, {
   LOOKBOOK_COLLECTIONS,
   matchesCollection,
@@ -32,7 +33,7 @@ export default function Gallery() {
   });
 
   const [searchParams, setSearchParams] = useSearchParams();
-  const { looks, reloadLookbook } = usePortfolioLookbook();
+  const { looks, loading: loadingLooks, reloadLookbook } = usePortfolioLookbook();
   const { savedCount, isSaved, toggleSave, importKeys } = useShortlist();
   const { settings } = useSiteConfig();
 
@@ -325,7 +326,11 @@ export default function Gallery() {
         {/* Lookbook Main Stage */}
         <div className="py-8 md:py-12">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col gap-10">
-            {filtered.length === 0 ? (
+            {loadingLooks && looks.length === 0 ? (
+              <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-6">
+                <SkeletonLoader variant="portrait" count={4} />
+              </div>
+            ) : filtered.length === 0 ? (
               <div className="bg-surface border border-outline rounded-lg p-10 text-center flex flex-col items-center gap-4">
                 <span className="material-symbols-outlined text-antique-gold-text text-display-md" aria-hidden="true">
                   auto_awesome

@@ -2,6 +2,7 @@ import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { useReviews } from '../../context/ReviewsContext';
 import { useBooking } from '../../context/BookingContext';
 import { useToast } from '../../context/ToastContext';
+import SkeletonLoader from '../loaders/SkeletonLoader';
 import { trackEvent } from '../../lib/analytics';
 import LoadingButton from '../loaders/LoadingButton';
 
@@ -50,7 +51,7 @@ function StarRow({ rating, size = 'text-[18px]' }) {
 }
 
 export default function ReviewsSection({ defaultService = 'All', compact = false }) {
-  const { visibleReviews, helpfulIds, stats, addReview, toggleHelpful } = useReviews();
+  const { visibleReviews, helpfulIds, stats, loading, addReview, toggleHelpful } = useReviews();
   const { getBookingByRef } = useBooking();
   const { showToast } = useToast();
 
@@ -273,8 +274,12 @@ export default function ReviewsSection({ defaultService = 'All', compact = false
           )}
         </div>
 
-        {/* Live Review Feed — Infinite Luxury Marquee (switches to grid when filtered or reduced-motion) */}
-        {filteredReviews.length === 0 ? (
+        {/* Live Review Feed — Manual Swipe + Prev/Next Carousel */}
+        {loading && filteredReviews.length === 0 ? (
+          <div className="flex gap-5 overflow-hidden py-2">
+            <SkeletonLoader variant="review" count={3} />
+          </div>
+        ) : filteredReviews.length === 0 ? (
           <div className="bg-surface border border-outline rounded-lg p-8 text-center flex flex-col items-center gap-3">
             <p className="font-headline text-headline-md text-on-surface">No reviews match this filter yet</p>
             <button
