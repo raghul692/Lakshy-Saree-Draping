@@ -4,6 +4,7 @@ import { useBooking } from '../../context/BookingContext';
 import { useToast } from '../../context/ToastContext';
 import BookingSummarySidebar from '../../components/booking/BookingSummarySidebar';
 import LoadingButton from '../../components/loaders/LoadingButton';
+import TurnstileWidget from '../../components/common/TurnstileWidget';
 
 export default function DrapingStep4() {
   const { drDraft, submitBooking, clearDrapingDraft } = useBooking();
@@ -14,6 +15,8 @@ export default function DrapingStep4() {
   const [mktConsent, setMktConsent] = useState(false);
   const [consentErr, setConsentErr] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [turnstileToken, setTurnstileToken] = useState('');
+  const [honeypot, setHoneypot] = useState('');
 
   const hasDraft = Boolean(drDraft && drDraft.name);
   if (!hasDraft) {
@@ -21,7 +24,7 @@ export default function DrapingStep4() {
   }
   const venueLine = [drDraft.venueName, drDraft.venueArea].filter(Boolean).join(', ');
 
-  const handleSubmit = () => {
+  const handleSubmit = async () => {
     if (!consent) {
       setConsentErr(true);
       return;
@@ -30,25 +33,32 @@ export default function DrapingStep4() {
     if (submitting) return;
     setSubmitting(true);
 
-    const rec = submitBooking({
-      service: 'Bridal & Event Draping',
-      serviceShort: `${drDraft.eventType || 'Bridal'} Draping`,
-      name: drDraft.name || 'Ananya Krishnan (Sample)',
-      cc: drDraft.cc || '+91',
-      phone: drDraft.phone || '9845012345',
-      email: drDraft.email || '',
-      date: drDraft.eventDate || '2026-12-18',
-      time: drDraft.preferredTime || '06:00 AM',
-      qtyLabel: `${drDraft.peopleCount || 1} ${Number(drDraft.peopleCount) === 1 ? 'person' : 'people'}`,
-      extra: `${drDraft.eventType || 'Wedding'} · ${venueLine || 'Venue TBD'}`,
-      mktConsent,
-    });
-    clearDrapingDraft();
+    try {
+      const rec = await submitBooking({
+        service: 'Bridal & Event Draping',
+        serviceShort: `${drDraft.eventType || 'Bridal'} Draping`,
+        name: drDraft.name || 'Ananya Krishnan (Sample)',
+        cc: drDraft.cc || '+91',
+        phone: drDraft.phone || '9845012345',
+        email: drDraft.email || '',
+        date: drDraft.eventDate || '2026-12-18',
+        time: drDraft.preferredTime || '06:00 AM',
+        qtyLabel: `${drDraft.peopleCount || 1} ${Number(drDraft.peopleCount) === 1 ? 'person' : 'people'}`,
+        extra: `${drDraft.eventType || 'Wedding'} · ${venueLine || 'Venue TBD'}`,
+        mktConsent,
+        turnstileToken,
+        honeypot,
+      });
+      clearDrapingDraft();
 
-    setTimeout(() => {
-      showToast(`Draping request ${rec.ref} submitted!`);
-      navigate(`/booking/success?service=draping&ref=${encodeURIComponent(rec.ref)}`);
-    }, 500);
+      setTimeout(() => {
+        showToast(`Draping request ${rec.ref} submitted!`);
+        navigate(`/booking/success?service=draping&ref=${encodeURIComponent(rec.ref)}`);
+      }, 300);
+    } catch (err) {
+      setSubmitting(false);
+      showToast(err?.message || 'Unable to submit draping request. Please check your details.', 'error');
+    }
   };
 
   return (
@@ -221,6 +231,12 @@ export default function DrapingStep4() {
                     </span>
                   </label>
                 </fieldset>
+
+                <TurnstileWidget
+                  onToken={setTurnstileToken}
+                  honeypot={honeypot}
+                  onHoneypotChange={setHoneypot}
+                />
 
                 <div className="pt-4 border-t border-outline flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-between gap-3">
                   <Link

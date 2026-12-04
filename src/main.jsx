@@ -1,9 +1,16 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
+import '@fontsource/cormorant-garamond/500.css';
+import '@fontsource/cormorant-garamond/600.css';
+import '@fontsource/cormorant-garamond/500-italic.css';
+import '@fontsource/manrope/400.css';
+import '@fontsource/manrope/500.css';
+import '@fontsource/manrope/600.css';
+import '@fontsource/red-hat-mono/500.css';
 import App from './App';
 import './index.css';
 
-// Activate non-blocking Google Fonts stylesheets cleanly without inline HTML handlers (CSP-safe)
+// Activate non-blocking Material Symbols stylesheet cleanly without inline HTML handlers (CSP-safe)
 if (typeof document !== 'undefined') {
   document.querySelectorAll('link[data-async-font]').forEach((link) => {
     const activate = () => {

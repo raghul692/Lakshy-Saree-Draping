@@ -4,6 +4,7 @@ import { useBooking } from '../../context/BookingContext';
 import { useToast } from '../../context/ToastContext';
 import BookingSummarySidebar from '../../components/booking/BookingSummarySidebar';
 import LoadingButton from '../../components/loaders/LoadingButton';
+import TurnstileWidget from '../../components/common/TurnstileWidget';
 
 export default function PrePleatingStep4() {
   const { ppDraft, submitBooking, clearPrePleatingDraft } = useBooking();
@@ -14,6 +15,8 @@ export default function PrePleatingStep4() {
   const [mktConsent, setMktConsent] = useState(false);
   const [consentErr, setConsentErr] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [turnstileToken, setTurnstileToken] = useState('');
+  const [honeypot, setHoneypot] = useState('');
 
   const hasDraft = Boolean(ppDraft && ppDraft.name);
   if (!hasDraft) {
@@ -27,7 +30,7 @@ export default function PrePleatingStep4() {
     [ppDraft.notes, ppDraft.handoverNotes].filter(Boolean).join(' · ') ||
     'Prefer medium shoulder pleat width. Will drop off around 11:00 AM if confirmed.';
 
-  const handleSubmit = () => {
+  const handleSubmit = async () => {
     if (!consent) {
       setConsentErr(true);
       return;
@@ -36,24 +39,31 @@ export default function PrePleatingStep4() {
     if (submitting) return;
     setSubmitting(true);
 
-    const rec = submitBooking({
-      service: 'Saree Pre-Pleating',
-      serviceShort: 'Pre-Pleating',
-      name: ppDraft.name || 'Meera Sundaram (Sample)',
-      cc: ppDraft.cc || '+91',
-      phone: ppDraft.phone || '9876543210',
-      email: ppDraft.email || '',
-      date: ppDraft.readyDate || ppDraft.dropoffDate || '2026-12-13',
-      qtyLabel: `${ppDraft.qty || 3} sarees`,
-      extra: `${ppDraft.qty || 3} Sarees · ${ppDraft.handoverMethod || 'Customer drop-off and collection'}`,
-      mktConsent,
-    });
-    clearPrePleatingDraft();
+    try {
+      const rec = await submitBooking({
+        service: 'Saree Pre-Pleating',
+        serviceShort: 'Pre-Pleating',
+        name: ppDraft.name || 'Meera Sundaram (Sample)',
+        cc: ppDraft.cc || '+91',
+        phone: ppDraft.phone || '9876543210',
+        email: ppDraft.email || '',
+        date: ppDraft.readyDate || ppDraft.dropoffDate || '2026-12-13',
+        qtyLabel: `${ppDraft.qty || 3} sarees`,
+        extra: `${ppDraft.qty || 3} Sarees · ${ppDraft.handoverMethod || 'Customer drop-off and collection'}`,
+        mktConsent,
+        turnstileToken,
+        honeypot,
+      });
+      clearPrePleatingDraft();
 
-    setTimeout(() => {
-      showToast(`Booking request ${rec.ref} submitted!`);
-      navigate(`/booking/success?service=pre-pleating&ref=${encodeURIComponent(rec.ref)}`);
-    }, 500);
+      setTimeout(() => {
+        showToast(`Booking request ${rec.ref} submitted!`);
+        navigate(`/booking/success?service=pre-pleating&ref=${encodeURIComponent(rec.ref)}`);
+      }, 300);
+    } catch (err) {
+      setSubmitting(false);
+      showToast(err?.message || 'Unable to submit booking. Please check your details.', 'error');
+    }
   };
 
   return (
@@ -200,6 +210,12 @@ export default function PrePleatingStep4() {
                     </span>
                   </label>
                 </fieldset>
+
+                <TurnstileWidget
+                  onToken={setTurnstileToken}
+                  honeypot={honeypot}
+                  onHoneypotChange={setHoneypot}
+                />
 
                 <div className="pt-4 border-t border-outline flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-between gap-3">
                   <Link

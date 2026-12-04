@@ -3,6 +3,7 @@ import { Link, useNavigate, Navigate } from 'react-router-dom';
 import { useBooking } from '../../context/BookingContext';
 import { useSiteConfig } from '../../context/SiteConfigContext';
 import BookingSummarySidebar from '../../components/booking/BookingSummarySidebar';
+import SlotAvailabilityPreview from '../../components/booking/SlotAvailabilityPreview';
 
 export default function PrePleatingStep3() {
   const { ppDraft, savePrePleatingDraft } = useBooking();
@@ -123,6 +124,16 @@ export default function PrePleatingStep3() {
                     Your requested dates will be reviewed by the business. Turnaround availability is confirmed manually by the owner.
                   </p>
                 </div>
+
+                <SlotAvailabilityPreview
+                  selectedDate={readyDate || dropoffDate}
+                  onSelectDate={(iso) => {
+                    if (!dropoffDate) setDropoffDate(iso);
+                    else setReadyDate(iso);
+                  }}
+                  daysCount={21}
+                  compact
+                />
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                   <label className="flex flex-col gap-1.5">

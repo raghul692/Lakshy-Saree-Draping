@@ -9,6 +9,13 @@ export default function SiteSettings() {
   const { showToast } = useToast();
   const [form, setForm] = useState(settings);
   const [waTemplates, setWaTemplates] = useState(contentBlocks.whatsapp_templates || DEFAULT_WHATSAPP_TEMPLATES);
+  const [teamArtists, setTeamArtists] = useState(() =>
+    Array.isArray(contentBlocks.team_artists) && contentBlocks.team_artists.length
+      ? contentBlocks.team_artists
+      : [{ name: 'Mrs. Poonguzhali', role: 'Founder & Lead Bridal Drapist', active: true }]
+  );
+  const [newArtistName, setNewArtistName] = useState('');
+  const [newArtistRole, setNewArtistRole] = useState('Saree Drapist');
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
@@ -17,7 +24,10 @@ export default function SiteSettings() {
 
   useEffect(() => {
     setWaTemplates(contentBlocks.whatsapp_templates || DEFAULT_WHATSAPP_TEMPLATES);
-  }, [contentBlocks.whatsapp_templates]);
+    if (Array.isArray(contentBlocks.team_artists) && contentBlocks.team_artists.length) {
+      setTeamArtists(contentBlocks.team_artists);
+    }
+  }, [contentBlocks.whatsapp_templates, contentBlocks.team_artists]);
 
   const setField = (key, value) => setForm((prev) => ({ ...prev, [key]: value }));
 
@@ -46,6 +56,7 @@ export default function SiteSettings() {
       content_blocks: {
         ...contentBlocks,
         whatsapp_templates: waTemplates,
+        team_artists: teamArtists,
       },
     };
     const res = await updateSettings(patch);
@@ -229,6 +240,80 @@ export default function SiteSettings() {
                 />
               </label>
             ))}
+          </div>
+        </section>
+
+        {/* Team / Artist Roster */}
+        <section className="bg-surface border border-outline rounded-lg p-6 flex flex-col gap-4">
+          <div className="border-b border-outline pb-2.5">
+            <h2 className="font-headline text-headline-md text-on-surface">
+              Team &amp; Draping Artists
+            </h2>
+            <p className="font-body text-body-sm text-on-surface-muted mt-0.5">
+              Manage drapers available for booking assignment and same-date schedule conflict detection.
+            </p>
+          </div>
+          <div className="flex flex-col gap-2.5">
+            {teamArtists.map((artist, idx) => (
+              <div key={artist.name} className="flex flex-wrap items-center justify-between gap-3 rounded border border-outline bg-surface-container-low px-4 py-2.5">
+                <div>
+                  <p className="font-title text-title-md text-on-surface">{artist.name}</p>
+                  <p className="font-body text-body-sm text-on-surface-muted">{artist.role}</p>
+                </div>
+                <div className="flex items-center gap-3">
+                  <label className="inline-flex items-center gap-1.5 text-label-sm font-label cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={artist.active !== false}
+                      onChange={() =>
+                        setTeamArtists((prev) =>
+                          prev.map((a, i) => (i === idx ? { ...a, active: a.active === false } : a))
+                        )
+                      }
+                      className="rounded text-primary"
+                    />
+                    <span>Active</span>
+                  </label>
+                  {teamArtists.length > 1 && (
+                    <button
+                      type="button"
+                      onClick={() => setTeamArtists((prev) => prev.filter((_, i) => i !== idx))}
+                      className="text-label-sm font-label text-error hover:underline"
+                    >
+                      Remove
+                    </button>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2">
+            <input
+              type="text"
+              value={newArtistName}
+              onChange={(e) => setNewArtistName(e.target.value)}
+              placeholder="Artist name (e.g., Kavitha S.)"
+              className="min-h-[42px] px-3 rounded border border-outline-strong bg-surface text-body-sm"
+            />
+            <input
+              type="text"
+              value={newArtistRole}
+              onChange={(e) => setNewArtistRole(e.target.value)}
+              placeholder="Role (e.g., Senior Saree Drapist)"
+              className="min-h-[42px] px-3 rounded border border-outline-strong bg-surface text-body-sm"
+            />
+            <button
+              type="button"
+              onClick={() => {
+                const nm = newArtistName.trim();
+                if (!nm || teamArtists.some((a) => a.name.toLowerCase() === nm.toLowerCase())) return;
+                setTeamArtists((prev) => [...prev, { name: nm, role: newArtistRole.trim() || 'Saree Drapist', active: true }]);
+                setNewArtistName('');
+              }}
+              className="min-h-[42px] px-4 rounded border border-antique-gold bg-silk-warm text-primary font-label text-label-md hover:bg-gold-container/50"
+            >
+              + Add Artist
+            </button>
           </div>
         </section>
       </form>

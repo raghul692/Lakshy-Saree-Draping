@@ -33,13 +33,24 @@ export default function Gallery() {
 
   const [searchParams, setSearchParams] = useSearchParams();
   const { looks, reloadLookbook } = usePortfolioLookbook();
-  const { savedCount, isSaved, toggleSave } = useShortlist();
+  const { savedCount, isSaved, toggleSave, importKeys } = useShortlist();
   const { settings } = useSiteConfig();
 
   const [activeCollection, setActiveCollection] = useState('All Looks');
   const [serviceFilter, setServiceFilter] = useState('all');
   const [savedOnly, setSavedOnly] = useState(false);
   const [shortlistOpen, setShortlistOpen] = useState(false);
+  const [sharedKeysBanner, setSharedKeysBanner] = useState([]);
+
+  React.useEffect(() => {
+    const raw = searchParams.get('shortlist');
+    if (!raw || !looks.length) return;
+    const keys = raw.split(',').map((k) => k.trim()).filter(Boolean);
+    const valid = keys.filter((k) => looks.some((l) => l.lookKey === k));
+    if (valid.length) {
+      setSharedKeysBanner(valid);
+    }
+  }, [searchParams, looks]);
 
   const lookParam = searchParams.get('look');
   const quickViewIndex = useMemo(() => {
@@ -191,6 +202,39 @@ export default function Gallery() {
                 <span className="tabular-nums">Saved Looks ({savedCount})</span>
               </button>
             </div>
+
+            {sharedKeysBanner.length > 0 && (
+              <div className="bg-gold-container/70 border border-antique-gold rounded-lg px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-2.5">
+                  <span className="material-symbols-outlined text-primary" aria-hidden="true">auto_awesome</span>
+                  <p className="font-body text-body-sm text-on-gold-container">
+                    <strong>Shared Bridal Shortlist ({sharedKeysBanner.length} look{sharedKeysBanner.length === 1 ? '' : 's'}):</strong> Save these curated styles to your shortlist to compare or book.
+                  </p>
+                </div>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      importKeys(sharedKeysBanner);
+                      setSavedOnly(true);
+                      setShortlistOpen(true);
+                      setSharedKeysBanner([]);
+                    }}
+                    className="min-h-[36px] px-3.5 rounded bg-primary text-on-primary font-label text-label-sm hover:bg-secondary"
+                  >
+                    Open Shared Shortlist
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setSharedKeysBanner([])}
+                    aria-label="Dismiss shared shortlist banner"
+                    className="w-8 h-8 rounded flex items-center justify-center text-on-gold-container hover:bg-surface/50"
+                  >
+                    <span className="material-symbols-outlined text-[18px]">close</span>
+                  </button>
+                </div>
+              </div>
+            )}
 
             <div className="flex flex-col md:flex-row md:items-end justify-between gap-2">
               <div>

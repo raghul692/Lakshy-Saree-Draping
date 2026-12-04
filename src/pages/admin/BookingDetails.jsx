@@ -31,6 +31,7 @@ export default function BookingDetails() {
     updateBookingStatus,
     updatePaymentStatus,
     updateBookingDetails,
+    assignArtist,
     archiveBooking,
   } = useBooking();
   const { settings, contentBlocks } = useSiteConfig();
@@ -42,6 +43,39 @@ export default function BookingDetails() {
   const [opStatus, setOpStatus] = useState('New');
   const [notifyOnStatus, setNotifyOnStatus] = useState(true);
   const [savingStatus, setSavingStatus] = useState(false);
+  const [savingArtist, setSavingArtist] = useState(false);
+
+  const artistRoster = useMemo(() => {
+    const list = Array.isArray(contentBlocks?.team_artists) && contentBlocks.team_artists.length
+      ? contentBlocks.team_artists
+      : [{ name: 'Mrs. Poonguzhali', role: 'Founder & Lead Bridal Drapist', active: true }];
+    return list.filter((a) => a.active !== false);
+  }, [contentBlocks?.team_artists]);
+
+  const artistSameDayConflicts = useMemo(() => {
+    if (!liveRec?.date || !liveRec?.assignedArtist) return [];
+    return bookings.filter(
+      (b) =>
+        !b.archived &&
+        b.ref !== liveRec.ref &&
+        b.date === liveRec.date &&
+        b.assignedArtist === liveRec.assignedArtist &&
+        b.status !== 'Cancelled' &&
+        b.status !== 'Rejected'
+    );
+  }, [bookings, liveRec]);
+
+  const handleArtistChange = async (artistName) => {
+    if (!liveRec || savingArtist) return;
+    setSavingArtist(true);
+    const res = await assignArtist(liveRec.ref, artistName);
+    setSavingArtist(false);
+    if (res.ok) {
+      showToast(artistName ? `Assigned to ${artistName}` : 'Artist assignment cleared', 'success');
+    } else {
+      showToast(res.error || 'Could not assign artist', 'error');
+    }
+  };
 
   const [paySelect, setPaySelect] = useState('Unpaid');
   const [payQuoted, setPayQuoted] = useState('');
@@ -226,6 +260,20 @@ export default function BookingDetails() {
         <div className="flex flex-col items-start md:items-end gap-2">
           <div className="flex flex-wrap items-center gap-3">
             <label className="flex items-center gap-2">
+              <span className="font-label text-label-sm text-on-surface-muted">Artist:</span>
+              <select
+                value={liveRec.assignedArtist || ''}
+                disabled={savingArtist}
+                onChange={(e) => handleArtistChange(e.target.value)}
+                className="min-h-[44px] px-3 rounded bg-surface border border-outline-strong font-label text-label-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary"
+              >
+                <option value="">Unassigned</option>
+                {artistRoster.map((a) => (
+                  <option key={a.name} value={a.name}>{a.name}</option>
+                ))}
+              </select>
+            </label>
+            <label className="flex items-center gap-2">
               <span className="font-label text-label-sm text-on-surface-muted">Pipeline:</span>
               <select
                 value={opStatus}
@@ -270,6 +318,17 @@ export default function BookingDetails() {
           )}
         </div>
       </section>
+
+      {artistSameDayConflicts.length > 0 && (
+        <div role="alert" className="bg-error-container border border-error rounded-lg p-4 flex items-start gap-3">
+          <span className="material-symbols-outlined text-error shrink-0" aria-hidden="true">warning</span>
+          <div>
+            <p className="font-title text-title-md text-on-error-container">
+              Artist Schedule Conflict: {liveRec.assignedArtist} is already assigned to {artistSameDayConflicts.length} other booking(s) on {liveRec.date} ({artistSameDayConflicts.map((c) => `${c.ref} ${c.time || ''}`.trim()).join(', ')}).
+            </p>
+          </div>
+        </div>
+      )}
 
       {sameDayOthers.length > 0 && (
         <div className="bg-warning-container border border-warning rounded-lg p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">

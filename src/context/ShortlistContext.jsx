@@ -66,6 +66,20 @@ export function ShortlistProvider({ children }) {
     showToast('Cleared Bridal Shortlist', 'info');
   }, [showToast]);
 
+  const importKeys = useCallback(
+    (keys = []) => {
+      const cleaned = Array.from(new Set(keys.map(String).filter(Boolean)));
+      if (!cleaned.length) return;
+      setSavedKeys((prev) => {
+        const merged = Array.from(new Set([...cleaned, ...prev]));
+        persist(merged);
+        return merged;
+      });
+      showToast(`Loaded ${cleaned.length} shared look${cleaned.length === 1 ? '' : 's'} into your Shortlist`);
+    },
+    [showToast]
+  );
+
   return (
     <ShortlistContext.Provider
       value={{
@@ -75,6 +89,7 @@ export function ShortlistProvider({ children }) {
         toggleSave,
         removeSaved,
         clearShortlist,
+        importKeys,
       }}
     >
       {children}

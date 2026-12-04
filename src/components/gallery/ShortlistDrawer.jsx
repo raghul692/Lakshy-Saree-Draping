@@ -5,6 +5,7 @@ import BoutiqueImage from '../common/BoutiqueImage';
 import { useShortlist } from '../../context/ShortlistContext';
 import { useSiteConfig } from '../../context/SiteConfigContext';
 import { useBooking } from '../../context/BookingContext';
+import { useToast } from '../../context/ToastContext';
 import { inferDrapeStyle } from '../../hooks/usePortfolioLookbook';
 
 export default function ShortlistDrawer({
@@ -17,18 +18,34 @@ export default function ShortlistDrawer({
   const { savedKeys, removeSaved, clearShortlist } = useShortlist();
   const { settings } = useSiteConfig();
   const { savePrePleatingDraft, saveDrapingDraft } = useBooking();
+  const { showToast } = useToast();
 
   const savedItems = savedKeys
     .map((key) => looks.find((l) => l.lookKey === key))
     .filter(Boolean);
 
+  const shareUrl =
+    typeof window !== 'undefined' && savedItems.length
+      ? `${window.location.origin}/gallery?shortlist=${encodeURIComponent(savedItems.map((it) => it.lookKey).join(','))}`
+      : '';
+
   const waNum = String(settings.studio_whatsapp || '918946092718').replace(/\D/g, '') || '918946092718';
   const waMessage = savedItems.length
     ? `Hello Mrs. Poonguzhali, here is my Bridal Saree Shortlist from Lakshy Saree Draping:\n${savedItems
         .map((it, i) => `${i + 1}. Look #${it.displayNumber} — ${it.title} (${it.fabric} · ${it.serviceBadge})`)
-        .join('\n')}\nI would like to discuss slots & styling for these sarees.`
+        .join('\n')}${shareUrl ? `\nView Shortlist: ${shareUrl}` : ''}\nI would like to discuss slots & styling for these sarees.`
     : '';
   const waHref = `https://wa.me/${waNum}?text=${encodeURIComponent(waMessage)}`;
+
+  const handleCopyShareLink = async () => {
+    if (!shareUrl) return;
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      showToast('Shareable shortlist link copied! Send it to your family or makeup artist.');
+    } catch {
+      showToast('Unable to copy automatically — please copy from the address bar.', 'info');
+    }
+  };
 
   const handleBookShortlist = (mode) => {
     if (savedItems.length === 0) return;
@@ -180,15 +197,25 @@ export default function ShortlistDrawer({
                 <span className="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_forward</span>
               </button>
             </div>
-            <a
-              href={waHref}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="min-h-[42px] px-4 rounded bg-success text-on-success font-label text-label-md inline-flex items-center justify-center gap-2 hover:opacity-90"
-            >
-              <span className="material-symbols-outlined text-[18px]" aria-hidden="true">chat</span>
-              <span>Share Shortlist on WhatsApp</span>
-            </a>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <button
+                type="button"
+                onClick={handleCopyShareLink}
+                className="min-h-[42px] px-4 rounded border border-antique-gold bg-surface text-primary font-label text-label-md inline-flex items-center justify-center gap-2 hover:bg-silk-warm"
+              >
+                <span className="material-symbols-outlined text-[18px]" aria-hidden="true">content_copy</span>
+                <span>Copy Shareable Link</span>
+              </button>
+              <a
+                href={waHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="min-h-[42px] px-4 rounded bg-success text-on-success font-label text-label-md inline-flex items-center justify-center gap-2 hover:opacity-90"
+              >
+                <span className="material-symbols-outlined text-[18px]" aria-hidden="true">chat</span>
+                <span>Share Shortlist on WhatsApp</span>
+              </a>
+            </div>
           </div>
         </>
       )}

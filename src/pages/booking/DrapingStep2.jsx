@@ -3,6 +3,7 @@ import { Link, useNavigate, Navigate } from 'react-router-dom';
 import { useBooking } from '../../context/BookingContext';
 import { useSiteConfig } from '../../context/SiteConfigContext';
 import BookingSummarySidebar from '../../components/booking/BookingSummarySidebar';
+import SlotAvailabilityPreview from '../../components/booking/SlotAvailabilityPreview';
 
 const DRAPE_STYLES = [
   { label: 'Bridal Muhurtham', note: 'Structured Kanjeevaram fold' },
@@ -191,6 +192,15 @@ export default function DrapingStep2() {
                       </span>
                     </div>
                   )}
+
+                  <div className="sm:col-span-2">
+                    <SlotAvailabilityPreview
+                      selectedDate={eventDate}
+                      onSelectDate={(iso) => setEventDate(iso)}
+                      daysCount={21}
+                      compact
+                    />
+                  </div>
 
                   <label className="flex flex-col gap-1.5">
                     <span className="font-label text-label-md text-on-surface">Preferred Draping Time *</span>

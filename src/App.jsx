@@ -1,5 +1,6 @@
 import React, { Suspense, lazy, useEffect } from 'react';
-import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
+import { flushSync } from 'react-dom';
+import { BrowserRouter, Routes, Route, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { Analytics } from '@vercel/analytics/react';
 import { SpeedInsights } from '@vercel/speed-insights/react';
 import { AdminAuthProvider } from './context/AdminAuthContext';
@@ -73,6 +74,47 @@ function AnalyticsTracker() {
   return null;
 }
 
+function ViewTransitionObserver() {
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    if (typeof document === 'undefined' || typeof document.startViewTransition !== 'function') return undefined;
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return undefined;
+
+    const onClick = (e) => {
+      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      const anchor = e.target?.closest?.('a[href]');
+      if (!anchor) return;
+      if (anchor.target && anchor.target !== '_self') return;
+      if (anchor.hasAttribute('download')) return;
+
+      const href = anchor.getAttribute('href');
+      if (!href || href.startsWith('#') || href.startsWith('mailto:') || href.startsWith('tel:')) return;
+
+      let url;
+      try {
+        url = new URL(href, window.location.origin);
+      } catch {
+        return;
+      }
+      if (url.origin !== window.location.origin) return;
+      if (url.pathname === window.location.pathname && url.search === window.location.search) return;
+
+      e.preventDefault();
+      document.startViewTransition(() => {
+        flushSync(() => {
+          navigate(url.pathname + url.search + url.hash);
+        });
+      });
+    };
+
+    document.addEventListener('click', onClick);
+    return () => document.removeEventListener('click', onClick);
+  }, [navigate]);
+
+  return null;
+}
+
 export default function App() {
   return (
     <ToastProvider>
@@ -83,6 +125,7 @@ export default function App() {
               <ShortlistProvider>
                 <BrowserRouter>
                 <AnalyticsTracker />
+                <ViewTransitionObserver />
                 <Analytics />
                 <SpeedInsights />
                 <TopProgressBar />

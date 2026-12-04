@@ -1,9 +1,11 @@
-import React, { useMemo } from 'react';
+import React, { Suspense, lazy, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import AdminLayout from '../../components/layout/AdminLayout';
 import { useBooking } from '../../context/BookingContext';
 import { useSiteConfig } from '../../context/SiteConfigContext';
 import PulseBadge from '../../components/loaders/PulseBadge';
+
+const AdminAnalyticsCharts = lazy(() => import('../../components/admin/AdminAnalyticsCharts'));
 
 const STATUS_STYLE = {
   New: 'bg-gold-container text-on-gold-container border border-antique-gold',
@@ -174,6 +176,11 @@ export default function Overview() {
             </div>
           ))}
         </section>
+
+        {/* Business Analytics & Peak Season Heatmap */}
+        <Suspense fallback={<div className="h-52 rounded-lg bg-surface-container animate-pulse" />}>
+          <AdminAnalyticsCharts bookings={bookings} blockedDates={blockedDates} />
+        </Suspense>
 
         <div className="grid grid-cols-1 xl:grid-cols-12 gap-6">
           <section className="xl:col-span-8 bg-surface border border-outline rounded-lg overflow-hidden flex flex-col">

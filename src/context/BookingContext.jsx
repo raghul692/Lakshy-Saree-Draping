@@ -60,6 +60,7 @@ function mapDbRowToBooking(row) {
     advanceAmount: row.advance_amount || '',
     balanceDue: typeof row.balance_due === 'number' ? row.balance_due : Math.max(0, quotedNum - advanceNum),
     archived: Boolean(row.archived),
+    assignedArtist: row.assigned_artist || '',
     timeline: Array.isArray(row.timeline) ? row.timeline : [],
     source: row.source || 'website',
     updatedAt: row.updated_at || row.created_at,
@@ -187,7 +188,7 @@ export function BookingProvider({ children }) {
     return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')} ${now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
   };
 
-  const submitBooking = useCallback((payload) => {
+  const submitBooking = useCallback(async (payload) => {
     const ref = generateUniqueRef();
     const submittedAt = formatNowLabel();
     const initialTimeline = [
@@ -197,44 +198,83 @@ export function BookingProvider({ children }) {
         time: submittedAt,
       },
     ];
+    const { turnstileToken = '', honeypot = '', ...cleanPayload } = payload || {};
     const record = {
       ref,
       status: 'New',
       paymentStatus: 'Unpaid',
       archived: false,
+      assignedArtist: '',
       submittedAt,
       timeline: initialTimeline,
       source: 'website',
-      ...payload,
+      ...cleanPayload,
     };
 
     if (isSupabaseConfigured) {
-      const dbPayload = {
-        ref: record.ref,
-        service: record.service || 'Saree Service',
-        service_mode:
-          record.serviceMode ||
-          (String(record.service || '').toLowerCase().includes('drap') ? 'draping' : 'pre-pleating'),
-        name: record.name || 'Customer',
-        cc: record.cc || '+91',
-        phone: record.phone || '',
-        email: record.email || '',
-        contact_method: record.contactMethod || 'WhatsApp',
-        date: record.date || '',
-        time: record.time || '',
-        qty_label: record.qtyLabel || '',
-        extra: record.extra || '',
-        submitted_at: submittedAt,
-        status: 'New',
-        payment_status: 'Unpaid',
-        archived: false,
-        timeline: initialTimeline,
-        source: 'website',
-        details: payload,
-      };
-      getSupabase().then((supabase) => {
-        if (!supabase) return;
-        supabase.from('bookings').insert([dbPayload]).then(({ error }) => {
+      const supabase = await getSupabase();
+      if (supabase) {
+        const edgePayload = {
+          ref: record.ref,
+          service: record.service || 'Saree Service',
+          serviceMode:
+            record.serviceMode ||
+            (String(record.service || '').toLowerCase().includes('drap') ? 'draping' : 'pre-pleating'),
+          name: record.name || 'Customer',
+          cc: record.cc || '+91',
+          phone: record.phone || '',
+          email: record.email || '',
+          contactMethod: record.contactMethod || 'WhatsApp',
+          date: record.date || '',
+          time: record.time || '',
+          qtyLabel: record.qtyLabel || '',
+          extra: record.extra || '',
+          submittedAt,
+          turnstileToken,
+          honeypot,
+          details: cleanPayload,
+        };
+
+        let savedViaEdge = false;
+        try {
+          const { data: fnData, error: fnErr } = await supabase.functions.invoke('booking-submit', {
+            body: edgePayload,
+          });
+          if (!fnErr && fnData?.ok) {
+            savedViaEdge = true;
+            if (fnData.ref) record.ref = fnData.ref;
+          } else if (fnData?.error && fnErr?.context?.status && fnErr.context.status >= 400 && fnErr.context.status < 500) {
+            throw new Error(fnData.error);
+          }
+        } catch (err) {
+          if (err?.message && !String(err.message).includes('FunctionsFetchError') && !String(err.message).includes('Failed to send')) {
+            throw err;
+          }
+        }
+
+        if (!savedViaEdge) {
+          const dbPayload = {
+            ref: record.ref,
+            service: edgePayload.service,
+            service_mode: edgePayload.serviceMode,
+            name: edgePayload.name,
+            cc: edgePayload.cc,
+            phone: edgePayload.phone,
+            email: edgePayload.email,
+            contact_method: edgePayload.contactMethod,
+            date: edgePayload.date,
+            time: edgePayload.time,
+            qty_label: edgePayload.qtyLabel,
+            extra: edgePayload.extra,
+            submitted_at: submittedAt,
+            status: 'New',
+            payment_status: 'Unpaid',
+            archived: false,
+            timeline: initialTimeline,
+            source: 'website',
+            details: cleanPayload,
+          };
+          const { error } = await supabase.from('bookings').insert([dbPayload]);
           if (!error) {
             supabase.functions
               .invoke('booking-notify', {
@@ -251,8 +291,8 @@ export function BookingProvider({ children }) {
               })
               .catch(() => {});
           }
-        });
-      });
+        }
+      }
     }
 
     writeJson(KEYS.LAST_BOOKING, record);
@@ -630,6 +670,30 @@ export function BookingProvider({ children }) {
     [contentBlocks?.whatsapp_templates?.booking_confirmation]
   );
 
+  const assignArtist = useCallback(
+    async (ref, artistName) => {
+      const target = bookings.find((b) => b.ref === ref);
+      const time = formatNowLabel();
+      return mutateBooking(
+        ref,
+        { assignedArtist: artistName },
+        { assigned_artist: artistName },
+        {
+          action: 'BOOKING_ARTIST_ASSIGNED',
+          summary: `Assigned ${artistName || 'Unassigned'} to ${ref}`,
+          beforeData: { assignedArtist: target?.assignedArtist || '' },
+          afterData: { assignedArtist: artistName },
+          timelineEvent: {
+            title: artistName ? `Artist Assigned: ${artistName}` : 'Artist Unassigned',
+            desc: artistName ? `Scheduled with ${artistName}` : 'Artist assignment cleared',
+            time,
+          },
+        }
+      );
+    },
+    [bookings, mutateBooking]
+  );
+
   return (
     <BookingContext.Provider
       value={{
@@ -648,6 +712,7 @@ export function BookingProvider({ children }) {
         updateBookingStatus,
         updatePaymentStatus,
         updateBookingDetails,
+        assignArtist,
         archiveBooking,
         bulkMutateBookings,
         getBookingByRef,

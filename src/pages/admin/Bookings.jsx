@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { Suspense, lazy, useState, useMemo, useEffect } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import AdminLayout from '../../components/layout/AdminLayout';
 import ModalDialog from '../../components/common/ModalDialog';
@@ -9,6 +9,8 @@ import PullToRefresh from '../../components/motion/PullToRefresh';
 import SkeletonLoader from '../../components/loaders/SkeletonLoader';
 import useInfiniteScroll from '../../hooks/useInfiniteScroll';
 import { buildCsvString, triggerFileDownload } from '../../lib/csvExport';
+
+const BookingKanbanBoard = lazy(() => import('../../components/admin/BookingKanbanBoard'));
 
 const STATUS_TABS = [
   'All',
@@ -43,11 +45,13 @@ const PAY_BADGE = {
 };
 
 export default function Bookings() {
-  const { bookings, fetchAdminBookings, createManualBooking, bulkMutateBookings } = useBooking();
+  const { bookings, fetchAdminBookings, createManualBooking, bulkMutateBookings, updateBookingStatus } = useBooking();
   const { showToast } = useToast();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
 
+  const [viewMode, setViewMode] = useState('table');
+  const [kanbanBusyRef, setKanbanBusyRef] = useState('');
   const [activeStatus, setActiveStatus] = useState('All');
   const [query, setQuery] = useState('');
   const [serviceFilter, setServiceFilter] = useState('All');
@@ -265,6 +269,24 @@ export default function Bookings() {
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2.5">
+              <div className="inline-flex rounded border border-outline-strong bg-surface p-0.5">
+                {[
+                  ['table', 'Table', 'list_alt'],
+                  ['kanban', 'Kanban', 'dashboard'],
+                ].map(([mode, label, icon]) => (
+                  <button
+                    key={mode}
+                    type="button"
+                    onClick={() => setViewMode(mode)}
+                    className={`min-h-[38px] px-3 rounded font-label text-label-sm inline-flex items-center gap-1.5 ${
+                      viewMode === mode ? 'bg-primary text-on-primary' : 'text-on-surface-muted hover:text-primary'
+                    }`}
+                  >
+                    <span className="material-symbols-outlined text-[16px]" aria-hidden="true">{icon}</span>
+                    <span>{label}</span>
+                  </button>
+                ))}
+              </div>
               <button
                 type="button"
                 onClick={() => handleExportCsv(filteredRows)}
@@ -442,6 +464,24 @@ export default function Bookings() {
             </div>
           ) : (
             <>
+              {viewMode === 'kanban' ? (
+                <Suspense fallback={<div className="h-72 rounded-lg bg-surface-container animate-pulse" />}>
+                  <BookingKanbanBoard
+                    rows={filteredRows}
+                    busyRef={kanbanBusyRef}
+                    onMoveStatus={async (ref, targetStatus, item) => {
+                      setKanbanBusyRef(ref);
+                      const res = await updateBookingStatus(ref, targetStatus, {
+                        notifyCustomer: Boolean(item?.email),
+                      });
+                      setKanbanBusyRef('');
+                      if (res.ok) showToast(`Moved ${ref} to ${targetStatus}`);
+                      else showToast(res.error || 'Could not update status', 'error');
+                    }}
+                  />
+                </Suspense>
+              ) : (
+              <>
               {/* Desktop Ledger Table */}
               <div className="hidden md:block bg-surface border border-outline rounded-lg overflow-x-auto">
                 <table className="w-full text-left border-collapse">
@@ -584,6 +624,8 @@ export default function Bookings() {
                 <div ref={sentinelRef} className="py-2 flex flex-col gap-3">
                   {isLoadingMore && <SkeletonLoader rows={2} />}
                 </div>
+              )}
+              </>
               )}
             </>
           )}

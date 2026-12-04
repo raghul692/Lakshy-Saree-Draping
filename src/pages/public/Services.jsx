@@ -1,10 +1,13 @@
-import React from 'react';
+import React, { Suspense, lazy } from 'react';
 import { Link } from 'react-router-dom';
 import PublicLayout from '../../components/layout/PublicLayout';
 import TiltCard from '../../components/motion/TiltCard';
-import PriceEstimator from '../../components/services/PriceEstimator';
 import usePageMeta from '../../hooks/usePageMeta';
 import { useSiteConfig } from '../../context/SiteConfigContext';
+
+const PriceEstimator = lazy(() => import('../../components/services/PriceEstimator'));
+const TrousseauBuilder = lazy(() => import('../../components/services/TrousseauBuilder'));
+const SlotAvailabilityPreview = lazy(() => import('../../components/booking/SlotAvailabilityPreview'));
 
 export default function Services() {
   usePageMeta({
@@ -258,7 +261,11 @@ export default function Services() {
             </article>
           </section>
 
-          <PriceEstimator />
+          <Suspense fallback={<div className="h-48 rounded-lg bg-surface-container animate-pulse" />}>
+            <PriceEstimator />
+            <TrousseauBuilder />
+            <SlotAvailabilityPreview />
+          </Suspense>
         </div>
       </section>
     </PublicLayout>

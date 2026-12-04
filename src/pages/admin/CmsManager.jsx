@@ -484,15 +484,32 @@ export default function CmsManager() {
                 <input type="checkbox" checked={gFeatured} onChange={(e) => setGFeatured(e.target.checked)} className="rounded text-primary" />
                 <span className="font-label text-label-sm text-on-surface">Mark as Featured Portfolio Piece</span>
               </label>
-              <label className="flex flex-col gap-1">
-                <span className="font-label text-label-sm">Image File (Auto-compressed to WebP) *</span>
-                <input
-                  type="file"
-                  accept="image/*"
-                  onChange={(e) => handleFilePick(e.target.files?.[0] || null)}
-                  className="text-body-sm"
-                />
-              </label>
+              <div
+                onDragOver={(e) => e.preventDefault()}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  const dropped = e.dataTransfer?.files?.[0];
+                  if (dropped) handleFilePick(dropped);
+                }}
+                className="flex flex-col gap-2"
+              >
+                <span className="font-label text-label-sm">Image File (Drag &amp; Drop or Browse · Auto-WebP) *</span>
+                <label className="cursor-pointer rounded-lg border-2 border-dashed border-antique-gold/60 bg-silk-warm/40 hover:bg-silk-warm/70 p-4 text-center flex flex-col items-center gap-1.5 transition-colors">
+                  <span className="material-symbols-outlined text-primary text-headline-md" aria-hidden="true">cloud_download</span>
+                  <span className="font-label text-label-sm text-primary">
+                    {gFile ? `${gFile.name} (${Math.round(gFile.size / 1024)} KB)` : 'Drop saree photo here or click to browse'}
+                  </span>
+                  <span className="font-body text-[11px] text-on-surface-muted">
+                    JPG, PNG, or WebP up to 10 MB — compressed automatically before upload
+                  </span>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={(e) => handleFilePick(e.target.files?.[0] || null)}
+                    className="sr-only"
+                  />
+                </label>
+              </div>
               {gPreviewUrl && (
                 <div className="rounded border border-antique-gold/40 overflow-hidden bg-surface-container">
                   <img src={gPreviewUrl} alt="Upload preview" className="w-full h-36 object-cover" />
