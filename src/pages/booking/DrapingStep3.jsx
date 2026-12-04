@@ -100,7 +100,7 @@ export default function DrapingStep3() {
                       required
                       value={venueName}
                       onChange={(e) => setVenueName(e.target.value)}
-                      placeholder="e.g., Kalyana Mantapa or Hotel Name"
+                      placeholder="e.g., Kalyana Mandapam or Hotel Name"
                       className="w-full min-h-[44px] px-3.5 py-2.5 rounded bg-surface border border-outline-strong text-on-surface font-body text-body-md focus:border-primary focus:ring-1 focus:ring-primary"
                     />
                   </label>
@@ -111,7 +111,7 @@ export default function DrapingStep3() {
                       required
                       value={venueArea}
                       onChange={(e) => setVenueArea(e.target.value)}
-                      placeholder="e.g., Chengalpattu / Kancheepuram"
+                      placeholder="e.g., Chengalpattu / Chennai / Kanchipuram"
                       className="w-full min-h-[44px] px-3.5 py-2.5 rounded bg-surface border border-outline-strong text-on-surface font-body text-body-md focus:border-primary focus:ring-1 focus:ring-primary"
                     />
                   </label>

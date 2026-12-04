@@ -4,7 +4,7 @@ export const DEFAULT_WHATSAPP_TEMPLATES = {
   admin_status_update:
     'Hello {name}, regarding your Lakshy Saree Draping request {ref} ({status}). Studio contact: {phone}',
   appointment_reminder:
-    'Namaste {name}, gentle reminder for your Lakshy Saree Draping appointment tomorrow ({date}{time}) — Ref: {ref}.',
+    'Namaste {name}, gentle reminder for your Lakshy Saree Draping appointment tomorrow ({date} {time}) — Ref: {ref}.',
   look_enquiry:
     'Namaste Mrs. Poonguzhali! I loved Look #{lookNumber}: "{lookTitle}" ({fabric} · Est. from ₹{price}) from your Lookbook Gallery and would like to enquire about availability.',
 };
@@ -21,6 +21,7 @@ export function formatWaTemplate(template, vars = {}) {
       return val === undefined || val === null ? '' : String(val);
     })
     .replace(/[ \t]+\n/g, '\n')
+    .replace(/[ \t]+\)/g, ')')
     .replace(/\n{3,}/g, '\n\n')
     .trim();
 }

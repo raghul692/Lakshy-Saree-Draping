@@ -85,7 +85,7 @@ export default function Contact() {
                   <h2 className="font-label text-label-md uppercase text-on-surface-muted">Working Hours</h2>
                   <p className="font-body text-body-md text-on-surface">{settings.working_hours || '9:00 AM – 6:00 PM IST'}</p>
                   <p className="font-body text-body-sm text-on-surface-muted mt-1">
-                    Early-morning bridal Muhurtham appointments available by appointment outside regular studio hours. Weekly off day: Not decided.
+                    Early-morning bridal Muhurtham appointments are available by prior arrangement outside regular studio hours. Open all week by appointment.
                   </p>
                 </div>
               </div>

@@ -129,7 +129,7 @@ serve(async (req) => {
             <li><strong>Date:</strong> ${date || 'To be confirmed'}</li>
           </ul>
           <p style="font-family: sans-serif; font-size: 14px;">
-            Track live updates & payment summary anytime at
+            Track live updates &amp; your payment summary anytime at
             <a href="https://lakshysareedraping.vercel.app/track-booking?ref=${encodeURIComponent(ref)}">Track Booking</a>.
           </p>
         </div>

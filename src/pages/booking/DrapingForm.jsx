@@ -325,7 +325,7 @@ export default function DrapingForm() {
                           type="text"
                           value={venue}
                           onChange={(e) => setVenue(e.target.value)}
-                          placeholder="e.g., Kalyana Mantapa / Hotel"
+                          placeholder="e.g., Kalyana Mandapam or Hotel"
                           className="w-full min-h-[44px] px-3.5 py-2.5 rounded bg-surface border border-outline-strong text-on-surface font-body text-body-md focus:border-primary focus:ring-1 focus:ring-primary"
                         />
                       </label>
@@ -335,7 +335,7 @@ export default function DrapingForm() {
                           type="text"
                           value={area}
                           onChange={(e) => setArea(e.target.value)}
-                          placeholder="e.g., Chengalpattu / Kancheepuram"
+                          placeholder="e.g., Chengalpattu / Chennai / Kanchipuram"
                           className="w-full min-h-[44px] px-3.5 py-2.5 rounded bg-surface border border-outline-strong text-on-surface font-body text-body-md focus:border-primary focus:ring-1 focus:ring-primary"
                         />
                       </label>

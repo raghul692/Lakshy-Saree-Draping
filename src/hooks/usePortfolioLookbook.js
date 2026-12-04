@@ -95,7 +95,7 @@ export function computeLookMeta(item) {
       ? [
           'Calibrated 6-pleat waist & shoulder fall tailored to height',
           'Zari-safe warm steam finish with acid-free travel box fold',
-          'Ready in 24–48 hrs (12h express priority option available)',
+          'Ready in 24–48 hrs (12-hour express priority option available)',
         ]
       : isMadisar
         ? [
