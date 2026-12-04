@@ -150,7 +150,7 @@ export default function CommandPalette({ open, onClose }) {
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Jump to admin page, action, or search LSD-2026-XXXX / phone / client..."
+            placeholder="Jump to admin page, action, or search e.g., LSD-2026-0042 / phone / client..."
             aria-label="Command palette search"
             className="flex-1 bg-transparent font-body text-body-md text-on-surface focus:outline-none"
           />

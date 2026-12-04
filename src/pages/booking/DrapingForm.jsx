@@ -151,11 +151,12 @@ export default function DrapingForm() {
                         </span>
                         <input
                           type="tel"
-                          inputMode="numeric"
+                          inputMode="tel"
+                          autoComplete="tel"
                           required
                           value={phone}
                           onChange={(e) => setPhone(e.target.value)}
-                          placeholder="98450 12345"
+                          placeholder="e.g., 98450 12345"
                           className="flex-1 min-w-0 w-full min-h-[44px] px-3.5 py-2.5 rounded-r bg-surface border border-outline-strong text-on-surface font-mono text-mono-md focus:border-primary focus:ring-1 focus:ring-primary"
                         />
                       </div>
@@ -164,9 +165,11 @@ export default function DrapingForm() {
                       <span className="font-label text-label-md text-on-surface">Email Address (optional)</span>
                       <input
                         type="email"
+                        inputMode="email"
+                        autoComplete="email"
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
-                        placeholder="name@example.com"
+                        placeholder="e.g., priya.sundar@gmail.com"
                         className="w-full min-h-[44px] px-3.5 py-2.5 rounded bg-surface border border-outline-strong text-on-surface font-body text-body-md focus:border-primary focus:ring-1 focus:ring-primary"
                       />
                     </label>

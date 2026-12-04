@@ -235,7 +235,7 @@ export default function ReviewsModeration() {
                       type="text"
                       value={verifyRefDraft}
                       onChange={(e) => setVerifyRefDraft(e.target.value)}
-                      placeholder="LSD-2026-XXXX"
+                      placeholder="e.g., LSD-2026-0042"
                       className="min-h-[38px] px-3 rounded border border-outline-strong bg-surface font-mono text-body-sm"
                     />
                     <button type="button" onClick={() => handleVerifyRef(rev)} className="min-h-[38px] px-4 rounded bg-primary text-on-primary font-label text-label-sm">

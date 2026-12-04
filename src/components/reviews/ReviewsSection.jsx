@@ -515,7 +515,7 @@ export default function ReviewsSection({ defaultService = 'All', compact = false
                     type="text"
                     value={bookingRef}
                     onChange={(e) => setBookingRef(e.target.value)}
-                    placeholder="LSD-2026-XXXX"
+                    placeholder="e.g., LSD-2026-0042"
                     className="min-h-[44px] px-3.5 rounded bg-surface border border-outline-strong text-on-surface font-mono text-mono-md uppercase"
                   />
                 </label>

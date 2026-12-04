@@ -12,6 +12,10 @@ export default function Contact() {
     title: 'Contact & Studio Location | Lakshy Saree Draping',
     description: 'Reach Mrs. Poonguzhali on WhatsApp or phone for saree pre-pleating and bridal draping enquiries in Chengalpattu and Chennai.',
   });
+  const [name, setName] = useState('');
+  const [phone, setPhone] = useState('');
+  const [message, setMessage] = useState('');
+  const [formErr, setFormErr] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const navigate = useNavigate();
   const { showToast } = useToast();
@@ -19,6 +23,21 @@ export default function Contact() {
   const handleSubmit = (e) => {
     e.preventDefault();
     if (submitting) return;
+    const rawDigits = phone.replace(/\D/g, '');
+    const digits = rawDigits.length === 12 && rawDigits.startsWith('91') ? rawDigits.slice(2) : rawDigits;
+    if (!name.trim()) {
+      setFormErr('Please enter your name.');
+      return;
+    }
+    if (!/^[6-9]\d{9}$/.test(digits)) {
+      setFormErr('Please enter a valid 10-digit Indian mobile number.');
+      return;
+    }
+    if (!message.trim()) {
+      setFormErr('Please enter your enquiry message.');
+      return;
+    }
+    setFormErr('');
     setSubmitting(true);
     setTimeout(() => {
       showToast('Enquiry sent! We will respond within 3 business days.');
@@ -122,13 +141,21 @@ export default function Contact() {
               <Link to="/booking/draping" className="text-primary underline">Bridal &amp; Event Draping</Link> forms.
             </p>
 
-            <form onSubmit={handleSubmit} className="flex flex-col gap-5">
+            <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-5">
+              {formErr && (
+                <div role="alert" className="bg-error-container border border-error rounded-lg p-3.5 text-body-sm text-on-error-container">
+                  {formErr}
+                </div>
+              )}
               <label className="flex flex-col gap-1.5">
                 <span className="font-label text-label-md text-on-surface">Your Name *</span>
                 <input
                   type="text"
                   required
-                  placeholder="Enter your name"
+                  autoComplete="name"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  placeholder="e.g., Priya Sundar"
                   className="w-full min-h-[44px] px-3.5 py-2.5 rounded bg-surface border border-outline-strong text-on-surface font-body text-body-md focus:border-primary focus:ring-1 focus:ring-primary"
                 />
               </label>
@@ -141,9 +168,12 @@ export default function Contact() {
                   </span>
                   <input
                     type="tel"
-                    inputMode="numeric"
+                    inputMode="tel"
+                    autoComplete="tel"
                     required
-                    placeholder="98765 43210"
+                    value={phone}
+                    onChange={(e) => setPhone(e.target.value)}
+                    placeholder="e.g., 98765 43210"
                     className="w-full min-h-[44px] px-3.5 py-2.5 rounded-r bg-surface border border-outline-strong text-on-surface font-mono text-mono-md focus:border-primary focus:ring-1 focus:ring-primary"
                   />
                 </div>
@@ -154,7 +184,9 @@ export default function Contact() {
                 <textarea
                   rows={4}
                   required
-                  placeholder="How can we assist you?"
+                  value={message}
+                  onChange={(e) => setMessage(e.target.value)}
+                  placeholder="Share your event date, saree count, or question..."
                   className="w-full px-3.5 py-2.5 rounded bg-surface border border-outline-strong text-on-surface font-body text-body-md focus:border-primary focus:ring-1 focus:ring-primary"
                 />
               </label>

@@ -40,7 +40,7 @@ export default function TrackBooking() {
     const cleanRef = refInput.trim().toUpperCase();
     const cleanDigits = phoneInput.replace(/\D/g, '').slice(-10);
     if (!cleanRef || cleanDigits.length < 7) {
-      setError('Please enter your Booking Reference (e.g., LSD-2026-XXXX) and mobile number.');
+      setError('Please enter your Booking Reference (e.g., LSD-2026-0042) and registered 10-digit mobile number.');
       setResult(null);
       return;
     }
@@ -120,7 +120,7 @@ export default function TrackBooking() {
               type="text"
               value={refInput}
               onChange={(e) => setRefInput(e.target.value.toUpperCase())}
-              placeholder="LSD-2026-XXXX"
+              placeholder="e.g., LSD-2026-0042"
               className="w-full min-h-[44px] px-3.5 rounded bg-surface border border-outline-strong text-on-surface font-mono text-mono-md uppercase focus:border-primary focus:ring-1 focus:ring-primary"
             />
           </label>
@@ -128,10 +128,11 @@ export default function TrackBooking() {
             <span className="font-label text-label-md text-on-surface">Mobile Number *</span>
             <input
               type="tel"
-              inputMode="numeric"
+              inputMode="tel"
+              autoComplete="tel"
               value={phoneInput}
               onChange={(e) => setPhoneInput(e.target.value)}
-              placeholder="98765 43210"
+              placeholder="e.g., 98765 43210"
               className="w-full min-h-[44px] px-3.5 rounded bg-surface border border-outline-strong text-on-surface font-mono text-mono-md focus:border-primary focus:ring-1 focus:ring-primary"
             />
           </label>

@@ -490,7 +490,7 @@ export default function BookingDetails() {
                   min="0"
                   value={payQuoted}
                   onChange={(e) => setPayQuoted(e.target.value)}
-                  placeholder="0"
+                  placeholder="e.g., 3500"
                   className="min-h-[44px] px-3 rounded bg-surface border border-outline-strong font-mono text-mono-md tabular-nums"
                 />
               </label>
@@ -501,7 +501,7 @@ export default function BookingDetails() {
                   min="0"
                   value={payAdvance}
                   onChange={(e) => setPayAdvance(e.target.value)}
-                  placeholder="0"
+                  placeholder="e.g., 1000"
                   className="min-h-[44px] px-3 rounded bg-surface border border-outline-strong font-mono text-mono-md tabular-nums"
                 />
               </label>

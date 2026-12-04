@@ -249,10 +249,12 @@ export default function ProfileSettings() {
                   <input
                     type="text"
                     inputMode="numeric"
+                    autoComplete="one-time-code"
+                    aria-label="6-digit authenticator code"
                     maxLength={6}
                     value={totpVerifyCode}
                     onChange={(e) => setTotpVerifyCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                    placeholder="123456"
+                    placeholder="000000"
                     className="w-36 min-h-[42px] px-3 rounded border border-outline-strong bg-surface font-mono text-center tracking-widest"
                   />
                   <button type="submit" disabled={mfaBusy} className="min-h-[42px] px-4 rounded bg-primary text-on-primary font-label text-label-sm">

@@ -655,11 +655,11 @@ export default function Bookings() {
           </label>
           <label className="flex flex-col gap-1">
             <span className="font-label text-label-sm">Mobile Number *</span>
-            <input type="tel" required value={mPhone} onChange={(e) => setMPhone(e.target.value)} placeholder="10-digit mobile" className="min-h-[44px] px-3 rounded border border-outline-strong bg-surface font-mono" />
+            <input type="tel" inputMode="tel" autoComplete="tel" required value={mPhone} onChange={(e) => setMPhone(e.target.value)} placeholder="e.g., 98765 43210" className="min-h-[44px] px-3 rounded border border-outline-strong bg-surface font-mono" />
           </label>
           <label className="flex flex-col gap-1">
             <span className="font-label text-label-sm">Customer Email (Optional)</span>
-            <input type="email" value={mEmail} onChange={(e) => setMEmail(e.target.value)} placeholder="client@example.com" className="min-h-[44px] px-3 rounded border border-outline-strong bg-surface" />
+            <input type="email" inputMode="email" autoComplete="email" value={mEmail} onChange={(e) => setMEmail(e.target.value)} placeholder="e.g., kavitha.n@gmail.com" className="min-h-[44px] px-3 rounded border border-outline-strong bg-surface" />
           </label>
           <label className="flex flex-col gap-1">
             <span className="font-label text-label-sm">Booking Source</span>
@@ -706,11 +706,11 @@ export default function Bookings() {
           </label>
           <label className="flex flex-col gap-1">
             <span className="font-label text-label-sm">Quoted Amount (INR)</span>
-            <input type="number" min="0" value={mQuoted} onChange={(e) => setMQuoted(e.target.value)} className="min-h-[44px] px-3 rounded border border-outline-strong bg-surface font-mono" />
+            <input type="number" min="0" value={mQuoted} onChange={(e) => setMQuoted(e.target.value)} placeholder="e.g., 3500" className="min-h-[44px] px-3 rounded border border-outline-strong bg-surface font-mono" />
           </label>
           <label className="flex flex-col gap-1">
             <span className="font-label text-label-sm">Advance Paid (INR)</span>
-            <input type="number" min="0" value={mAdvance} onChange={(e) => setMAdvance(e.target.value)} className="min-h-[44px] px-3 rounded border border-outline-strong bg-surface font-mono" />
+            <input type="number" min="0" value={mAdvance} onChange={(e) => setMAdvance(e.target.value)} placeholder="e.g., 1000" className="min-h-[44px] px-3 rounded border border-outline-strong bg-surface font-mono" />
           </label>
           <label className="sm:col-span-2 flex flex-col gap-1">
             <span className="font-label text-label-sm">Notes / Venue / Fabric Details</span>

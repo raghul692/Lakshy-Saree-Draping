@@ -19,7 +19,8 @@ export default function DrapingStep1() {
   const handleSubmit = (e) => {
     e.preventDefault();
     if (settings.pause_new_bookings) return;
-    const digits = phone.replace(/\D/g, '');
+    const rawDigits = phone.replace(/\D/g, '');
+    const digits = cc === '+91' && rawDigits.length === 12 && rawDigits.startsWith('91') ? rawDigits.slice(2) : rawDigits;
     const phoneValid = cc === '+91' ? /^[6-9]\d{9}$/.test(digits) : digits.length >= 7 && digits.length <= 15;
     const nameValid = Boolean(name.trim());
     const valid = nameValid && phoneValid;
@@ -28,7 +29,7 @@ export default function DrapingStep1() {
       saveDrapingDraft({
         name: name.trim(),
         cc,
-        phone: phone.trim(),
+        phone: digits,
         email: email.trim(),
         contactMethod,
       });
@@ -115,6 +116,8 @@ export default function DrapingStep1() {
                   <input
                     type="text"
                     required
+                    autoComplete="name"
+                    aria-invalid={errors.name ? 'true' : undefined}
                     value={name}
                     onChange={(e) => setName(e.target.value)}
                     placeholder="e.g., Ananya Krishnan"
@@ -140,11 +143,13 @@ export default function DrapingStep1() {
                     </select>
                     <input
                       type="tel"
-                      inputMode="numeric"
+                      inputMode="tel"
+                      autoComplete="tel"
                       required
+                      aria-invalid={errors.phone ? 'true' : undefined}
                       value={phone}
                       onChange={(e) => setPhone(e.target.value)}
-                      placeholder="98450 12345"
+                      placeholder="e.g., 98450 12345"
                       className="flex-1 min-w-0 w-full min-h-[44px] px-3.5 py-2.5 rounded-r bg-surface border border-outline-strong text-on-surface font-mono text-mono-md focus:border-primary focus:ring-1 focus:ring-primary"
                     />
                   </div>
@@ -155,9 +160,11 @@ export default function DrapingStep1() {
                   <span className="font-label text-label-md text-on-surface">Email Address (optional)</span>
                   <input
                     type="email"
+                    inputMode="email"
+                    autoComplete="email"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    placeholder="name@example.com"
+                    placeholder="e.g., priya.sundar@gmail.com"
                     className="w-full min-h-[44px] px-3.5 py-2.5 rounded bg-surface border border-outline-strong text-on-surface font-body text-body-md focus:border-primary focus:ring-1 focus:ring-primary"
                   />
                 </label>
