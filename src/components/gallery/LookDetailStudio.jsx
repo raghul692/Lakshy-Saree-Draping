@@ -21,6 +21,9 @@ export default function LookDetailStudio({
   const { isSaved, toggleSave } = useShortlist();
 
   const [zoomed, setZoomed] = useState(false);
+  const [loupeEnabled, setLoupeEnabled] = useState(false);
+  const [loupePos, setLoupePos] = useState({ active: false, x: 50, y: 50 });
+  const stageRef = useRef(null);
   const touchStartX = useRef(null);
   const thumbRefs = useRef([]);
 
@@ -30,11 +33,13 @@ export default function LookDetailStudio({
 
   const stepImage = (delta) => {
     setZoomed(false);
+    setLoupePos((p) => ({ ...p, active: false }));
     if (total > 0) onSelectIndex((safeIdx + delta + total) % total);
   };
 
   useEffect(() => {
     setZoomed(false);
+    setLoupePos((p) => ({ ...p, active: false }));
     const el = thumbRefs.current[safeIdx];
     if (el && typeof el.scrollIntoView === 'function') {
       el.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
@@ -81,11 +86,33 @@ export default function LookDetailStudio({
     navigate(draft.route);
   };
 
+  const updateLoupeCoords = (clientX, clientY) => {
+    if (!stageRef.current) return;
+    const rect = stageRef.current.getBoundingClientRect();
+    const x = Math.min(100, Math.max(0, ((clientX - rect.left) / Math.max(1, rect.width)) * 100));
+    const y = Math.min(100, Math.max(0, ((clientY - rect.top) / Math.max(1, rect.height)) * 100));
+    setLoupePos({ active: true, x, y });
+  };
+
   const handleTouchStart = (e) => {
+    if (loupeEnabled && e.touches[0]) {
+      updateLoupeCoords(e.touches[0].clientX, e.touches[0].clientY);
+      return;
+    }
     touchStartX.current = e.touches[0]?.clientX ?? null;
   };
 
+  const handleTouchMove = (e) => {
+    if (loupeEnabled && e.touches[0]) {
+      updateLoupeCoords(e.touches[0].clientX, e.touches[0].clientY);
+    }
+  };
+
   const handleTouchEnd = (e) => {
+    if (loupeEnabled) {
+      setLoupePos((p) => ({ ...p, active: false }));
+      return;
+    }
     if (touchStartX.current === null) return;
     const deltaX = (e.changedTouches[0]?.clientX ?? touchStartX.current) - touchStartX.current;
     if (Math.abs(deltaX) > 45) stepImage(deltaX < 0 ? 1 : -1);
@@ -98,8 +125,18 @@ export default function LookDetailStudio({
         {/* Left Visual Stage */}
         <div className="lg:col-span-7 flex flex-col gap-3">
           <div
-            className="relative aspect-[3/4] max-h-[68dvh] w-full mx-auto bg-surface-container rounded-lg overflow-hidden border border-antique-gold/35 select-none touch-pan-y"
+            ref={stageRef}
+            className={`relative aspect-[3/4] max-h-[68dvh] w-full mx-auto bg-surface-container rounded-lg overflow-hidden border border-antique-gold/35 select-none ${
+              loupeEnabled ? 'touch-none cursor-crosshair' : 'touch-pan-y'
+            }`}
+            onMouseMove={(e) => {
+              if (loupeEnabled) updateLoupeCoords(e.clientX, e.clientY);
+            }}
+            onMouseLeave={() => {
+              if (loupeEnabled) setLoupePos((p) => ({ ...p, active: false }));
+            }}
             onTouchStart={handleTouchStart}
+            onTouchMove={handleTouchMove}
             onTouchEnd={handleTouchEnd}
           >
             <BoutiqueImage
@@ -107,27 +144,67 @@ export default function LookDetailStudio({
               alt={current.alt || current.title}
               loading="eager"
               className={`w-full h-full object-cover object-top transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] origin-[50%_28%] ${
-                zoomed ? 'scale-[1.65] cursor-zoom-out' : 'scale-100 cursor-zoom-in'
+                zoomed ? 'scale-[1.65] cursor-zoom-out' : loupeEnabled ? 'scale-100 cursor-crosshair' : 'scale-100 cursor-zoom-in'
               }`}
-              onClick={() => setZoomed((z) => !z)}
+              onClick={() => {
+                if (!loupeEnabled) setZoomed((z) => !z);
+              }}
             />
 
-            {/* Top Controls: Counter + Zoom */}
-            <div className="absolute top-3 left-3 right-3 flex items-center justify-between pointer-events-none">
+            {/* Antique-Gold Rimmed Magnifier Loupe (2.2x) */}
+            {loupeEnabled && loupePos.active && (
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute z-20 w-36 h-36 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-antique-gold shadow-xl ring-2 ring-surface/80 bg-no-repeat"
+                style={{
+                  left: `${loupePos.x}%`,
+                  top: `${loupePos.y}%`,
+                  backgroundImage: `url("${current.image}")`,
+                  backgroundSize: '220% 220%',
+                  backgroundPosition: `${loupePos.x}% ${loupePos.y}%`,
+                }}
+              />
+            )}
+
+            {/* Top Controls: Counter + Loupe + Zoom */}
+            <div className="absolute top-3 left-3 right-3 z-30 flex items-center justify-between pointer-events-none">
               <span className="px-2.5 py-1 rounded-full bg-plum-deep/85 text-on-primary font-mono text-[11px] tabular-nums backdrop-blur-xs">
                 {safeIdx + 1} / {total}
               </span>
-              <button
-                type="button"
-                onClick={() => setZoomed((z) => !z)}
-                aria-label={zoomed ? 'Zoom out image' : 'Zoom in to inspect pleats'}
-                className="pointer-events-auto min-w-[40px] min-h-[40px] px-3 rounded-full bg-surface/90 border border-antique-gold/50 text-primary font-label text-[12px] inline-flex items-center gap-1 shadow-xs hover:bg-surface"
-              >
-                <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
-                  {zoomed ? 'zoom_out' : 'zoom_in'}
-                </span>
-                <span className="hidden sm:inline">{zoomed ? 'Reset' : 'Zoom'}</span>
-              </button>
+              <div className="flex items-center gap-2 pointer-events-auto">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setLoupeEnabled((v) => !v);
+                    setZoomed(false);
+                    setLoupePos((p) => ({ ...p, active: false }));
+                  }}
+                  aria-pressed={loupeEnabled}
+                  aria-label={loupeEnabled ? 'Disable 2.2x magnifier loupe' : 'Enable 2.2x magnifier loupe'}
+                  className={`min-w-[40px] min-h-[40px] px-3 rounded-full border font-label text-[12px] inline-flex items-center gap-1 shadow-xs transition-colors ${
+                    loupeEnabled
+                      ? 'bg-primary text-on-primary border-antique-gold'
+                      : 'bg-surface/90 border-antique-gold/50 text-primary hover:bg-surface'
+                  }`}
+                >
+                  <span className="material-symbols-outlined text-[18px]" aria-hidden="true">search</span>
+                  <span className="hidden sm:inline">{loupeEnabled ? 'Loupe On' : 'Loupe 2.2×'}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setLoupeEnabled(false);
+                    setZoomed((z) => !z);
+                  }}
+                  aria-label={zoomed ? 'Zoom out image' : 'Zoom in to inspect pleats'}
+                  className="min-w-[40px] min-h-[40px] px-3 rounded-full bg-surface/90 border border-antique-gold/50 text-primary font-label text-[12px] inline-flex items-center gap-1 shadow-xs hover:bg-surface"
+                >
+                  <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                    {zoomed ? 'zoom_out' : 'zoom_in'}
+                  </span>
+                  <span className="hidden sm:inline">{zoomed ? 'Reset' : 'Zoom'}</span>
+                </button>
+              </div>
             </div>
 
             {/* Prev / Next Chevrons */}

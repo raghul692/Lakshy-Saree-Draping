@@ -17,11 +17,89 @@ export default function PublicLayout({ children, showMobileCta = false }) {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const drawerRef = useRef(null);
   const menuBtnRef = useRef(null);
+  const progressBarRef = useRef(null);
+  const lenisRef = useRef(null);
   const { pathname } = useLocation();
   const { settings } = useSiteConfig();
   const waNum = String(settings.studio_whatsapp || '918946092718').replace(/\D/g, '') || '918946092718';
 
   const isActive = (to) => (to === '/' ? pathname === '/' : pathname.startsWith(to));
+
+  // Public-only Lenis smooth scroll + Antique Gold Zari scroll progress bar
+  useEffect(() => {
+    if (typeof window === 'undefined') return undefined;
+
+    const updateProgress = () => {
+      if (!progressBarRef.current) return;
+      const docEl = document.documentElement;
+      const maxScroll = Math.max(1, docEl.scrollHeight - window.innerHeight);
+      const ratio = Math.min(1, Math.max(0, window.scrollY / maxScroll));
+      progressBarRef.current.style.transform = `scaleX(${ratio.toFixed(4)})`;
+    };
+
+    updateProgress();
+
+    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (reduced) {
+      window.addEventListener('scroll', updateProgress, { passive: true });
+      return () => window.removeEventListener('scroll', updateProgress);
+    }
+
+    let rafId = null;
+    let cancelled = false;
+    let observer = null;
+
+    import('lenis').then(({ default: Lenis }) => {
+      if (cancelled) return;
+      const lenis = new Lenis({
+        lerp: 0.1,
+        smoothWheel: true,
+        touchMultiplier: 1.5,
+      });
+      lenisRef.current = lenis;
+
+      const syncPauseState = () => {
+        const hasModal = Boolean(document.querySelector('[role="dialog"]'));
+        if (hasModal || document.body.style.overflow === 'hidden') {
+          lenis.stop();
+        } else {
+          lenis.start();
+        }
+      };
+
+      observer = new MutationObserver(syncPauseState);
+      observer.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['style'] });
+
+      lenis.on('scroll', updateProgress);
+      window.addEventListener('scroll', updateProgress, { passive: true });
+
+      const raf = (time) => {
+        lenis.raf(time);
+        rafId = window.requestAnimationFrame(raf);
+      };
+      rafId = window.requestAnimationFrame(raf);
+      syncPauseState();
+    });
+
+    return () => {
+      cancelled = true;
+      if (rafId) window.cancelAnimationFrame(rafId);
+      if (observer) observer.disconnect();
+      window.removeEventListener('scroll', updateProgress);
+      if (lenisRef.current) {
+        lenisRef.current.destroy();
+        lenisRef.current = null;
+      }
+    };
+  }, []);
+
+  // Explicitly pause/resume Lenis when mobile drawer opens/closes
+  useEffect(() => {
+    const lenis = lenisRef.current;
+    if (!lenis) return;
+    if (drawerOpen) lenis.stop();
+    else if (!document.querySelector('[role="dialog"]')) lenis.start();
+  }, [drawerOpen]);
 
   useEffect(() => {
     setDrawerOpen(false);
@@ -140,6 +218,14 @@ export default function PublicLayout({ children, showMobileCta = false }) {
               </button>
             </div>
           </div>
+        </div>
+        {/* Hairline Antique Gold Zari Scroll Progress Bar */}
+        <div className="h-[2px] w-full bg-outline/30 overflow-hidden" aria-hidden="true">
+          <div
+            ref={progressBarRef}
+            style={{ transform: 'scaleX(0)' }}
+            className="h-full w-full origin-left bg-gradient-to-r from-antique-gold via-gold-container to-antique-gold will-change-transform"
+          />
         </div>
       </header>
 

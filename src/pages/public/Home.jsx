@@ -4,6 +4,7 @@ import PublicLayout from '../../components/layout/PublicLayout';
 import ZariDivider from '../../components/common/ZariDivider';
 import BoutiqueImage from '../../components/common/BoutiqueImage';
 import HeroParallax from '../../components/motion/HeroParallax';
+import HeroHotspots from '../../components/motion/HeroHotspots';
 import PulseBadge from '../../components/loaders/PulseBadge';
 import useRevealOnScroll from '../../hooks/useRevealOnScroll';
 import usePageMeta from '../../hooks/usePageMeta';
@@ -12,6 +13,8 @@ import { useSiteConfig } from '../../context/SiteConfigContext';
 
 const BeforeAfterSlider = lazy(() => import('../../components/common/BeforeAfterSlider'));
 const ReviewsSection = lazy(() => import('../../components/reviews/ReviewsSection'));
+const JourneyScrollytelling = lazy(() => import('../../components/motion/JourneyScrollytelling'));
+const SilkWaveCanvas = lazy(() => import('../../components/motion/SilkWaveCanvas'));
 
 export default function Home() {
   usePageMeta({
@@ -119,6 +122,7 @@ export default function Home() {
                         decoding="sync"
                       />
                     </picture>
+                    <HeroHotspots />
                   </div>
                 }
                 badgeSlot={
@@ -136,9 +140,12 @@ export default function Home() {
         </div>
       </section>
 
-      {/* Deep Plum Pin-Safe Guarantee Band */}
-      <section className="bg-plum-deep text-on-primary border-b border-antique-gold/40">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 md:py-14">
+      {/* Deep Plum Pin-Safe Guarantee Band with Procedural 3D Silk & Zari Wave */}
+      <section className="relative overflow-hidden bg-plum-deep text-on-primary border-b border-antique-gold/40">
+        <Suspense fallback={null}>
+          <SilkWaveCanvas />
+        </Suspense>
+        <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 md:py-14">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
             <div className="lg:col-span-5 flex flex-col gap-2">
               <span className="font-label text-label-sm uppercase tracking-[0.2em] text-antique-gold">
@@ -257,36 +264,10 @@ export default function Home() {
         </div>
       </section>
 
-      {/* Visual 4-Stage Journey */}
-      <section
-        id="how-it-works"
-        ref={journeyRef}
-        className={`bg-surface py-16 md:py-24 border-b border-outline reveal-section ${journeyVisible ? 'is-visible' : ''}`}
-      >
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center max-w-2xl mx-auto mb-12">
-            <p className="font-label text-label-md uppercase tracking-[0.2em] text-antique-gold-text mb-2">The Atelier Process</p>
-            <h2 className="font-display text-display-md-mobile md:text-display-md text-on-surface mb-3">
-              From Heirloom Silk to Effortless Drape
-            </h2>
-            <ZariDivider />
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-            {(journeySteps || []).map((s) => (
-              <div key={s.num} className="bg-background border border-outline rounded-lg p-6 flex flex-col gap-3 hover:border-antique-gold transition-colors">
-                <div className="flex items-center justify-between">
-                  <span className="font-mono text-title-md text-antique-gold-text">{s.num}</span>
-                  <span className="material-symbols-outlined text-primary" aria-hidden="true">{s.icon}</span>
-                </div>
-                <h3 className="font-headline text-headline-md text-on-surface">{s.title}</h3>
-                <span className="font-label text-label-sm text-antique-gold-text">{s.badge}</span>
-                <p className="font-body text-body-sm text-on-surface-muted">{s.desc}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
+      {/* Visual 4-Stage Journey — Desktop Pinned Scrollytelling + Mobile Stacked */}
+      <Suspense fallback={<div className="h-96 bg-surface border-b border-outline" />}>
+        <JourneyScrollytelling steps={journeySteps} />
+      </Suspense>
 
       {/* Interactive Before / After Transformation */}
       <section
