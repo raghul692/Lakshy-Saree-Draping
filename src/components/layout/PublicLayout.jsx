@@ -59,8 +59,10 @@ export default function PublicLayout({ children, showMobileCta = false }) {
       lenisRef.current = lenis;
 
       const syncPauseState = () => {
-        const hasModal = Boolean(document.querySelector('[role="dialog"]'));
-        if (hasModal || document.body.style.overflow === 'hidden') {
+        const hasOpenModal = Array.from(document.querySelectorAll('[role="dialog"]')).some(
+          (el) => !el.closest('[aria-hidden="true"]') && !el.closest('[inert]')
+        );
+        if (hasOpenModal || document.body.style.overflow === 'hidden') {
           lenis.stop();
         } else {
           lenis.start();
@@ -68,7 +70,12 @@ export default function PublicLayout({ children, showMobileCta = false }) {
       };
 
       observer = new MutationObserver(syncPauseState);
-      observer.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['style'] });
+      observer.observe(document.body, {
+        childList: true,
+        subtree: true,
+        attributes: true,
+        attributeFilter: ['style', 'aria-hidden', 'inert'],
+      });
 
       lenis.on('scroll', updateProgress);
       window.addEventListener('scroll', updateProgress, { passive: true });
@@ -97,8 +104,11 @@ export default function PublicLayout({ children, showMobileCta = false }) {
   useEffect(() => {
     const lenis = lenisRef.current;
     if (!lenis) return;
-    if (drawerOpen) lenis.stop();
-    else if (!document.querySelector('[role="dialog"]')) lenis.start();
+    const hasOpenModal = Array.from(document.querySelectorAll('[role="dialog"]')).some(
+      (el) => !el.closest('[aria-hidden="true"]') && !el.closest('[inert]')
+    );
+    if (drawerOpen || hasOpenModal) lenis.stop();
+    else lenis.start();
   }, [drawerOpen]);
 
   useEffect(() => {

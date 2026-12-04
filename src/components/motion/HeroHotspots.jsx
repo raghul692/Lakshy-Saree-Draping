@@ -86,7 +86,7 @@ export default function HeroHotspots() {
 
             {isOpen && (
               <div
-                role="dialog"
+                role="region"
                 aria-label={spot.label}
                 className={`absolute bottom-full mb-2.5 ${spot.alignClass} w-56 sm:w-64 rounded-lg bg-surface/95 backdrop-blur-md border border-antique-gold/70 p-3.5 shadow-lg text-left z-30`}
               >
