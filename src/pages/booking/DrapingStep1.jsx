@@ -133,7 +133,7 @@ export default function DrapingStep1() {
                       aria-label="Country code"
                       value={cc}
                       onChange={(e) => setCc(e.target.value)}
-                      className="min-h-[44px] px-2 sm:px-2.5 shrink-0 rounded-l border border-r-0 border-outline-strong bg-surface-container text-on-surface font-mono text-mono-md focus:border-primary focus:ring-1 focus:ring-primary"
+                      className="min-h-[44px] pl-2.5 pr-8 shrink-0 rounded-l border border-r-0 border-outline-strong bg-surface-container text-on-surface font-mono text-mono-md focus:border-primary focus:ring-1 focus:ring-primary"
                     >
                       <option value="+91">+91 (IN)</option>
                       <option value="+1">+1 (US)</option>

@@ -178,16 +178,25 @@ export default function PublicLayout({ children, showMobileCta = false }) {
           <div className="flex items-center justify-between gap-2 h-16 md:h-20">
             <Link
               to="/"
-              className="flex items-center gap-2.5 min-w-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-md"
+              className="flex items-center gap-2.5 min-w-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-md py-1"
               aria-label="Lakshy Saree Draping Home"
             >
               <img
-                src="/assets/logo/lakshy-logo-transparent.webp"
-                alt="Lakshy Saree Draping"
-                width={80}
-                height={83}
-                className="h-11 md:h-14 w-auto object-contain"
+                src="/assets/logo/lakshy-logo-mark.webp"
+                alt=""
+                aria-hidden="true"
+                width={48}
+                height={48}
+                className="h-10 w-10 md:h-12 md:w-12 rounded-md border border-antique-gold/45 bg-plum-deep p-0.5 object-contain shrink-0"
               />
+              <span className="flex flex-col min-w-0">
+                <span className="font-display font-semibold tracking-[0.12em] text-primary text-[19px] sm:text-[22px] leading-none">
+                  LAKSHY
+                </span>
+                <span className="font-label font-semibold tracking-[0.2em] text-antique-gold-text text-[9.5px] sm:text-[10.5px] leading-none mt-1 truncate">
+                  SAREE DRAPING
+                </span>
+              </span>
             </Link>
 
             <nav aria-label="Primary" className="hidden md:flex items-center gap-8">
@@ -329,16 +338,25 @@ export default function PublicLayout({ children, showMobileCta = false }) {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
           <div className="grid grid-cols-1 md:grid-cols-4 gap-10 pb-10 border-b border-antique-gold/25">
             <div className="md:col-span-1 flex flex-col gap-3">
-              <div className="inline-flex self-start rounded-md bg-[#310A1F] p-2 border border-antique-gold/35">
+              <div className="inline-flex items-center gap-3 self-start rounded-md bg-[#310A1F] px-3 py-2.5 border border-antique-gold/40">
                 <img
-                  src="/assets/logo/lakshy-logo-full.webp"
-                  alt="Lakshy Saree Draping"
-                  width={232}
-                  height={240}
+                  src="/assets/logo/lakshy-logo-mark.webp"
+                  alt=""
+                  aria-hidden="true"
+                  width={48}
+                  height={48}
                   loading="lazy"
                   decoding="async"
-                  className="h-20 md:h-24 w-auto object-contain"
+                  className="h-12 w-12 object-contain shrink-0"
                 />
+                <span className="flex flex-col">
+                  <span className="font-display font-semibold tracking-[0.14em] text-gold-container text-[20px] leading-none">
+                    LAKSHY
+                  </span>
+                  <span className="font-label font-semibold tracking-[0.2em] text-antique-gold text-[10px] leading-none mt-1">
+                    SAREE DRAPING
+                  </span>
+                </span>
               </div>
               <p className="font-body text-body-sm text-on-primary/80">
                 Bespoke saree pre-pleating and bridal &amp; event draping atelier led by Mrs. Poonguzhali.

@@ -8,7 +8,7 @@ const HOTSPOTS = [
     detail: 'Concealed micro-pins protect delicate pure-silk & gold zari borders from snags.',
     ctaLabel: 'Book This Style →',
     to: '/booking/draping/step-1',
-    posClass: 'top-[24%] left-[56%]',
+    posClass: 'top-[26%] left-[58%]',
     alignClass: 'right-0 sm:left-1/2 sm:-translate-x-1/2',
   },
   {
@@ -17,7 +17,7 @@ const HOTSPOTS = [
     detail: 'Balanced shoulder pallu width steam-set to your exact height and posture.',
     ctaLabel: 'Book This Style →',
     to: '/booking/pre-pleating/step-1',
-    posClass: 'top-[48%] left-[38%]',
+    posClass: 'top-[49%] left-[42%]',
     alignClass: 'left-0 sm:left-1/2 sm:-translate-x-1/2',
   },
   {
@@ -26,7 +26,7 @@ const HOTSPOTS = [
     detail: 'Movement-proof, crisp waist pleats tailored for 12+ hour Muhurtham ceremonies.',
     ctaLabel: 'Book This Style →',
     to: '/booking/draping/step-1',
-    posClass: 'top-[70%] left-[52%]',
+    posClass: 'top-[71%] left-[54%]',
     alignClass: 'right-0 sm:left-1/2 sm:-translate-x-1/2',
   },
 ];

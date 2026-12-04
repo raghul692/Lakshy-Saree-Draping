@@ -5,6 +5,7 @@
 html,
 body {
   overflow-x: clip;
+  font-weight: 450;
 }
 
 html.lenis,

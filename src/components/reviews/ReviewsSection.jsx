@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { useReviews } from '../../context/ReviewsContext';
 import { useBooking } from '../../context/BookingContext';
 import { useToast } from '../../context/ToastContext';
@@ -57,11 +57,9 @@ export default function ReviewsSection({ defaultService = 'All', compact = false
   const [starFilter, setStarFilter] = useState(null);
   const [serviceFilter, setServiceFilter] = useState(defaultService);
   const [verifiedOnly, setVerifiedOnly] = useState(false);
-  const [isTouchPaused, setIsTouchPaused] = useState(false);
-  const prefersReducedMotion =
-    typeof window !== 'undefined' &&
-    Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
-  const isFiltered = Boolean(starFilter || serviceFilter !== 'All' || verifiedOnly);
+  const [activeSlide, setActiveSlide] = useState(0);
+  const trackRef = useRef(null);
+  const dragRef = useRef({ down: false, startX: 0, scrollLeft: 0 });
 
   const [modalOpen, setModalOpen] = useState(false);
   const [rating, setRating] = useState(5);
@@ -376,29 +374,115 @@ export default function ReviewsSection({ defaultService = 'All', compact = false
             );
           };
 
-          if (isFiltered || prefersReducedMotion) {
-            return (
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                {filteredReviews.map((rev) => renderCard(rev, rev.id, false))}
-              </div>
-            );
-          }
+          const scrollByCard = (dir) => {
+            const el = trackRef.current;
+            if (!el) return;
+            const step = Math.min(380, Math.max(280, el.clientWidth * 0.8));
+            el.scrollBy({ left: dir * step, behavior: 'smooth' });
+          };
 
-          const trackItems = [...filteredReviews, ...filteredReviews];
+          const scrollToSlide = (idx) => {
+            const el = trackRef.current;
+            if (!el) return;
+            const card = el.children[idx];
+            if (card) {
+              el.scrollTo({ left: card.offsetLeft, behavior: 'smooth' });
+              setActiveSlide(idx);
+            }
+          };
+
+          const handleTrackScroll = () => {
+            const el = trackRef.current;
+            if (!el || !el.children.length) return;
+            const scrollX = el.scrollLeft;
+            let closest = 0;
+            let minDiff = Infinity;
+            Array.from(el.children).forEach((child, i) => {
+              const diff = Math.abs(child.offsetLeft - scrollX);
+              if (diff < minDiff) {
+                minDiff = diff;
+                closest = i;
+              }
+            });
+            setActiveSlide(closest);
+          };
+
           return (
-            <div
-              className={`overflow-hidden review-marquee-mask review-marquee-container py-2 ${
-                isTouchPaused ? 'is-paused' : ''
-              }`}
-              onTouchStart={() => setIsTouchPaused(true)}
-              onTouchEnd={() => setIsTouchPaused(false)}
-              onTouchCancel={() => setIsTouchPaused(false)}
-            >
-              <div className="animate-review-marquee gap-5">
-                {trackItems.map((rev, idx) =>
-                  renderCard(rev, `${rev.id}-${idx < filteredReviews.length ? 'a' : 'b'}`, true)
-                )}
+            <div className="flex flex-col gap-4">
+              {/* Manual Carousel Controls */}
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <p className="font-mono text-body-sm text-on-surface-muted tabular-nums">
+                  Review {Math.min(activeSlide + 1, filteredReviews.length)} of {filteredReviews.length} · Swipe or use arrows
+                </p>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => scrollByCard(-1)}
+                    aria-label="Previous review"
+                    className="w-10 h-10 rounded-full border border-antique-gold/60 bg-surface text-primary flex items-center justify-center hover:bg-silk-warm transition-colors"
+                  >
+                    <span className="material-symbols-outlined text-title-md" aria-hidden="true">arrow_back</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => scrollByCard(1)}
+                    aria-label="Next review"
+                    className="w-10 h-10 rounded-full border border-antique-gold/60 bg-surface text-primary flex items-center justify-center hover:bg-silk-warm transition-colors"
+                  >
+                    <span className="material-symbols-outlined text-title-md" aria-hidden="true">arrow_forward</span>
+                  </button>
+                </div>
               </div>
+
+              {/* Touch-Swipeable & Mouse-Draggable Snap Track */}
+              <div
+                ref={trackRef}
+                onScroll={handleTrackScroll}
+                onMouseDown={(e) => {
+                  const el = trackRef.current;
+                  if (!el) return;
+                  dragRef.current = { down: true, startX: e.pageX - el.offsetLeft, scrollLeft: el.scrollLeft };
+                }}
+                onMouseMove={(e) => {
+                  const el = trackRef.current;
+                  if (!el || !dragRef.current.down) return;
+                  e.preventDefault();
+                  const x = e.pageX - el.offsetLeft;
+                  el.scrollLeft = dragRef.current.scrollLeft - (x - dragRef.current.startX) * 1.2;
+                }}
+                onMouseUp={() => {
+                  dragRef.current.down = false;
+                }}
+                onMouseLeave={() => {
+                  dragRef.current.down = false;
+                }}
+                className="flex gap-5 overflow-x-auto snap-x snap-mandatory scroll-smooth no-scrollbar py-2 cursor-grab active:cursor-grabbing select-none"
+              >
+                {filteredReviews.map((rev) => (
+                  <div key={rev.id} className="snap-start shrink-0 flex">
+                    {renderCard(rev, rev.id, true)}
+                  </div>
+                ))}
+              </div>
+
+              {/* Dot Indicators */}
+              {filteredReviews.length > 1 && (
+                <div className="flex items-center justify-center gap-1.5 pt-1" role="tablist" aria-label="Review slides">
+                  {filteredReviews.slice(0, 12).map((rev, idx) => (
+                    <button
+                      key={rev.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={activeSlide === idx}
+                      aria-label={`Go to review ${idx + 1}`}
+                      onClick={() => scrollToSlide(idx)}
+                      className={`h-2 rounded-full transition-all ${
+                        activeSlide === idx ? 'w-6 bg-primary' : 'w-2 bg-outline-strong hover:bg-antique-gold'
+                      }`}
+                    />
+                  ))}
+                </div>
+              )}
             </div>
           );
         })()}
