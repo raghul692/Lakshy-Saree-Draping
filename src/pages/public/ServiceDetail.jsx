@@ -1,9 +1,10 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import PublicLayout from '../../components/layout/PublicLayout';
 import Breadcrumb from '../../components/common/Breadcrumb';
 import ReviewsSection from '../../components/reviews/ReviewsSection';
 import { useSiteConfig } from '../../context/SiteConfigContext';
+import { trackFirstPartyEvent } from '../../lib/analytics';
 
 const SERVICE_CONFIG = {
   'pre-pleating': {
@@ -64,6 +65,9 @@ const SERVICE_CONFIG = {
 
 export default function ServiceDetail({ type = 'pre-pleating' }) {
   const { contentBlocks } = useSiteConfig();
+  useEffect(() => {
+    trackFirstPartyEvent('service_view', { source: 'service_detail' }, type);
+  }, [type]);
   const baseCfg = SERVICE_CONFIG[type] || SERVICE_CONFIG['pre-pleating'];
   const liveLeadMap = {
     'pre-pleating': contentBlocks.services?.prePleatingLead,

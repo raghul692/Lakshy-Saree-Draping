@@ -22,6 +22,82 @@ function escapeHtml(value: unknown): string {
     .replace(/'/g, '&#39;');
 }
 
+async function sendViaResend(
+  resendKey: string,
+  fromEmail: string,
+  to: string,
+  subject: string,
+  html: string
+) {
+  const res = await fetch('https://api.resend.com/emails', {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${resendKey}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ from: fromEmail, to: [to], subject, html }),
+  });
+
+  if (res.ok) {
+    const json = await res.json().catch(() => ({}));
+    return { ok: true, providerId: String(json?.id || ''), error: '' };
+  }
+  const errText = await res.text().catch(() => `HTTP ${res.status}`);
+  return { ok: false, providerId: '', error: errText.slice(0, 400) };
+}
+
+function buildStatusEmailHtml(ref: string, name: string, newStatus: string, service: string, date: string) {
+  const safeRef = escapeHtml(ref);
+  const safeName = escapeHtml(name);
+  const safeStatus = escapeHtml(newStatus || 'Updated');
+  const safeService = escapeHtml(service || 'Saree Service');
+  const safeDate = escapeHtml(date || 'To be confirmed');
+
+  return `
+    <div style="font-family: Georgia, serif; max-width: 560px; margin: 0 auto; padding: 24px; border: 1px solid #C5A059; border-radius: 8px; background: #FFFBF5; color: #24171A;">
+      <h2 style="color: #541432; margin-top: 0;">Booking Status Update — ${safeRef}</h2>
+      <p style="font-family: sans-serif; font-size: 14px; line-height: 1.6;">
+        Dear ${safeName}, your Lakshy Saree Draping request has been updated to:
+      </p>
+      <p style="font-family: sans-serif; font-size: 16px; font-weight: bold; color: #541432; padding: 10px 14px; background: #F5E6C8; border-radius: 6px; display: inline-block;">
+        ${safeStatus}
+      </p>
+      <ul style="font-family: sans-serif; font-size: 14px; line-height: 1.7;">
+        <li><strong>Service:</strong> ${safeService}</li>
+        <li><strong>Date:</strong> ${safeDate}</li>
+      </ul>
+      <p style="font-family: sans-serif; font-size: 14px;">
+        Track live updates &amp; your payment summary anytime at
+        <a href="https://lakshysareedraping.vercel.app/track-booking?ref=${encodeURIComponent(ref)}">Track Booking</a>.
+      </p>
+    </div>
+  `;
+}
+
+function buildOwnerNewBookingHtml(ref: string, name: string, phone: string, service: string, date: string, extra: string) {
+  return `
+    <h2>New Booking Request: ${escapeHtml(ref)}</h2>
+    <p><strong>Client:</strong> ${escapeHtml(name)} (${escapeHtml(phone || 'N/A')})</p>
+    <p><strong>Service:</strong> ${escapeHtml(service || 'Saree Service')}</p>
+    <p><strong>Requested Date:</strong> ${escapeHtml(date || 'To be confirmed')}</p>
+    <p><strong>Details:</strong> ${escapeHtml(extra || '-')}</p>
+    <p><a href="https://lakshysareedraping.vercel.app/admin/bookings">Open Admin Bookings</a></p>
+  `;
+}
+
+function buildCustomerNewBookingHtml(ref: string, name: string, service: string, date: string, extra: string) {
+  return `
+    <h2>Thank you for choosing Lakshy Saree Draping</h2>
+    <p>Dear ${escapeHtml(name)}, your booking request <strong>${escapeHtml(ref)}</strong> has been received and is awaiting availability confirmation by Mrs. Poonguzhali.</p>
+    <ul>
+      <li><strong>Service:</strong> ${escapeHtml(service || 'Saree Service')}</li>
+      <li><strong>Requested Date:</strong> ${escapeHtml(date || 'To be confirmed')}</li>
+      <li><strong>Details:</strong> ${escapeHtml(extra || '-')}</li>
+    </ul>
+    <p>Track your live booking status anytime at <a href="https://lakshysareedraping.vercel.app/track-booking">lakshysareedraping.vercel.app/track-booking</a>.</p>
+  `;
+}
+
 serve(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response('ok', { headers: corsHeaders });
@@ -39,11 +115,9 @@ serve(async (req) => {
       date,
       extra,
       newStatus,
+      idempotencyKey,
+      retryOutboxId,
     } = body || {};
-
-    if (!ref || !name) {
-      return jsonRes({ ok: false, error: 'Missing booking reference or name' }, 400);
-    }
 
     const supabaseUrl = Deno.env.get('SUPABASE_URL') || '';
     const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || '';
@@ -56,55 +130,210 @@ serve(async (req) => {
         ? createClient(supabaseUrl, serviceRoleKey, { auth: { autoRefreshToken: false, persistSession: false } })
         : null;
 
-    if (!resendKey) {
-      if (admin) {
-        await admin.from('notification_logs').insert([
-          {
-            event_type: type,
-            booking_ref: ref,
-            recipient_email: email || ownerEmail,
-            channel: 'email',
-            status: 'skipped',
-            error_message: 'RESEND_API_KEY not configured',
-            payload: { name, service, date, newStatus },
-          },
-        ]);
+    const authHeader = req.headers.get('Authorization') || '';
+    const jwt = authHeader.replace(/^Bearer\s+/i, '').trim();
+    const isServiceCaller = Boolean(serviceRoleKey && jwt === serviceRoleKey);
+
+    const verifyOwnerJwt = async () => {
+      if (!admin || !jwt) return { ok: false, status: 401, email: '' };
+      const { data: uData } = await admin.auth.getUser(jwt);
+      if (!uData?.user?.email) return { ok: false, status: 401, email: '' };
+      const { data: staffRow } = await admin
+        .from('staff_accounts')
+        .select('role, is_active, revoked_at')
+        .ilike('email', uData.user.email)
+        .maybeSingle();
+      if (!staffRow || !staffRow.is_active || staffRow.revoked_at || staffRow.role !== 'owner') {
+        return { ok: false, status: 403, email: uData.user.email };
       }
-      return jsonRes({ ok: true, skipped: true, reason: 'RESEND_API_KEY not configured' });
+      return { ok: true, status: 200, email: uData.user.email };
+    };
+
+    // Owner 1-click Outbox Retry
+    if (retryOutboxId) {
+      const authRes = await verifyOwnerJwt();
+      if (!authRes.ok || !admin) {
+        return jsonRes({ ok: false, error: 'Forbidden: owner verification required to retry outbox' }, authRes.status);
+      }
+
+      const { data: logRow } = await admin
+        .from('notification_logs')
+        .select('*')
+        .eq('id', String(retryOutboxId))
+        .maybeSingle();
+
+      if (!logRow) {
+        return jsonRes({ ok: false, error: 'Outbox item not found' }, 404);
+      }
+      if (!logRow.recipient_email || !String(logRow.recipient_email).includes('@')) {
+        return jsonRes({ ok: false, error: 'No valid email recipient on this outbox entry' }, 400);
+      }
+      if (Number(logRow.attempt_count || 1) >= Number(logRow.max_attempts || 3)) {
+        return jsonRes({ ok: false, error: 'Maximum retry attempts reached for this outbox item. Use WhatsApp fallback.' }, 429);
+      }
+      if (!resendKey) {
+        return jsonRes({ ok: false, error: 'RESEND_API_KEY not configured' }, 503);
+      }
+
+      const p = (logRow.payload && typeof logRow.payload === 'object' ? logRow.payload : {}) as Record<string, unknown>;
+      const bRef = String(logRow.booking_ref || ref || 'LSD');
+      const cName = String(p.name || name || 'Customer');
+      const cService = String(p.service || service || 'Saree Service');
+      const cDate = String(p.date || date || 'TBD');
+      const cStatus = String(p.newStatus || newStatus || 'Updated');
+      const cExtra = String(p.extra || extra || '-');
+      const cPhone = String(p.phone || phone || '');
+
+      let subject = `Lakshy Saree Draping (${bRef})`;
+      let html = '';
+      if (logRow.event_type === 'status_update') {
+        subject = `Lakshy Saree Draping (${bRef}) — ${cStatus}`;
+        html = buildStatusEmailHtml(bRef, cName, cStatus, cService, cDate);
+      } else if (logRow.event_type === 'new_booking') {
+        subject = `[Lakshy] New Booking ${bRef} — ${cName}`;
+        html = buildOwnerNewBookingHtml(bRef, cName, cPhone, cService, cDate, cExtra);
+      } else {
+        subject = `Lakshy Saree Draping — Booking Received (${bRef})`;
+        html = buildCustomerNewBookingHtml(bRef, cName, cService, cDate, cExtra);
+      }
+
+      const sendRes = await sendViaResend(resendKey, fromEmail, logRow.recipient_email, subject, html);
+      const nextAttempt = Number(logRow.attempt_count || 1) + 1;
+
+      await admin
+        .from('notification_logs')
+        .update({
+          status: sendRes.ok ? 'sent' : 'failed',
+          provider_message_id: sendRes.providerId || logRow.provider_message_id,
+          error_message: sendRes.error,
+          attempt_count: nextAttempt,
+          next_retry_at: sendRes.ok ? null : new Date(Date.now() + 5 * 60 * 1000).toISOString(),
+          actor_email: authRes.email,
+        })
+        .eq('id', logRow.id);
+
+      return jsonRes({
+        ok: sendRes.ok,
+        status: sendRes.ok ? 'sent' : 'failed',
+        attemptCount: nextAttempt,
+        providerMessageId: sendRes.providerId || undefined,
+        error: sendRes.error || undefined,
+      });
     }
 
-    const sendEmail = async (to: string, subject: string, html: string) => {
-      const res = await fetch('https://api.resend.com/emails', {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${resendKey}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ from: fromEmail, to: [to], subject, html }),
-      });
-      if (res.ok) return { ok: true, error: '' };
-      const errText = await res.text().catch(() => `HTTP ${res.status}`);
-      return { ok: false, error: errText.slice(0, 400) };
+    if (!ref || !name) {
+      return jsonRes({ ok: false, error: 'Missing booking reference or name' }, 400);
+    }
+
+    const baseIdem = String(idempotencyKey || `${type}_${ref}_${newStatus || 'init'}`).slice(0, 120);
+
+    const dispatchOutboxEmail = async ({
+      eventType,
+      recipient,
+      subject,
+      html,
+      isRead,
+      actorEmail,
+      payload,
+      idemSuffix,
+    }: {
+      eventType: string;
+      recipient: string;
+      subject: string;
+      html: string;
+      isRead: boolean;
+      actorEmail: string;
+      payload: Record<string, unknown>;
+      idemSuffix: string;
+    }) => {
+      const fullIdem = `${baseIdem}_${idemSuffix}`;
+      if (admin) {
+        const { data: existing } = await admin
+          .from('notification_logs')
+          .select('id, status, provider_message_id')
+          .eq('idempotency_key', fullIdem)
+          .maybeSingle();
+
+        if (existing && ['sent', 'delivered'].includes(existing.status)) {
+          return { ok: true, status: existing.status, deduplicated: true, error: '' };
+        }
+      }
+
+      if (!resendKey) {
+        if (admin) {
+          await admin.from('notification_logs').upsert(
+            [
+              {
+                event_type: eventType,
+                booking_ref: ref,
+                recipient_email: recipient,
+                channel: 'email',
+                provider: 'resend',
+                status: 'queued',
+                error_message: 'RESEND_API_KEY not configured — queued for retry',
+                is_read: isRead,
+                idempotency_key: fullIdem,
+                actor_email: actorEmail,
+                next_retry_at: new Date(Date.now() + 5 * 60 * 1000).toISOString(),
+                payload,
+              },
+            ],
+            { onConflict: 'idempotency_key' }
+          );
+        }
+        return { ok: false, status: 'queued', error: 'RESEND_API_KEY not configured' };
+      }
+
+      // 1) Create queued outbox record first
+      let outboxId: string | null = null;
+      if (admin) {
+        const { data: qRow } = await admin
+          .from('notification_logs')
+          .upsert(
+            [
+              {
+                event_type: eventType,
+                booking_ref: ref,
+                recipient_email: recipient,
+                channel: 'email',
+                provider: 'resend',
+                status: 'queued',
+                is_read: isRead,
+                idempotency_key: fullIdem,
+                actor_email: actorEmail,
+                payload,
+              },
+            ],
+            { onConflict: 'idempotency_key' }
+          )
+          .select('id')
+          .single();
+        outboxId = qRow?.id || null;
+      }
+
+      // 2) Dispatch through Resend
+      const res = await sendViaResend(resendKey, fromEmail, recipient, subject, html);
+
+      // 3) Record provider outcome (sent vs failed; delivered comes from webhook)
+      if (admin && outboxId) {
+        await admin
+          .from('notification_logs')
+          .update({
+            status: res.ok ? 'sent' : 'failed',
+            provider_message_id: res.providerId,
+            error_message: res.error,
+            next_retry_at: res.ok ? null : new Date(Date.now() + 5 * 60 * 1000).toISOString(),
+          })
+          .eq('id', outboxId);
+      }
+
+      return { ok: res.ok, status: res.ok ? 'sent' : 'failed', error: res.error, providerId: res.providerId };
     };
 
     if (type === 'status_update') {
-      // Verify admin JWT + allowlist + 2FA session if triggering customer status notification from Admin
-      const authHeader = req.headers.get('Authorization') || '';
-      const jwt = authHeader.replace(/^Bearer\s+/i, '').trim();
-      if (!admin || !jwt) {
-        return jsonRes({ ok: false, error: 'Missing Authorization for status update notification' }, 401);
-      }
-      const { data: uData } = await admin.auth.getUser(jwt);
-      if (!uData?.user?.email) {
-        return jsonRes({ ok: false, error: 'Unauthorized status notification request' }, 401);
-      }
-      const { data: allowRow } = await admin
-        .from('admin_allowlist')
-        .select('email')
-        .ilike('email', uData.user.email)
-        .maybeSingle();
-      if (!allowRow) {
-        return jsonRes({ ok: false, error: 'Forbidden' }, 403);
+      const authRes = await verifyOwnerJwt();
+      if (!authRes.ok) {
+        return jsonRes({ ok: false, error: 'Unauthorized status notification request' }, authRes.status);
       }
 
       if (!email || !email.includes('@')) {
@@ -115,8 +344,10 @@ serve(async (req) => {
               booking_ref: ref,
               recipient_email: '',
               channel: 'email',
+              provider: 'resend',
               status: 'skipped',
               error_message: 'No customer email on booking record',
+              actor_email: authRes.email,
               payload: { name, newStatus, service, date },
             },
           ]);
@@ -124,53 +355,21 @@ serve(async (req) => {
         return jsonRes({ ok: true, skipped: true, reason: 'No customer email provided' });
       }
 
-      const safeRef = escapeHtml(ref);
-      const safeName = escapeHtml(name);
-      const safeStatus = escapeHtml(newStatus || 'Updated');
-      const safeService = escapeHtml(service || 'Saree Service');
-      const safeDate = escapeHtml(date || 'To be confirmed');
+      const res = await dispatchOutboxEmail({
+        eventType: 'status_update',
+        recipient: email,
+        subject: `Lakshy Saree Draping (${ref}) — ${newStatus || 'Updated'}`,
+        html: buildStatusEmailHtml(ref, name, newStatus || 'Updated', service, date),
+        isRead: true,
+        actorEmail: authRes.email,
+        payload: { name, newStatus, service, date },
+        idemSuffix: `status_${Date.now()}`,
+      });
 
-      const statusHtml = `
-        <div style="font-family: Georgia, serif; max-width: 560px; margin: 0 auto; padding: 24px; border: 1px solid #C5A059; border-radius: 8px; background: #FFFBF5; color: #24171A;">
-          <h2 style="color: #541432; margin-top: 0;">Booking Status Update — ${safeRef}</h2>
-          <p style="font-family: sans-serif; font-size: 14px; line-height: 1.6;">
-            Dear ${safeName}, your Lakshy Saree Draping request has been updated to:
-          </p>
-          <p style="font-family: sans-serif; font-size: 16px; font-weight: bold; color: #541432; padding: 10px 14px; background: #F5E6C8; border-radius: 6px; display: inline-block;">
-            ${safeStatus}
-          </p>
-          <ul style="font-family: sans-serif; font-size: 14px; line-height: 1.7;">
-            <li><strong>Service:</strong> ${safeService}</li>
-            <li><strong>Date:</strong> ${safeDate}</li>
-          </ul>
-          <p style="font-family: sans-serif; font-size: 14px;">
-            Track live updates &amp; your payment summary anytime at
-            <a href="https://lakshysareedraping.vercel.app/track-booking?ref=${encodeURIComponent(ref)}">Track Booking</a>.
-          </p>
-        </div>
-      `;
-      const res = await sendEmail(email, `Lakshy Saree Draping (${safeRef}) — ${safeStatus}`, statusHtml);
-      if (admin) {
-        await admin.from('notification_logs').insert([
-          {
-            event_type: 'status_update',
-            booking_ref: ref,
-            recipient_email: email,
-            channel: 'email',
-            status: res.ok ? 'delivered' : 'failed',
-            error_message: res.error,
-            is_read: true,
-            payload: { name, newStatus, service, date },
-          },
-        ]);
-      }
-      return jsonRes({ ok: res.ok, status: res.ok ? 'delivered' : 'failed', error: res.error || undefined });
+      return jsonRes({ ok: res.ok, status: res.status, error: res.error || undefined });
     }
 
-    // Default: new_booking — require internal service_role call or verified booking record in DB
-    const authHeader = req.headers.get('Authorization') || '';
-    const jwt = authHeader.replace(/^Bearer\s+/i, '').trim();
-    const isServiceCaller = Boolean(serviceRoleKey && jwt === serviceRoleKey);
+    // Default: new_booking
     if (!isServiceCaller && admin) {
       const { data: existingBooking } = await admin
         .from('bookings')
@@ -182,71 +381,35 @@ serve(async (req) => {
       }
     }
 
-    const safeRef = escapeHtml(ref);
-    const safeName = escapeHtml(name);
-    const safePhone = escapeHtml(phone || 'N/A');
-    const safeService = escapeHtml(service || 'Saree Service');
-    const safeDate = escapeHtml(date || 'To be confirmed');
-    const safeExtra = escapeHtml(extra || '-');
+    const ownerRes = await dispatchOutboxEmail({
+      eventType: 'new_booking',
+      recipient: ownerEmail,
+      subject: `[Lakshy] New Booking ${ref} — ${name}`,
+      html: buildOwnerNewBookingHtml(ref, name, phone, service, date, extra),
+      isRead: false,
+      actorEmail: 'system',
+      payload: { name, phone, service, date, extra, target: 'owner' },
+      idemSuffix: 'owner',
+    });
 
-    const ownerHtml = `
-      <h2>New Booking Request: ${safeRef}</h2>
-      <p><strong>Client:</strong> ${safeName} (${safePhone})</p>
-      <p><strong>Service:</strong> ${safeService}</p>
-      <p><strong>Requested Date:</strong> ${safeDate}</p>
-      <p><strong>Details:</strong> ${safeExtra}</p>
-      <p><a href="https://lakshysareedraping.vercel.app/admin/bookings">Open Admin Bookings</a></p>
-    `;
-
-    const ownerRes = await sendEmail(ownerEmail, `[Lakshy] New Booking ${safeRef} — ${safeName}`, ownerHtml);
-    if (admin) {
-      await admin.from('notification_logs').insert([
-        {
-          event_type: 'new_booking',
-          booking_ref: ref,
-          recipient_email: ownerEmail,
-          channel: 'email',
-          status: ownerRes.ok ? 'delivered' : 'failed',
-          error_message: ownerRes.error,
-          is_read: false,
-          payload: { name, phone, service, date, target: 'owner' },
-        },
-      ]);
-    }
-
-    let custRes = { ok: true, error: '' };
+    let custRes = { ok: true, status: 'skipped', error: '' };
     if (email && email.includes('@')) {
-      const customerHtml = `
-        <h2>Thank you for choosing Lakshy Saree Draping</h2>
-        <p>Dear ${safeName}, your booking request <strong>${safeRef}</strong> has been received and is awaiting availability confirmation by Mrs. Poonguzhali.</p>
-        <ul>
-          <li><strong>Service:</strong> ${safeService}</li>
-          <li><strong>Requested Date:</strong> ${safeDate}</li>
-          <li><strong>Details:</strong> ${safeExtra}</li>
-        </ul>
-        <p>Track your live booking status anytime at <a href="https://lakshysareedraping.vercel.app/track-booking">lakshysareedraping.vercel.app/track-booking</a>.</p>
-      `;
-      custRes = await sendEmail(email, `Lakshy Saree Draping — Booking Received (${safeRef})`, customerHtml);
-      if (admin) {
-        await admin.from('notification_logs').insert([
-          {
-            event_type: 'new_booking_customer',
-            booking_ref: ref,
-            recipient_email: email,
-            channel: 'email',
-            status: custRes.ok ? 'delivered' : 'failed',
-            error_message: custRes.error,
-            is_read: true,
-            payload: { name, service, date, target: 'customer' },
-          },
-        ]);
-      }
+      custRes = await dispatchOutboxEmail({
+        eventType: 'new_booking_customer',
+        recipient: email,
+        subject: `Lakshy Saree Draping — Booking Received (${ref})`,
+        html: buildCustomerNewBookingHtml(ref, name, service, date, extra),
+        isRead: true,
+        actorEmail: 'system',
+        payload: { name, service, date, extra, target: 'customer' },
+        idemSuffix: 'customer',
+      });
     }
 
     return jsonRes({
       ok: ownerRes.ok,
-      ownerStatus: ownerRes.ok ? 'delivered' : 'failed',
-      customerStatus: email && email.includes('@') ? (custRes.ok ? 'delivered' : 'failed') : 'skipped',
+      ownerStatus: ownerRes.status,
+      customerStatus: custRes.status,
       error: ownerRes.error || custRes.error || undefined,
     });
   } catch (err) {

@@ -1,9 +1,10 @@
-import React, { Suspense, lazy, useMemo } from 'react';
+import React, { Suspense, lazy, useMemo, useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import AdminLayout from '../../components/layout/AdminLayout';
 import { useBooking } from '../../context/BookingContext';
 import { useSiteConfig } from '../../context/SiteConfigContext';
 import PulseBadge from '../../components/loaders/PulseBadge';
+import { getSupabase, isSupabaseConfigured } from '../../lib/supabaseClient';
 
 const AdminAnalyticsCharts = lazy(() => import('../../components/admin/AdminAnalyticsCharts'));
 
@@ -37,6 +38,28 @@ function parseDigits(v) {
 export default function Overview() {
   const { bookings } = useBooking();
   const { settings, blockedDates } = useSiteConfig();
+  const [visitorSnap, setVisitorSnap] = useState(null);
+
+  useEffect(() => {
+    let active = true;
+    if (!isSupabaseConfigured) return undefined;
+    (async () => {
+      try {
+        const supabase = await getSupabase();
+        if (!supabase) return;
+        const { data } = await supabase.rpc('get_analytics_summary', {
+          p_start: new Date(Date.now() - 30 * 86400000).toISOString(),
+          p_end: new Date().toISOString(),
+        });
+        if (active && data) setVisitorSnap(data);
+      } catch {
+        // non-blocking
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const activeBookings = useMemo(() => bookings.filter((b) => !b.archived), [bookings]);
 
@@ -162,6 +185,32 @@ export default function Overview() {
               Daily Cap: {settings.daily_max_bookings} · Blocked Dates: {blockedDates.length}
             </span>
           </div>
+        </section>
+
+        {/* Visitor & Funnel Snapshot Strip */}
+        <section aria-label="Website Visitor Snapshot" className="bg-surface border border-antique-gold/50 rounded-lg p-4 flex flex-wrap items-center justify-between gap-4">
+          <div className="flex flex-wrap items-center gap-6">
+            <div>
+              <span className="font-label text-[10px] uppercase tracking-wider text-on-surface-muted block">Today Unique Visitors</span>
+              <span className="font-mono text-title-lg text-primary font-semibold tabular-nums">{visitorSnap?.today_unique ?? 0}</span>
+            </div>
+            <div>
+              <span className="font-label text-[10px] uppercase tracking-wider text-on-surface-muted block">30D Unique / Views</span>
+              <span className="font-mono text-title-lg text-on-surface font-semibold tabular-nums">
+                {visitorSnap?.last_30d_unique ?? 0} / {visitorSnap?.total_page_views ?? 0}
+              </span>
+            </div>
+            <div>
+              <span className="font-label text-[10px] uppercase tracking-wider text-on-surface-muted block">Booking Funnel (30D)</span>
+              <span className="font-mono text-body-md text-success font-semibold tabular-nums">
+                {visitorSnap?.funnel?.booking_started ?? 0} started → {visitorSnap?.funnel?.booking_submitted ?? 0} submitted → {visitorSnap?.funnel?.confirmed_bookings ?? 0} confirmed
+              </span>
+            </div>
+          </div>
+          <Link to="/admin/analytics" className="min-h-[40px] px-4 rounded border border-antique-gold bg-silk-warm text-primary font-label text-label-sm inline-flex items-center gap-1.5 hover:bg-gold-container/50">
+            <span>Open Full Visitor &amp; Revenue Analytics</span>
+            <span className="material-symbols-outlined text-[16px]" aria-hidden="true">arrow_forward</span>
+          </Link>
         </section>
 
         {/* Pipeline Counts */}

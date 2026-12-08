@@ -1,8 +1,9 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import AdminLayout from '../../components/layout/AdminLayout';
 import { useSiteConfig } from '../../context/SiteConfigContext';
 import { useToast } from '../../context/ToastContext';
 import { DEFAULT_WHATSAPP_TEMPLATES } from '../../lib/whatsappTemplates';
+import { getSupabase, isSupabaseConfigured } from '../../lib/supabaseClient';
 
 export default function SiteSettings() {
   const { settings, contentBlocks, updateSettings } = useSiteConfig();
@@ -17,6 +18,32 @@ export default function SiteSettings() {
   const [newArtistName, setNewArtistName] = useState('');
   const [newArtistRole, setNewArtistRole] = useState('Saree Drapist');
   const [saving, setSaving] = useState(false);
+
+  const loadCanonicalArtists = useCallback(async () => {
+    if (!isSupabaseConfigured) return;
+    const supabase = await getSupabase();
+    if (!supabase) return;
+    const { data, error } = await supabase
+      .from('team_artists')
+      .select('id, name, role, specialties, default_travel_buffer_mins, is_active')
+      .order('created_at', { ascending: true });
+    if (!error && Array.isArray(data) && data.length > 0) {
+      setTeamArtists(
+        data.map((a) => ({
+          id: a.id,
+          name: a.name,
+          role: a.role,
+          specialties: a.specialties || '',
+          default_travel_buffer_mins: a.default_travel_buffer_mins ?? 45,
+          active: a.is_active !== false,
+        }))
+      );
+    }
+  }, []);
+
+  useEffect(() => {
+    loadCanonicalArtists();
+  }, [loadCanonicalArtists]);
 
   useEffect(() => {
     setForm(settings);
@@ -60,8 +87,28 @@ export default function SiteSettings() {
       },
     };
     const res = await updateSettings(patch);
+    if (res.ok && isSupabaseConfigured) {
+      const supabase = await getSupabase();
+      if (supabase) {
+        for (const a of teamArtists) {
+          await supabase.from('team_artists').upsert(
+            [
+              {
+                name: a.name.trim(),
+                role: a.role || 'Saree Drapist',
+                specialties: a.specialties || 'Bridal Draping, Kanjeevaram Pre-Pleating',
+                default_travel_buffer_mins: Number(a.default_travel_buffer_mins) || 45,
+                is_active: a.active !== false,
+              },
+            ],
+            { onConflict: 'name' }
+          );
+        }
+        await loadCanonicalArtists();
+      }
+    }
     setSaving(false);
-    if (res.ok) showToast('Live site pricing and studio settings published!', 'success');
+    if (res.ok) showToast('Live site pricing, studio settings, and canonical artist roster published!', 'success');
     else showToast(res.error || 'Could not update settings.', 'error');
   };
 

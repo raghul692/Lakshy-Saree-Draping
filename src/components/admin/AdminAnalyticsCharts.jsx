@@ -62,7 +62,7 @@ export default function AdminAnalyticsCharts({ bookings = [], blockedDates = [] 
 
   // 3. Peak Season Wedding Dates Heatmap (next 35 days)
   const heatmapDays = useMemo(() => {
-    const blockedSet = new Set((blockedDates || []).map((d) => d.date));
+    const blockedSet = new Set((blockedDates || []).map((d) => d.block_date || d.date).filter(Boolean));
     const countByDate = {};
     active.forEach((b) => {
       if (b.date) countByDate[b.date] = (countByDate[b.date] || 0) + 1;

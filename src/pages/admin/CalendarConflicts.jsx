@@ -1,9 +1,10 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import AdminLayout from '../../components/layout/AdminLayout';
 import { useBooking } from '../../context/BookingContext';
 import { useSiteConfig } from '../../context/SiteConfigContext';
 import { useToast } from '../../context/ToastContext';
+import { getSupabase, isSupabaseConfigured } from '../../lib/supabaseClient';
 
 const TIME_SLOTS = ['ALL_DAY', 'Morning (5AM-12PM)', 'Afternoon (12PM-5PM)', 'Evening (5PM-10PM)'];
 
@@ -25,14 +26,80 @@ export default function CalendarConflicts() {
   const [blockReason, setBlockReason] = useState('Muhurtham date fully booked');
   const [savingBlock, setSavingBlock] = useState(false);
   const [dailyCap, setDailyCap] = useState(settings.daily_max_bookings || 3);
+  const [viewMode, setViewMode] = useState('month'); // 'month' | 'week' | 'list'
+  const [artistFilter, setArtistFilter] = useState('ALL');
+  const [artists, setArtists] = useState([]);
+  const [sessions, setSessions] = useState([]);
+  const [dateConflictReport, setDateConflictReport] = useState(null);
 
-  const activeBookings = useMemo(
-    () =>
-      bookings.filter(
-        (b) => !b.archived && b.date && b.status !== 'Cancelled' && b.status !== 'Rejected'
-      ),
-    [bookings]
-  );
+  const loadSessionsAndArtists = useCallback(async () => {
+    if (!isSupabaseConfigured) return;
+    const supabase = await getSupabase();
+    if (!supabase) return;
+    const [artRes, sessRes] = await Promise.all([
+      supabase.from('team_artists').select('id, name, is_active').order('name'),
+      supabase
+        .from('booking_sessions')
+        .select('*')
+        .neq('session_status', 'Cancelled')
+        .order('session_date', { ascending: true }),
+    ]);
+    if (!artRes.error && Array.isArray(artRes.data)) setArtists(artRes.data);
+    if (!sessRes.error && Array.isArray(sessRes.data)) setSessions(sessRes.data);
+  }, []);
+
+  useEffect(() => {
+    loadSessionsAndArtists();
+  }, [loadSessionsAndArtists]);
+
+  useEffect(() => {
+    let active = true;
+    if (!selectedDate || !isSupabaseConfigured) {
+      setDateConflictReport(null);
+      return undefined;
+    }
+    (async () => {
+      const supabase = await getSupabase();
+      if (!supabase) return;
+      const { data } = await supabase.rpc('check_session_conflicts', {
+        p_session_date: selectedDate,
+        p_start_time: '06:00',
+        p_end_time: '09:00',
+        p_travel_buffer_mins: 45,
+        p_artist_id: artistFilter !== 'ALL' ? artistFilter : null,
+      });
+      if (active && data) setDateConflictReport(data);
+    })();
+    return () => {
+      active = false;
+    };
+  }, [selectedDate, artistFilter]);
+
+  const activeBookings = useMemo(() => {
+    const artistName = artistFilter === 'ALL' ? null : artists.find((a) => a.id === artistFilter)?.name;
+    return bookings.filter((b) => {
+      if (b.archived || !b.date || b.status === 'Cancelled' || b.status === 'Rejected') return false;
+      if (artistName && b.assignedArtist !== artistName) {
+        const hasSessionWithArtist = sessions.some(
+          (s) => s.booking_ref === b.ref && s.artist_id === artistFilter
+        );
+        return hasSessionWithArtist;
+      }
+      return true;
+    });
+  }, [bookings, artistFilter, artists, sessions]);
+
+  const weekDates = useMemo(() => {
+    const anchor = selectedDate ? new Date(`${selectedDate}T00:00:00`) : new Date();
+    const dayOfWeek = anchor.getDay();
+    const sunday = new Date(anchor);
+    sunday.setDate(anchor.getDate() - dayOfWeek);
+    return Array.from({ length: 7 }, (_, i) => {
+      const d = new Date(sunday);
+      d.setDate(sunday.getDate() + i);
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    });
+  }, [selectedDate]);
 
   const byDate = useMemo(() => {
     const map = {};
@@ -122,35 +189,68 @@ export default function CalendarConflicts() {
               Calendar, Capacity &amp; Date Blackout Control
             </h1>
             <p className="font-body text-body-sm text-on-surface-muted">
-              Block dates/time slots or adjust daily booking capacity. Changes apply immediately to public booking forms.
+              Monthly, Weekly, and accessible List views with artist filter and travel-buffer conflict checks.
             </p>
           </div>
-          <div className="flex items-center gap-2 bg-surface border border-outline rounded-lg px-3 py-2">
-            <label htmlFor="daily-cap-input" className="font-label text-label-sm text-on-surface-muted">
-              Daily Max Cap:
-            </label>
-            <input
-              id="daily-cap-input"
-              type="number"
-              min={1}
-              max={20}
-              value={dailyCap}
-              onChange={(e) => setDailyCap(e.target.value)}
-              className="w-16 min-h-[36px] px-2 rounded border border-outline-strong bg-surface font-mono text-center tabular-nums"
-            />
-            <button
-              type="button"
-              onClick={handleSaveCap}
-              className="min-h-[36px] px-3 rounded bg-primary text-on-primary font-label text-label-sm"
+          <div className="flex flex-wrap items-center gap-2.5">
+            <div className="inline-flex rounded border border-outline-strong bg-surface p-0.5">
+              {[
+                ['month', 'Monthly'],
+                ['week', 'Weekly'],
+                ['list', 'List View'],
+              ].map(([id, lbl]) => (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => setViewMode(id)}
+                  className={`min-h-[36px] px-3 rounded font-label text-label-sm ${
+                    viewMode === id ? 'bg-primary text-on-primary' : 'text-on-surface-muted hover:text-primary'
+                  }`}
+                >
+                  {lbl}
+                </button>
+              ))}
+            </div>
+            <select
+              aria-label="Filter calendar by draping artist"
+              value={artistFilter}
+              onChange={(e) => setArtistFilter(e.target.value)}
+              className="min-h-[40px] px-3 rounded border border-outline-strong bg-surface font-label text-label-sm"
             >
-              Save Cap
-            </button>
+              <option value="ALL">All Artists</option>
+              {artists.map((a) => (
+                <option key={a.id} value={a.id}>{a.name}</option>
+              ))}
+            </select>
+            <div className="flex items-center gap-2 bg-surface border border-outline rounded-lg px-3 py-1.5">
+              <label htmlFor="daily-cap-input" className="font-label text-label-sm text-on-surface-muted">
+                Daily Max Cap:
+              </label>
+              <input
+                id="daily-cap-input"
+                type="number"
+                min={1}
+                max={20}
+                value={dailyCap}
+                onChange={(e) => setDailyCap(e.target.value)}
+                className="w-16 min-h-[36px] px-2 rounded border border-outline-strong bg-surface font-mono text-center tabular-nums"
+              />
+              <button
+                type="button"
+                onClick={handleSaveCap}
+                className="min-h-[36px] px-3 rounded bg-primary text-on-primary font-label text-label-sm"
+              >
+                Save Cap
+              </button>
+            </div>
           </div>
         </div>
 
         <div className="grid grid-cols-1 xl:grid-cols-12 gap-6">
-          {/* Monthly Grid */}
+          {/* Calendar View (Monthly / Weekly / Accessible List) */}
           <section className="xl:col-span-7 bg-surface border border-outline rounded-lg p-3 sm:p-5 flex flex-col gap-4">
+            {viewMode === 'month' && (
+              <>
             <div className="flex items-center justify-between gap-2">
               <h2 className="font-headline text-headline-md text-on-surface">{monthLabel}</h2>
               <div className="flex items-center gap-1.5">
@@ -233,6 +333,86 @@ export default function CalendarConflicts() {
               <span className="inline-flex items-center gap-1.5"><span className="w-3 h-3 rounded bg-warning-container border border-warning inline-block" /> 2+ Overlap</span>
               <span className="inline-flex items-center gap-1.5"><span className="w-3 h-3 rounded bg-gold-container/50 border border-primary inline-block" /> Booked / Partial</span>
             </div>
+            </>
+            )}
+
+            {viewMode === 'week' && (
+              <div className="flex flex-col gap-3">
+                <div className="flex items-center justify-between">
+                  <h2 className="font-headline text-headline-md text-on-surface">
+                    Week of {weekDates[0]}
+                  </h2>
+                  <span className="font-mono text-[12px] text-on-surface-muted">7-Day Agenda</span>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-7 gap-2">
+                  {weekDates.map((iso) => {
+                    const list = byDate[iso] || [];
+                    const blocks = blocksByDate[iso] || [];
+                    return (
+                      <button
+                        key={iso}
+                        type="button"
+                        onClick={() => setSelectedDate(iso)}
+                        className={`p-3 rounded border text-left flex flex-col gap-1 min-h-[92px] ${
+                          selectedDate === iso ? 'border-2 border-primary bg-silk-warm/60' : 'border-outline bg-surface-container-low'
+                        }`}
+                      >
+                        <span className="font-mono text-[12px] text-primary font-semibold tabular-nums">{iso.slice(5)}</span>
+                        <span className="font-body text-[11px] text-on-surface-muted">{list.length} booking(s)</span>
+                        {blocks.length > 0 && (
+                          <span className="font-label text-[10px] text-error">{blocks.length} block(s)</span>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {viewMode === 'list' && (
+              <div className="flex flex-col gap-3">
+                <h2 className="font-headline text-headline-md text-on-surface">
+                  Accessible Upcoming Schedule List ({activeBookings.length})
+                </h2>
+                {activeBookings.length === 0 ? (
+                  <p className="font-body text-body-sm text-on-surface-muted">No active bookings match this filter.</p>
+                ) : (
+                  <div className="flex flex-col gap-2 max-h-[460px] overflow-y-auto">
+                    {activeBookings
+                      .slice()
+                      .sort((a, b) => String(a.date).localeCompare(String(b.date)))
+                      .map((b) => (
+                        <div key={b.ref} className="rounded border border-outline bg-surface-container-low p-3 flex flex-wrap items-center justify-between gap-2">
+                          <div>
+                            <span className="font-mono text-[12px] text-primary font-semibold tabular-nums">{b.date}</span>
+                            <span className="mx-2 text-on-surface-muted">·</span>
+                            <span className="font-mono text-[12px]">{b.ref}</span>
+                            <p className="font-body text-body-sm text-on-surface">
+                              {b.name} · {b.service} {b.assignedArtist ? `· Artist: ${b.assignedArtist}` : ''}
+                            </p>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <button
+                              type="button"
+                              onClick={() => setSelectedDate(b.date)}
+                              className="min-h-[36px] px-3 rounded border border-outline-strong font-label text-[12px]"
+                            >
+                              Inspect Date
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => navigate(`/admin/booking-details?ref=${encodeURIComponent(b.ref)}`)}
+                              className="min-h-[36px] px-3 rounded bg-primary text-on-primary font-label text-[12px]"
+                            >
+                              Manage
+                            </button>
+                          </div>
+                        </div>
+                      ))}
+                  </div>
+                )}
+              </div>
+            )}
           </section>
 
           {/* Right Panel: Selected Date Controls & Bookings */}
@@ -252,6 +432,16 @@ export default function CalendarConflicts() {
                   <span className="font-label text-label-sm uppercase text-antique-gold-text">
                     Block Date / Time Slot for Customers
                   </span>
+                  {inspectedBookings.some((b) => b.status === 'Confirmed') && (
+                    <div role="alert" className="rounded border border-warning bg-warning-container p-2.5 text-[12px] text-on-warning-container">
+                      Warning: This date already has {inspectedBookings.filter((b) => b.status === 'Confirmed').length} confirmed booking(s). Blocking prevents new public submissions while preserving existing confirmed sessions.
+                    </div>
+                  )}
+                  {dateConflictReport && dateConflictReport.has_conflict && (
+                    <div className="rounded border border-error/40 bg-error-container/50 p-2.5 text-[12px] text-on-error-container">
+                      Conflict Engine: {dateConflictReport.capacity_used}/{dateConflictReport.capacity_max} capacity · {(dateConflictReport.artist_conflicts || []).length} artist overlap(s)
+                    </div>
+                  )}
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                     <select
                       value={blockSlot}

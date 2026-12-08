@@ -99,7 +99,7 @@ export function ReviewsProvider({ children }) {
   const visibleReviews = useMemo(
     () =>
       reviews
-        .filter((r) => !r.is_hidden)
+        .filter((r) => !r.is_hidden && (!r.status || r.status === 'Approved'))
         .sort((a, b) => Number(Boolean(b.is_featured)) - Number(Boolean(a.is_featured))),
     [reviews]
   );
@@ -223,13 +223,36 @@ export function ReviewsProvider({ children }) {
   );
 
   const toggleHideReview = useCallback(
-    (id, nextHidden) =>
+    (id, nextHidden, reason = '') =>
       mutateReview(
         id,
-        { is_hidden: nextHidden },
+        {
+          is_hidden: nextHidden,
+          status: nextHidden ? 'Hidden' : 'Approved',
+          moderation_reason: reason || (nextHidden ? 'Hidden by owner' : 'Approved by owner'),
+          moderated_at: new Date().toISOString(),
+        },
         {
           action: nextHidden ? 'REVIEW_HIDDEN' : 'REVIEW_RESTORED',
-          summary: `${nextHidden ? 'Hid' : 'Restored'} review ${id}`,
+          summary: `${nextHidden ? 'Hid' : 'Approved'} review ${id}${reason ? ` (${reason})` : ''}`,
+        }
+      ),
+    [mutateReview]
+  );
+
+  const moderateReview = useCallback(
+    (id, status, reason = '') =>
+      mutateReview(
+        id,
+        {
+          status,
+          is_hidden: status !== 'Approved',
+          moderation_reason: reason,
+          moderated_at: new Date().toISOString(),
+        },
+        {
+          action: `REVIEW_${String(status).toUpperCase()}`,
+          summary: `Moderated review ${id} -> ${status}${reason ? `: ${reason}` : ''}`,
         }
       ),
     [mutateReview]
@@ -324,6 +347,7 @@ export function ReviewsProvider({ children }) {
         addReview,
         toggleHelpful,
         toggleHideReview,
+        moderateReview,
         toggleFeaturedReview,
         postOwnerReply,
         verifyBookingRefOnReview,

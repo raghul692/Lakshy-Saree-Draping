@@ -201,6 +201,28 @@ export default function TrackBooking() {
               </div>
             </div>
 
+            {Array.isArray(result.saree_items) && result.saree_items.length > 0 && (
+              <div className="bg-silk-warm/45 border border-antique-gold/40 rounded-lg p-4 flex flex-col gap-2.5">
+                <span className="font-label text-label-sm uppercase tracking-wider text-antique-gold-text">
+                  Individual Saree Progress ({result.saree_items.length})
+                </span>
+                <div className="flex flex-wrap gap-2">
+                  {result.saree_items.map((item) => (
+                    <span
+                      key={item.item_serial}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-surface border border-outline font-mono text-[12px] text-on-surface"
+                    >
+                      <strong className="text-primary">{item.item_serial}</strong>
+                      <span className="font-body text-on-surface-muted">({item.saree_type})</span>
+                      <span className="px-2 py-0.5 rounded-full bg-gold-container/70 text-on-gold-container font-label text-[11px]">
+                        {item.work_state}
+                      </span>
+                    </span>
+                  ))}
+                </div>
+              </div>
+            )}
+
             <ol aria-label="Booking progress timeline" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
               {STAGES.map((stage, idx) => {
                 const done = idx <= activeIdx;

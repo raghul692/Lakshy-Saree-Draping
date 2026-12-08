@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import Breadcrumb from '../common/Breadcrumb';
 import CommandPalette from '../admin/CommandPalette';
@@ -8,23 +8,32 @@ import { useBooking } from '../../context/BookingContext';
 import { useAdminAuth } from '../../context/AdminAuthContext';
 
 const SIDEBAR_ITEMS = [
-  { to: '/admin/overview', icon: 'dashboard', label: 'Overview', short: 'Home' },
-  { to: '/admin/bookings', icon: 'list_alt', label: 'Bookings', short: 'Bookings' },
-  { to: '/admin/analytics', icon: 'track_changes', label: 'Revenue Analytics', short: 'Analytics' },
-  { to: '/admin/calendar-conflicts', icon: 'calendar_month', label: 'Calendar & Blocks', short: 'Calendar' },
-  { to: '/admin/cms', icon: 'photo_library', label: 'CMS (Gallery & Offers)', short: 'CMS' },
-  { to: '/admin/reviews', icon: 'star', label: 'Reviews', short: 'Reviews' },
-  { to: '/admin/notifications', icon: 'notifications', label: 'Notifications', short: 'Alerts' },
-  { to: '/admin/settings', icon: 'tune', label: 'Pricing & Site Config', short: 'Config' },
-  { to: '/admin/audit-logs', icon: 'history', label: 'Audit Logs & Backup', short: 'Audit' },
-  { to: '/admin/account', icon: 'verified_user', label: 'Account & 2FA', short: 'Account' },
+  { to: '/admin/overview', icon: 'dashboard', label: 'Overview', short: 'Home', roles: ['owner'] },
+  { to: '/admin/bookings', icon: 'list_alt', label: 'Bookings', short: 'Bookings', roles: ['owner'] },
+  { to: '/admin/analytics', icon: 'track_changes', label: 'Visitor & Revenue Analytics', short: 'Analytics', roles: ['owner'] },
+  { to: '/admin/calendar-conflicts', icon: 'calendar_month', label: 'Calendar & Blocks', short: 'Calendar', roles: ['owner'] },
+  { to: '/admin/artisan-queue', icon: 'checkroom', label: 'Artisan Saree Queue', short: 'Sarees', roles: ['owner', 'studio_artisan'] },
+  { to: '/admin/artist-schedule', icon: 'event_available', label: 'Artist Schedule', short: 'Schedule', roles: ['owner', 'draping_artist'] },
+  { to: '/admin/cms', icon: 'photo_library', label: 'CMS (Gallery & Offers)', short: 'CMS', roles: ['owner'] },
+  { to: '/admin/reviews', icon: 'star', label: 'Reviews', short: 'Reviews', roles: ['owner'] },
+  { to: '/admin/notifications', icon: 'notifications', label: 'Notifications', short: 'Alerts', roles: ['owner'] },
+  { to: '/admin/staff', icon: 'badge', label: 'Staff Access (RBAC)', short: 'Staff', roles: ['owner'] },
+  { to: '/admin/settings', icon: 'tune', label: 'Pricing & Site Config', short: 'Config', roles: ['owner'] },
+  { to: '/admin/audit-logs', icon: 'history', label: 'Audit & System Health', short: 'Audit', roles: ['owner'] },
+  { to: '/admin/account', icon: 'verified_user', label: 'Account & 2FA', short: 'Account', roles: ['owner', 'draping_artist', 'studio_artisan'] },
 ];
+
+const ROLE_LABELS = {
+  owner: 'Owner · Full Control',
+  draping_artist: 'Draping Artist',
+  studio_artisan: 'Studio Artisan',
+};
 
 export default function AdminLayout({ title = 'Lakshy Saree Draping | Admin', children }) {
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const { bookings } = useBooking();
-  const { idleSecondsLeft, stayActive, logoutCurrent } = useAdminAuth();
+  const { idleSecondsLeft, stayActive, logoutCurrent, role, staffProfile, isOwner, roleHomeRoute } = useAdminAuth();
   const [cmdOpen, setCmdOpen] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
 
@@ -46,7 +55,34 @@ export default function AdminLayout({ title = 'Lakshy Saree Draping | Admin', ch
     return () => window.removeEventListener('keydown', onKeyDown);
   }, []);
 
-  const newCount = bookings.filter((b) => !b.archived && b.status === 'New').length;
+  const visibleItems = useMemo(() => {
+    const effectiveRole = role || 'owner';
+    return SIDEBAR_ITEMS.filter((item) => item.roles.includes(effectiveRole));
+  }, [role]);
+
+  const mobileBottomItems = useMemo(() => {
+    if (role === 'draping_artist') {
+      return [
+        ['/admin/artist-schedule', 'event_available', 'Schedule'],
+        ['/admin/account', 'verified_user', 'Account'],
+      ];
+    }
+    if (role === 'studio_artisan') {
+      return [
+        ['/admin/artisan-queue', 'checkroom', 'Sarees'],
+        ['/admin/account', 'verified_user', 'Account'],
+      ];
+    }
+    return [
+      ['/admin/overview', 'dashboard', 'Overview'],
+      ['/admin/bookings', 'list_alt', 'Bookings'],
+      ['/admin/calendar-conflicts', 'calendar_month', 'Calendar'],
+      ['/admin/settings', 'tune', 'Config'],
+      ['/admin/account', 'verified_user', 'Account'],
+    ];
+  }, [role]);
+
+  const newCount = isOwner ? bookings.filter((b) => !b.archived && b.status === 'New').length : 0;
 
   const isActive = (to) => {
     if (to === '/admin/account') {
@@ -78,8 +114,18 @@ export default function AdminLayout({ title = 'Lakshy Saree Draping | Admin', ch
               />
             </div>
             <span className="font-label text-label-sm uppercase tracking-widest text-antique-gold-text">
-              Admin Control Center
+              Studio Control Center
             </span>
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="px-2 py-0.5 rounded-full bg-gold-container/60 border border-antique-gold/50 font-label text-[11px] text-primary">
+                {ROLE_LABELS[role] || 'Studio Staff'}
+              </span>
+              {staffProfile?.displayName && (
+                <span className="font-body text-[12px] text-on-surface-muted truncate max-w-[140px]">
+                  {staffProfile.displayName}
+                </span>
+              )}
+            </div>
           </div>
 
           <button
@@ -95,7 +141,7 @@ export default function AdminLayout({ title = 'Lakshy Saree Draping | Admin', ch
           </button>
 
           <nav aria-label="Admin Sidebar" className="flex flex-col gap-1">
-            {SIDEBAR_ITEMS.map((item) => (
+            {visibleItems.map((item) => (
               <Link
                 key={item.to}
                 to={item.to}
@@ -137,7 +183,12 @@ export default function AdminLayout({ title = 'Lakshy Saree Draping | Admin', ch
             alt="Lakshy Saree Draping"
             className="w-9 h-9 rounded object-contain shrink-0 border border-antique-gold/40"
           />
-          <span className="font-display text-title-md text-primary font-semibold truncate">{title}</span>
+          <div className="min-w-0">
+            <span className="font-display text-title-md text-primary font-semibold truncate block">{title}</span>
+            <span className="font-label text-[10px] uppercase tracking-wider text-antique-gold-text block">
+              {ROLE_LABELS[role] || 'Studio'}
+            </span>
+          </div>
         </div>
         <div className="flex items-center gap-1.5 shrink-0">
           <button
@@ -184,9 +235,9 @@ export default function AdminLayout({ title = 'Lakshy Saree Draping | Admin', ch
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-outline/60 pb-2.5">
           <Breadcrumb
             items={
-              isActive('/admin/overview')
-                ? [{ label: 'Control Center' }, { label: 'Overview' }]
-                : [{ label: 'Control Center', to: '/admin/overview' }, { label: title }]
+              isActive(roleHomeRoute)
+                ? [{ label: 'Control Center' }, { label: title }]
+                : [{ label: 'Control Center', to: roleHomeRoute }, { label: title }]
             }
           />
           <Link to="/" className="font-label text-label-sm text-on-surface-muted hover:text-primary inline-flex items-center gap-1">
@@ -200,7 +251,7 @@ export default function AdminLayout({ title = 'Lakshy Saree Draping | Admin', ch
           aria-label="Mobile section shortcuts"
           className="lg:hidden flex items-center gap-2 overflow-x-auto no-scrollbar pb-1 -mx-1 px-1"
         >
-          {SIDEBAR_ITEMS.map((item) => {
+          {visibleItems.map((item) => {
             const active = isActive(item.to);
             return (
               <Link
@@ -236,15 +287,11 @@ export default function AdminLayout({ title = 'Lakshy Saree Draping | Admin', ch
       {/* Mobile Bottom Navigation */}
       <nav
         aria-label="Admin Mobile"
-        className="no-print lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-surface border-t border-outline grid grid-cols-5 h-16 pb-[env(safe-area-inset-bottom)]"
+        className={`no-print lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-surface border-t border-outline grid ${
+          mobileBottomItems.length === 2 ? 'grid-cols-2' : 'grid-cols-5'
+        } h-16 pb-[env(safe-area-inset-bottom)]`}
       >
-        {[
-          ['/admin/overview', 'dashboard', 'Overview'],
-          ['/admin/bookings', 'list_alt', 'Bookings'],
-          ['/admin/calendar-conflicts', 'calendar_month', 'Calendar'],
-          ['/admin/settings', 'tune', 'Config'],
-          ['/admin/account', 'verified_user', 'Account'],
-        ].map(([to, icon, label]) => (
+        {mobileBottomItems.map(([to, icon, label]) => (
           <Link
             key={to}
             to={to}

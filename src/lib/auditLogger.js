@@ -1,5 +1,16 @@
 import { getSupabase, isSupabaseConfigured } from './supabaseClient';
 
+function createCorrelationId() {
+  try {
+    if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+      return crypto.randomUUID();
+    }
+  } catch {
+    // ignore
+  }
+  return `corr-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+}
+
 /**
  * Append an immutable audit entry to public.admin_audit_logs.
  */
@@ -10,6 +21,8 @@ export async function logAdminAction({
   summary,
   beforeData = null,
   afterData = null,
+  actorRole = 'owner',
+  correlationId = '',
 }) {
   if (!isSupabaseConfigured) return;
   try {
@@ -23,6 +36,8 @@ export async function logAdminAction({
       {
         actor_id: user.id,
         actor_email: user.email,
+        actor_role: String(actorRole || 'owner'),
+        correlation_id: correlationId || createCorrelationId(),
         action: String(action || 'ADMIN_ACTION'),
         target_type: String(targetType || 'system'),
         target_id: String(targetId || ''),

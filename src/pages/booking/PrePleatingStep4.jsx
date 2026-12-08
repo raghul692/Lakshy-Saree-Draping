@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import { Link, useNavigate, Navigate } from 'react-router-dom';
 import { useBooking } from '../../context/BookingContext';
 import { useToast } from '../../context/ToastContext';
@@ -17,6 +17,7 @@ export default function PrePleatingStep4() {
   const [submitting, setSubmitting] = useState(false);
   const [turnstileToken, setTurnstileToken] = useState('');
   const [honeypot, setHoneypot] = useState('');
+  const idempotencyKeyRef = useRef('');
 
   const hasDraft = Boolean(ppDraft && ppDraft.name);
   if (!hasDraft) {
@@ -38,10 +39,18 @@ export default function PrePleatingStep4() {
     setConsentErr(false);
     if (submitting) return;
     setSubmitting(true);
+    if (!idempotencyKeyRef.current) {
+      idempotencyKeyRef.current =
+        typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+          ? crypto.randomUUID()
+          : `pp-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+    }
 
     try {
       const rec = await submitBooking({
+        ...ppDraft,
         service: 'Saree Pre-Pleating',
+        serviceMode: 'pre-pleating',
         serviceShort: 'Pre-Pleating',
         name: ppDraft.name || 'Meera Sundaram (Sample)',
         cc: ppDraft.cc || '+91',
@@ -53,6 +62,7 @@ export default function PrePleatingStep4() {
         mktConsent,
         turnstileToken,
         honeypot,
+        idempotencyKey: idempotencyKeyRef.current,
       });
       showToast(`Booking request ${rec.ref} submitted!`);
       navigate(`/booking/success?service=pre-pleating&ref=${encodeURIComponent(rec.ref)}`);

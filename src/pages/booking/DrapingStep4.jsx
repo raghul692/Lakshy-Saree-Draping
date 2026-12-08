@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import { Link, useNavigate, Navigate } from 'react-router-dom';
 import { useBooking } from '../../context/BookingContext';
 import { useToast } from '../../context/ToastContext';
@@ -17,6 +17,7 @@ export default function DrapingStep4() {
   const [submitting, setSubmitting] = useState(false);
   const [turnstileToken, setTurnstileToken] = useState('');
   const [honeypot, setHoneypot] = useState('');
+  const idempotencyKeyRef = useRef('');
 
   const hasDraft = Boolean(drDraft && drDraft.name);
   if (!hasDraft) {
@@ -32,10 +33,18 @@ export default function DrapingStep4() {
     setConsentErr(false);
     if (submitting) return;
     setSubmitting(true);
+    if (!idempotencyKeyRef.current) {
+      idempotencyKeyRef.current =
+        typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+          ? crypto.randomUUID()
+          : `dr-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+    }
 
     try {
       const rec = await submitBooking({
+        ...drDraft,
         service: 'Bridal & Event Draping',
+        serviceMode: 'draping',
         serviceShort: `${drDraft.eventType || 'Bridal'} Draping`,
         name: drDraft.name || 'Ananya Krishnan (Sample)',
         cc: drDraft.cc || '+91',
@@ -48,6 +57,7 @@ export default function DrapingStep4() {
         mktConsent,
         turnstileToken,
         honeypot,
+        idempotencyKey: idempotencyKeyRef.current,
       });
       showToast(`Draping request ${rec.ref} submitted!`);
       navigate(`/booking/success?service=draping&ref=${encodeURIComponent(rec.ref)}`);

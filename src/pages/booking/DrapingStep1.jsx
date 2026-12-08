@@ -1,13 +1,18 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useBooking } from '../../context/BookingContext';
 import { useSiteConfig } from '../../context/SiteConfigContext';
 import BookingSummarySidebar from '../../components/booking/BookingSummarySidebar';
+import { trackFirstPartyEvent } from '../../lib/analytics';
 
 export default function DrapingStep1() {
   const { drDraft, saveDrapingDraft } = useBooking();
   const { settings } = useSiteConfig();
   const navigate = useNavigate();
+
+  useEffect(() => {
+    trackFirstPartyEvent('booking_started', { mode: 'draping', step: '1' }, 'bridal-draping');
+  }, []);
 
   const [name, setName] = useState(drDraft.name || '');
   const [cc, setCc] = useState(drDraft.cc || '+91');
@@ -26,6 +31,7 @@ export default function DrapingStep1() {
     const valid = nameValid && phoneValid;
     setErrors({ banner: !valid, name: !nameValid, phone: !phoneValid });
     if (valid) {
+      trackFirstPartyEvent('booking_step_completed', { mode: 'draping', step: '1' }, 'bridal-draping');
       saveDrapingDraft({
         name: name.trim(),
         cc,

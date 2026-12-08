@@ -1,24 +1,29 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useBooking } from '../../context/BookingContext';
+import { useAdminAuth } from '../../context/AdminAuthContext';
 
 const ADMIN_PAGES = [
-  { label: 'Overview Dashboard', path: '/admin/overview', icon: 'dashboard', hint: 'Stats & agenda' },
-  { label: 'All Bookings', path: '/admin/bookings', icon: 'list_alt', hint: 'Search, filter & batch' },
-  { label: 'Revenue & Season Analytics', path: '/admin/analytics', icon: 'track_changes', hint: 'Monthly revenue & repeats' },
-  { label: 'Calendar & Blocks', path: '/admin/calendar-conflicts', icon: 'calendar_month', hint: 'Slots & blocked dates' },
-  { label: 'Pricing & Site Config', path: '/admin/settings', icon: 'tune', hint: 'Rates, WA templates, banners' },
-  { label: 'CMS (Gallery, Offers & Content)', path: '/admin/cms', icon: 'photo_library', hint: 'Photos, FAQs & copy' },
-  { label: 'Reviews Moderation', path: '/admin/reviews', icon: 'star', hint: 'Approve client ratings' },
-  { label: 'Notifications & Reminders', path: '/admin/notifications', icon: 'notifications', hint: 'Reminders & history' },
-  { label: 'Archived Records', path: '/admin/archived-bookings', icon: 'inventory_2', hint: 'Restore archived items' },
-  { label: 'Audit Logs & Backup', path: '/admin/audit-logs', icon: 'history', hint: 'JSON/CSV & audit trail' },
-  { label: 'Account & 2FA', path: '/admin/account', icon: 'verified_user', hint: 'Security & session lock' },
+  { label: 'Overview Dashboard', path: '/admin/overview', icon: 'dashboard', hint: 'Stats & agenda', roles: ['owner'] },
+  { label: 'All Bookings', path: '/admin/bookings', icon: 'list_alt', hint: 'Search, filter & batch', roles: ['owner'] },
+  { label: 'Visitor & Revenue Analytics', path: '/admin/analytics', icon: 'track_changes', hint: 'Visitors, funnel & revenue', roles: ['owner'] },
+  { label: 'Calendar & Blocks', path: '/admin/calendar-conflicts', icon: 'calendar_month', hint: 'Slots, weekly & conflicts', roles: ['owner'] },
+  { label: 'Artisan Saree Queue', path: '/admin/artisan-queue', icon: 'checkroom', hint: 'Per-saree pleating tracker', roles: ['owner', 'studio_artisan'] },
+  { label: 'Artist Schedule', path: '/admin/artist-schedule', icon: 'event_available', hint: 'Assigned bridal sessions', roles: ['owner', 'draping_artist'] },
+  { label: 'Staff Access & RBAC', path: '/admin/staff', icon: 'badge', hint: 'Invite & revoke studio staff', roles: ['owner'] },
+  { label: 'Pricing & Site Config', path: '/admin/settings', icon: 'tune', hint: 'Rates, WA templates, artists', roles: ['owner'] },
+  { label: 'CMS (Gallery, Offers & Content)', path: '/admin/cms', icon: 'photo_library', hint: 'Photos, FAQs & copy', roles: ['owner'] },
+  { label: 'Reviews Moderation', path: '/admin/reviews', icon: 'star', hint: 'Approve client ratings', roles: ['owner'] },
+  { label: 'Notifications & Outbox', path: '/admin/notifications', icon: 'notifications', hint: 'Resend outbox & WhatsApp logs', roles: ['owner'] },
+  { label: 'Archived Records', path: '/admin/archived-bookings', icon: 'inventory_2', hint: 'Restore archived items', roles: ['owner'] },
+  { label: 'Audit Logs & System Health', path: '/admin/audit-logs', icon: 'history', hint: 'Health checks, JSON/CSV & trail', roles: ['owner'] },
+  { label: 'Account & 2FA', path: '/admin/account', icon: 'verified_user', hint: 'Security & active sessions', roles: ['owner', 'draping_artist', 'studio_artisan'] },
 ];
 
 export default function CommandPalette({ open, onClose }) {
   const navigate = useNavigate();
   const { bookings } = useBooking();
+  const { role, isOwner } = useAdminAuth();
   const [query, setQuery] = useState('');
   const [activeIndex, setActiveIndex] = useState(0);
   const inputRef = useRef(null);
@@ -35,8 +40,11 @@ export default function CommandPalette({ open, onClose }) {
 
   const results = useMemo(() => {
     const q = query.trim().toLowerCase();
+    const effectiveRole = role || 'owner';
     const pages = ADMIN_PAGES.filter(
-      (p) => !q || p.label.toLowerCase().includes(q) || p.hint.toLowerCase().includes(q)
+      (p) =>
+        p.roles.includes(effectiveRole) &&
+        (!q || p.label.toLowerCase().includes(q) || p.hint.toLowerCase().includes(q))
     ).map((p) => ({
       id: `page:${p.path}`,
       group: 'Navigation',
@@ -49,66 +57,80 @@ export default function CommandPalette({ open, onClose }) {
       },
     }));
 
-    const quickActions = [
-      {
-        id: 'act:new-booking',
-        group: 'Quick Actions',
-        label: 'New Walk-In / Phone Booking',
-        sub: 'Open manual booking creator in Bookings',
-        icon: 'add_circle',
-        run: () => {
-          navigate('/admin/bookings?new=1');
-          onClose();
-        },
-      },
-      {
-        id: 'act:block-date',
-        group: 'Quick Actions',
-        label: 'Block Studio Date / Slot',
-        sub: 'Jump to Calendar & Availability Blocker',
-        icon: 'event_busy',
-        run: () => {
-          navigate('/admin/calendar-conflicts');
-          onClose();
-        },
-      },
-      {
-        id: 'act:download-backup',
-        group: 'Quick Actions',
-        label: 'Export Backup / Audit Logs',
-        sub: 'Open Audit Logs & Backup exports',
-        icon: 'download',
-        run: () => {
-          navigate('/admin/audit-logs');
-          onClose();
-        },
-      },
-    ].filter((a) => !q || a.label.toLowerCase().includes(q) || a.sub.toLowerCase().includes(q));
-
-    const matchedBookings = q
-      ? (bookings || [])
-          .filter(
-            (b) =>
-              b.ref?.toLowerCase().includes(q) ||
-              b.name?.toLowerCase().includes(q) ||
-              String(b.phone || '').includes(q)
-          )
-          .slice(0, 6)
-          .map((b) => ({
-            id: `bk:${b.ref}`,
-            group: 'Bookings',
-            label: `${b.ref} · ${b.name}`,
-            sub: `${b.service} · ${b.date || 'Unscheduled'} · ${b.status}`,
-            icon: 'receipt_long',
+    const quickActions = isOwner
+      ? [
+          {
+            id: 'act:new-booking',
+            group: 'Quick Actions',
+            label: 'New Walk-In / Phone Booking',
+            sub: 'Open manual booking creator in Bookings',
+            icon: 'add_circle',
             run: () => {
-              navigate(`/admin/booking-details?ref=${encodeURIComponent(b.ref)}`);
+              navigate('/admin/bookings?new=1');
               onClose();
             },
-          }))
+          },
+          {
+            id: 'act:block-date',
+            group: 'Quick Actions',
+            label: 'Block Studio Date / Slot',
+            sub: 'Jump to Calendar & Availability Blocker',
+            icon: 'event_busy',
+            run: () => {
+              navigate('/admin/calendar-conflicts');
+              onClose();
+            },
+          },
+          {
+            id: 'act:invite-staff',
+            group: 'Quick Actions',
+            label: 'Invite Staff Member (RBAC)',
+            sub: 'Assign Draping Artist or Studio Artisan access',
+            icon: 'person_add',
+            run: () => {
+              navigate('/admin/staff');
+              onClose();
+            },
+          },
+          {
+            id: 'act:download-backup',
+            group: 'Quick Actions',
+            label: 'Export Backup / Audit Logs',
+            sub: 'Open Audit Logs & System Health',
+            icon: 'download',
+            run: () => {
+              navigate('/admin/audit-logs');
+              onClose();
+            },
+          },
+        ].filter((a) => !q || a.label.toLowerCase().includes(q) || a.sub.toLowerCase().includes(q))
       : [];
 
+    const matchedBookings =
+      q && isOwner
+        ? (bookings || [])
+            .filter(
+              (b) =>
+                b.ref?.toLowerCase().includes(q) ||
+                b.name?.toLowerCase().includes(q) ||
+                String(b.phone || '').includes(q)
+            )
+            .slice(0, 6)
+            .map((b) => ({
+              id: `bk:${b.ref}`,
+              group: 'Bookings',
+              label: `${b.ref} · ${b.name}`,
+              sub: `${b.service} · ${b.date || 'Unscheduled'} · ${b.status}`,
+              icon: 'receipt_long',
+              run: () => {
+                navigate(`/admin/booking-details?ref=${encodeURIComponent(b.ref)}`);
+                onClose();
+              },
+            }))
+        : [];
+
     return [...matchedBookings, ...quickActions, ...pages];
-  }, [query, bookings, navigate, onClose]);
+  }, [query, bookings, navigate, onClose, role, isOwner]);
 
   useEffect(() => {
     setActiveIndex(0);
@@ -151,7 +173,11 @@ export default function CommandPalette({ open, onClose }) {
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Jump to admin page, action, or search e.g., LSD-2026-0042 / phone / client..."
+            placeholder={
+              isOwner
+                ? 'Jump to admin page, action, or search e.g., LSD-2026-0042 / phone / client...'
+                : 'Jump to your assigned studio workspace or account...'
+            }
             aria-label="Command palette search"
             className="flex-1 bg-transparent font-body text-body-md text-on-surface focus:outline-none"
           />
@@ -161,7 +187,7 @@ export default function CommandPalette({ open, onClose }) {
         <div className="max-h-[60vh] overflow-y-auto divide-y divide-outline/50">
           {results.length === 0 ? (
             <div className="p-6 text-center font-body text-body-sm text-on-surface-muted">
-              No matching admin pages, actions, or bookings for "{query}".
+              No matching pages or records for &quot;{query}&quot;.
             </div>
           ) : (
             results.map((item, idx) => (

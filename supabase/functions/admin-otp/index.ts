@@ -15,7 +15,7 @@ function jsonRes(body: Record<string, unknown>, status = 200) {
 
 function maskEmail(email: string): string {
   const [local, domain] = String(email || '').split('@');
-  if (!local || !domain) return 'verified owner email';
+  if (!local || !domain) return 'verified staff email';
   const shown = local.slice(0, 2);
   return `${shown}***@${domain}`;
 }
@@ -61,7 +61,7 @@ serve(async (req) => {
     const resendKey = Deno.env.get('RESEND_API_KEY') || '';
     const otpPepper = Deno.env.get('OTP_PEPPER') || serviceRoleKey.slice(0, 32);
     const fromEmail = Deno.env.get('RESEND_FROM_EMAIL') || 'Lakshy Saree Draping <onboarding@resend.dev>';
-    const otpTargetEmail =
+    const ownerOtpTargetEmail =
       Deno.env.get('ADMIN_OTP_EMAIL') ||
       Deno.env.get('OWNER_ALERT_EMAIL') ||
       'raghulraja2006@gmail.com';
@@ -90,38 +90,86 @@ serve(async (req) => {
       return jsonRes({ ok: false, error: 'Missing session_id in auth token' }, 401);
     }
 
-    const { data: allowRow } = await admin
-      .from('admin_allowlist')
-      .select('email, display_name')
+    // Look up staff_accounts (and fallback to admin_allowlist for owner migration safety)
+    let { data: staffRow } = await admin
+      .from('staff_accounts')
+      .select('id, user_id, email, display_name, role, artist_id, is_active, require_2fa, revoked_at')
       .ilike('email', user.email)
       .maybeSingle();
 
-    if (!allowRow) {
-      return jsonRes({ ok: false, error: 'Account is not authorized for admin access' }, 403);
+    if (!staffRow) {
+      const { data: allowRow } = await admin
+        .from('admin_allowlist')
+        .select('email, display_name')
+        .ilike('email', user.email)
+        .maybeSingle();
+
+      if (allowRow) {
+        const { data: createdOwner } = await admin
+          .from('staff_accounts')
+          .insert([
+            {
+              user_id: user.id,
+              email: user.email.toLowerCase(),
+              display_name: allowRow.display_name || 'Studio Owner',
+              role: 'owner',
+              is_active: true,
+              require_2fa: true,
+              activated_at: new Date().toISOString(),
+            },
+          ])
+          .select('id, user_id, email, display_name, role, artist_id, is_active, require_2fa, revoked_at')
+          .single();
+        staffRow = createdOwner || null;
+      }
     }
+
+    if (!staffRow || !staffRow.is_active || staffRow.revoked_at) {
+      return jsonRes({ ok: false, error: 'Account is disabled or not authorized for studio access.' }, 403);
+    }
+
+    // Bind user_id & activated_at on first login
+    if (!staffRow.user_id) {
+      await admin
+        .from('staff_accounts')
+        .update({ user_id: user.id, activated_at: new Date().toISOString() })
+        .eq('id', staffRow.id);
+      staffRow.user_id = user.id;
+    }
+
+    const otpTargetEmail = staffRow.role === 'owner' ? ownerOtpTargetEmail : user.email;
+    const staffProfile = {
+      id: staffRow.id,
+      email: staffRow.email,
+      displayName: staffRow.display_name,
+      role: staffRow.role,
+      artistId: staffRow.artist_id || null,
+      isActive: staffRow.is_active,
+      require2fa: staffRow.require_2fa,
+    };
+
+    const { data: sess } = await admin
+      .from('admin_2fa_sessions')
+      .select('session_id, method, verified_at, last_activity_at, expires_at, revoked_at')
+      .eq('session_id', sessionId)
+      .eq('user_id', user.id)
+      .maybeSingle();
+
+    const nowMs = Date.now();
+    const idleCutoff = nowMs - 35 * 60 * 1000;
+    const verified =
+      aal === 'aal2' ||
+      Boolean(
+        sess &&
+          !sess.revoked_at &&
+          new Date(sess.expires_at).getTime() > nowMs &&
+          new Date(sess.last_activity_at).getTime() > idleCutoff
+      );
 
     const body = await req.json().catch(() => ({}));
     const action = String(body?.action || 'status');
 
     if (action === 'status') {
-      const { data: sess } = await admin
-        .from('admin_2fa_sessions')
-        .select('session_id, method, verified_at, last_activity_at, expires_at, revoked_at')
-        .eq('session_id', sessionId)
-        .eq('user_id', user.id)
-        .maybeSingle();
-
-      const nowMs = Date.now();
-      const idleCutoff = nowMs - 35 * 60 * 1000;
-      const verified =
-        aal === 'aal2' ||
-        Boolean(
-          sess &&
-            !sess.revoked_at &&
-            new Date(sess.expires_at).getTime() > nowMs &&
-            new Date(sess.last_activity_at).getTime() > idleCutoff
-        );
-
       return jsonRes({
         ok: true,
         isAdmin: true,
@@ -129,6 +177,7 @@ serve(async (req) => {
         aal,
         maskedTarget: maskEmail(otpTargetEmail),
         expiresAt: sess?.expires_at || null,
+        staffProfile,
       });
     }
 
@@ -146,7 +195,12 @@ serve(async (req) => {
         .select('session_id, expires_at')
         .maybeSingle();
 
-      return jsonRes({ ok: true, active: Boolean(updated), expiresAt: updated?.expires_at || null });
+      return jsonRes({
+        ok: true,
+        active: Boolean(updated),
+        expiresAt: updated?.expires_at || null,
+        staffProfile,
+      });
     }
 
     if (action === 'revoke') {
@@ -162,13 +216,279 @@ serve(async (req) => {
         {
           actor_id: user.id,
           actor_email: user.email,
+          actor_role: staffRow.role,
           action: 'AUTH_SESSION_REVOKED',
           target_type: 'auth_session',
           target_id: scope === 'global' ? user.id : sessionId,
-          summary: scope === 'global' ? 'Signed out all admin devices globally' : 'Signed out current admin session',
+          summary: scope === 'global' ? 'Signed out all studio devices globally' : 'Signed out current studio session',
         },
       ]);
       return jsonRes({ ok: true, scope });
+    }
+
+    if (action === 'list_active_sessions') {
+      if (!verified) {
+        return jsonRes({ ok: false, error: '2FA verification required' }, 403);
+      }
+      let q = admin
+        .from('admin_2fa_sessions')
+        .select('session_id, user_id, method, verified_at, last_activity_at, expires_at, revoked_at')
+        .is('revoked_at', null)
+        .gt('expires_at', new Date().toISOString())
+        .order('last_activity_at', { ascending: false })
+        .limit(30);
+
+      if (staffRow.role !== 'owner' || body?.scope !== 'all') {
+        q = q.eq('user_id', user.id);
+      }
+
+      const { data: sessionsList, error: sessErr } = await q;
+      if (sessErr) {
+        return jsonRes({ ok: false, error: sessErr.message }, 500);
+      }
+      return jsonRes({
+        ok: true,
+        currentSessionId: sessionId,
+        sessions: sessionsList || [],
+      });
+    }
+
+    if (action === 'revoke_session_id') {
+      if (!verified) {
+        return jsonRes({ ok: false, error: '2FA verification required' }, 403);
+      }
+      const targetSid = String(body?.targetSessionId || '').trim();
+      if (!targetSid) {
+        return jsonRes({ ok: false, error: 'Missing targetSessionId' }, 400);
+      }
+      let q = admin
+        .from('admin_2fa_sessions')
+        .update({ revoked_at: new Date().toISOString() })
+        .eq('session_id', targetSid);
+      if (staffRow.role !== 'owner') {
+        q = q.eq('user_id', user.id);
+      }
+      await q;
+      await admin.from('admin_audit_logs').insert([
+        {
+          actor_id: user.id,
+          actor_email: user.email,
+          actor_role: staffRow.role,
+          action: 'AUTH_SESSION_REVOKED',
+          target_type: 'auth_session',
+          target_id: targetSid,
+          summary: `Revoked active 2FA session ${targetSid}`,
+        },
+      ]);
+      return jsonRes({ ok: true, revokedSessionId: targetSid });
+    }
+
+    // Owner-only Staff Lifecycle Actions
+    if (action === 'list_staff' || action === 'invite_staff' || action === 'update_staff' || action === 'revoke_staff') {
+      if (!verified || staffRow.role !== 'owner') {
+        return jsonRes({ ok: false, error: 'Forbidden: verified owner privileges required' }, 403);
+      }
+
+      if (action === 'list_staff') {
+        const [{ data: staff }, { data: artists }] = await Promise.all([
+          admin
+            .from('staff_accounts')
+            .select('id, user_id, email, display_name, role, artist_id, is_active, require_2fa, invited_at, activated_at, revoked_at, created_at')
+            .order('created_at', { ascending: true }),
+          admin
+            .from('team_artists')
+            .select('id, name, role, specialties, is_active')
+            .order('name', { ascending: true }),
+        ]);
+        return jsonRes({ ok: true, staff: staff || [], artists: artists || [] });
+      }
+
+      if (action === 'invite_staff') {
+        const inviteEmail = String(body?.email || '').trim().toLowerCase();
+        const displayName = String(body?.displayName || '').trim() || inviteEmail.split('@')[0];
+        const role = String(body?.role || '').trim();
+        const artistId = body?.artistId ? String(body.artistId).trim() : null;
+
+        if (!inviteEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(inviteEmail)) {
+          return jsonRes({ ok: false, error: 'Please provide a valid staff email address.' }, 400);
+        }
+        if (!['owner', 'draping_artist', 'studio_artisan'].includes(role)) {
+          return jsonRes({ ok: false, error: 'Invalid role selected.' }, 400);
+        }
+
+        // Check existing auth user or send Supabase invite
+        let invitedUserId: string | null = null;
+        let inviteNote = 'Staff record ready';
+        const { data: listUsersData } = await admin.auth.admin.listUsers({ page: 1, perPage: 200 });
+        const existingAuthUser = (listUsersData?.users || []).find(
+          (u) => String(u.email || '').toLowerCase() === inviteEmail
+        );
+
+        if (existingAuthUser) {
+          invitedUserId = existingAuthUser.id;
+          inviteNote = 'Linked existing Supabase Auth user';
+        } else {
+          const { data: invData, error: invErr } = await admin.auth.admin.inviteUserByEmail(inviteEmail, {
+            redirectTo: 'https://lakshysareedraping.vercel.app/admin/login',
+            data: { display_name: displayName, studio_role: role },
+          });
+          if (invErr) {
+            return jsonRes({ ok: false, error: `Could not send invite email: ${invErr.message}` }, 400);
+          }
+          invitedUserId = invData?.user?.id || null;
+          inviteNote = 'Sent time-limited Supabase Auth invitation email';
+        }
+
+        const { data: upsertedStaff, error: staffErr } = await admin
+          .from('staff_accounts')
+          .upsert(
+            [
+              {
+                user_id: invitedUserId,
+                email: inviteEmail,
+                display_name: displayName,
+                role,
+                artist_id: role === 'draping_artist' ? artistId : null,
+                is_active: true,
+                require_2fa: true,
+                invited_by: user.id,
+                invited_at: new Date().toISOString(),
+                revoked_at: null,
+              },
+            ],
+            { onConflict: 'email' }
+          )
+          .select()
+          .single();
+
+        if (staffErr) {
+          return jsonRes({ ok: false, error: staffErr.message }, 500);
+        }
+
+        await admin.from('admin_audit_logs').insert([
+          {
+            actor_id: user.id,
+            actor_email: user.email,
+            actor_role: 'owner',
+            action: 'STAFF_INVITED',
+            target_type: 'staff_account',
+            target_id: inviteEmail,
+            summary: `Invited ${displayName} (${inviteEmail}) as ${role} (${inviteNote})`,
+            after_data: { role, artist_id: artistId, is_active: true },
+          },
+        ]);
+
+        return jsonRes({ ok: true, staff: upsertedStaff, message: inviteNote });
+      }
+
+      if (action === 'update_staff') {
+        const staffId = String(body?.staffId || '').trim();
+        const role = String(body?.role || '').trim();
+        const artistId = body?.artistId ? String(body.artistId).trim() : null;
+        const displayName = String(body?.displayName || '').trim();
+
+        const { data: target } = await admin
+          .from('staff_accounts')
+          .select('*')
+          .eq('id', staffId)
+          .maybeSingle();
+
+        if (!target) {
+          return jsonRes({ ok: false, error: 'Staff record not found.' }, 404);
+        }
+        if (target.id === staffRow.id && role && role !== 'owner') {
+          return jsonRes({ ok: false, error: 'You cannot downgrade your own owner role.' }, 400);
+        }
+
+        const patch: Record<string, unknown> = {};
+        if (['owner', 'draping_artist', 'studio_artisan'].includes(role)) patch.role = role;
+        if (displayName) patch.display_name = displayName;
+        patch.artist_id = (patch.role || target.role) === 'draping_artist' ? artistId : null;
+
+        const { data: updatedStaff, error: updErr } = await admin
+          .from('staff_accounts')
+          .update(patch)
+          .eq('id', staffId)
+          .select()
+          .single();
+
+        if (updErr) {
+          return jsonRes({ ok: false, error: updErr.message }, 500);
+        }
+
+        await admin.from('admin_audit_logs').insert([
+          {
+            actor_id: user.id,
+            actor_email: user.email,
+            actor_role: 'owner',
+            action: 'STAFF_UPDATED',
+            target_type: 'staff_account',
+            target_id: target.email,
+            summary: `Updated staff role/profile for ${target.email}`,
+            before_data: { role: target.role, artist_id: target.artist_id },
+            after_data: patch,
+          },
+        ]);
+
+        return jsonRes({ ok: true, staff: updatedStaff });
+      }
+
+      if (action === 'revoke_staff') {
+        const staffId = String(body?.staffId || '').trim();
+        const reactivate = body?.reactivate === true;
+        const { data: target } = await admin
+          .from('staff_accounts')
+          .select('*')
+          .eq('id', staffId)
+          .maybeSingle();
+
+        if (!target) {
+          return jsonRes({ ok: false, error: 'Staff record not found.' }, 404);
+        }
+        if (target.id === staffRow.id && !reactivate) {
+          return jsonRes({ ok: false, error: 'You cannot revoke your own active owner account.' }, 400);
+        }
+
+        const nowIso = new Date().toISOString();
+        const { data: updatedStaff, error: updErr } = await admin
+          .from('staff_accounts')
+          .update({
+            is_active: reactivate,
+            revoked_at: reactivate ? null : nowIso,
+          })
+          .eq('id', staffId)
+          .select()
+          .single();
+
+        if (updErr) {
+          return jsonRes({ ok: false, error: updErr.message }, 500);
+        }
+
+        if (!reactivate && target.user_id) {
+          await admin
+            .from('admin_2fa_sessions')
+            .update({ revoked_at: nowIso })
+            .eq('user_id', target.user_id)
+            .is('revoked_at', null);
+          await admin.auth.admin.signOut(target.user_id, 'global').catch(() => {});
+        }
+
+        await admin.from('admin_audit_logs').insert([
+          {
+            actor_id: user.id,
+            actor_email: user.email,
+            actor_role: 'owner',
+            action: reactivate ? 'STAFF_REACTIVATED' : 'STAFF_REVOKED',
+            target_type: 'staff_account',
+            target_id: target.email,
+            summary: reactivate
+              ? `Reactivated staff access for ${target.email}`
+              : `Revoked staff access and all active sessions for ${target.email}`,
+          },
+        ]);
+
+        return jsonRes({ ok: true, staff: updatedStaff });
+      }
     }
 
     if (action === 'totp_verified') {
@@ -194,13 +514,14 @@ serve(async (req) => {
         {
           actor_id: user.id,
           actor_email: user.email,
+          actor_role: staffRow.role,
           action: 'AUTH_LOGIN_SUCCESS',
           target_type: 'auth_session',
           target_id: sessionId,
-          summary: 'Admin verified Step 2 via Authenticator App (TOTP)',
+          summary: `${staffRow.role} verified Step 2 via Authenticator App (TOTP)`,
         },
       ]);
-      return jsonRes({ ok: true, verified: true, expiresAt });
+      return jsonRes({ ok: true, verified: true, expiresAt, staffProfile });
     }
 
     if (action === 'send') {
@@ -292,19 +613,20 @@ serve(async (req) => {
 
       let emailOk = false;
       let emailError = '';
+      let providerId = '';
       if (resendKey) {
         const html = `
           <div style="font-family: Georgia, serif; max-width: 520px; margin: 0 auto; padding: 24px; border: 1px solid #C5A059; border-radius: 8px; background: #FFFBF5; color: #24171A;">
-            <p style="font-family: sans-serif; font-size: 11px; text-transform: uppercase; letter-spacing: 0.2em; color: #7C5C24; margin: 0 0 8px;">Lakshy Saree Draping · Admin Security</p>
+            <p style="font-family: sans-serif; font-size: 11px; text-transform: uppercase; letter-spacing: 0.2em; color: #7C5C24; margin: 0 0 8px;">Lakshy Saree Draping · Studio Security (${staffRow.role})</p>
             <h2 style="margin: 0 0 12px; color: #541432;">Your 2-Step Verification Code</h2>
             <p style="font-family: sans-serif; font-size: 14px; line-height: 1.5; color: #5E4E52;">
-              A sign-in to the Admin Control Center (<strong>${user.email}</strong>) requires verification. Enter this 6-digit code within 5 minutes:
+              A sign-in to the Studio Control Center (<strong>${user.email}</strong>) requires verification. Enter this 6-digit code within 5 minutes:
             </p>
             <div style="margin: 20px 0; padding: 16px; background: #310A1F; color: #F7D488; text-align: center; font-family: monospace; font-size: 32px; letter-spacing: 8px; font-weight: bold; border-radius: 6px;">
               ${otpCode}
             </div>
             <p style="font-family: sans-serif; font-size: 12px; color: #7D6A6F;">
-              If you did not attempt to sign in, change your admin password immediately. Never share this code with anyone.
+              If you did not attempt to sign in, change your password immediately. Never share this code with anyone.
             </p>
           </div>
         `;
@@ -317,12 +639,15 @@ serve(async (req) => {
           body: JSON.stringify({
             from: fromEmail,
             to: [otpTargetEmail],
-            subject: `${otpCode} — Lakshy Admin Verification Code`,
+            subject: `${otpCode} — Lakshy Studio Verification Code`,
             html,
           }),
         });
         emailOk = resendResp.ok;
-        if (!resendResp.ok) {
+        if (resendResp.ok) {
+          const rJson = await resendResp.json().catch(() => ({}));
+          providerId = String(rJson?.id || '');
+        } else {
           emailError = await resendResp.text().catch(() => `HTTP ${resendResp.status}`);
         }
       } else {
@@ -335,10 +660,13 @@ serve(async (req) => {
           booking_ref: null,
           recipient_email: otpTargetEmail,
           channel: 'email',
-          status: emailOk ? 'delivered' : 'failed',
+          provider: 'resend',
+          provider_message_id: providerId,
+          status: emailOk ? 'sent' : 'failed',
           error_message: emailError.slice(0, 400),
           is_read: true,
-          payload: { adminEmail: user.email },
+          actor_email: user.email,
+          payload: { adminEmail: user.email, role: staffRow.role },
         },
       ]);
 
@@ -346,6 +674,7 @@ serve(async (req) => {
         {
           actor_id: user.id,
           actor_email: user.email,
+          actor_role: staffRow.role,
           action: emailOk ? 'AUTH_OTP_SENT' : 'AUTH_OTP_SEND_FAILED',
           target_type: 'auth_session',
           target_id: sessionId,
@@ -415,6 +744,7 @@ serve(async (req) => {
           {
             actor_id: user.id,
             actor_email: user.email,
+            actor_role: staffRow.role,
             action: 'AUTH_OTP_FAILED',
             target_type: 'auth_session',
             target_id: sessionId,
@@ -458,14 +788,15 @@ serve(async (req) => {
         {
           actor_id: user.id,
           actor_email: user.email,
+          actor_role: staffRow.role,
           action: 'AUTH_LOGIN_SUCCESS',
           target_type: 'auth_session',
           target_id: sessionId,
-          summary: 'Admin completed 2-Step Verification (Password + Email OTP)',
+          summary: `${staffRow.role} completed 2-Step Verification (Password + Email OTP)`,
         },
       ]);
 
-      return jsonRes({ ok: true, verified: true, expiresAt });
+      return jsonRes({ ok: true, verified: true, expiresAt, staffProfile });
     }
 
     return jsonRes({ ok: false, error: 'Unsupported action' }, 400);

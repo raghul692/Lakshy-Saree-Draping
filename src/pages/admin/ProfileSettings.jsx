@@ -1,9 +1,9 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import AdminLayout from '../../components/layout/AdminLayout';
 import ModalDialog from '../../components/common/ModalDialog';
 import { useToast } from '../../context/ToastContext';
-import { useAdminAuth } from '../../context/AdminAuthContext';
+import { callAdminOtpFunction, useAdminAuth } from '../../context/AdminAuthContext';
 import { useSiteConfig } from '../../context/SiteConfigContext';
 import { getSupabase, isSupabaseConfigured } from '../../lib/supabaseClient';
 import { logAdminAction } from '../../lib/auditLogger';
@@ -13,6 +13,9 @@ export default function ProfileSettings() {
   const navigate = useNavigate();
   const {
     user,
+    staffProfile,
+    role,
+    isOwner,
     maskedTarget,
     totpFactors,
     loadTotpFactors,
@@ -20,6 +23,41 @@ export default function ProfileSettings() {
     logoutAllDevices,
   } = useAdminAuth();
   const { settings } = useSiteConfig();
+
+  const [activeSessions, setActiveSessions] = useState([]);
+  const [currentSessionId, setCurrentSessionId] = useState('');
+  const [loadingSessions, setLoadingSessions] = useState(false);
+
+  const loadSessions = useCallback(async () => {
+    setLoadingSessions(true);
+    const { status, data } = await callAdminOtpFunction('list_active_sessions', {
+      scope: isOwner ? 'all' : 'self',
+    });
+    if (status === 200 && data?.ok) {
+      setActiveSessions(data.sessions || []);
+      setCurrentSessionId(data.currentSessionId || '');
+    }
+    setLoadingSessions(false);
+  }, [isOwner]);
+
+  useEffect(() => {
+    loadSessions();
+  }, [loadSessions]);
+
+  const handleRevokeSession = async (targetSessionId) => {
+    const { status, data } = await callAdminOtpFunction('revoke_session_id', { targetSessionId });
+    if (status === 200 && data?.ok) {
+      showToast('Device session revoked.', 'info');
+      if (targetSessionId === currentSessionId) {
+        await logoutCurrent();
+        navigate('/admin/login', { replace: true });
+        return;
+      }
+      await loadSessions();
+    } else {
+      showToast(data?.error || 'Could not revoke session.', 'error');
+    }
+  };
 
   const [newPw, setNewPw] = useState('');
   const [confPw, setConfPw] = useState('');
@@ -182,11 +220,14 @@ export default function ProfileSettings() {
           <h2 className="font-headline text-headline-md text-on-surface border-b border-outline pb-3">Verified Identity</h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <span className="font-label text-label-sm uppercase text-on-surface-muted block">Owner</span>
-              <p className="font-body text-body-md text-on-surface">Mrs. Poonguzhali</p>
+              <span className="font-label text-label-sm uppercase text-on-surface-muted block">Staff Identity &amp; Role</span>
+              <p className="font-body text-body-md text-on-surface">
+                {staffProfile?.displayName || 'Studio Staff'} ·{' '}
+                <span className="font-mono text-[12px] uppercase text-primary">{role || 'owner'}</span>
+              </p>
             </div>
             <div>
-              <span className="font-label text-label-sm uppercase text-on-surface-muted block">Admin Login Email</span>
+              <span className="font-label text-label-sm uppercase text-on-surface-muted block">Login Email</span>
               <p className="font-mono text-mono-md text-on-surface">{user?.email || 'admin@lakshysareedraping.com'}</p>
             </div>
             <div>
@@ -277,6 +318,55 @@ export default function ProfileSettings() {
                 <span className="material-symbols-outlined text-[18px]" aria-hidden="true">qr_code_2</span>
                 <span>Enroll Authenticator App (TOTP)</span>
               </button>
+            </div>
+          )}
+        </section>
+
+        {/* Active 2FA Device Sessions */}
+        <section className="bg-surface border border-outline rounded-lg p-6 flex flex-col gap-4">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-outline pb-3">
+            <div>
+              <h2 className="font-headline text-headline-md text-on-surface">Active 2FA Sessions</h2>
+              <p className="font-body text-body-sm text-on-surface-muted">
+                Verified devices currently holding active studio access tokens.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={loadSessions}
+              className="min-h-[38px] px-3 rounded border border-outline-strong font-label text-label-sm text-primary hover:bg-surface-container"
+            >
+              Refresh
+            </button>
+          </div>
+          {loadingSessions ? (
+            <p className="font-body text-body-sm text-on-surface-muted">Loading active 2FA sessions...</p>
+          ) : activeSessions.length === 0 ? (
+            <p className="font-body text-body-sm text-on-surface-muted">No active 2FA sessions recorded.</p>
+          ) : (
+            <div className="flex flex-col gap-2.5">
+              {activeSessions.map((s) => {
+                const isCurrent = s.session_id === currentSessionId;
+                return (
+                  <div key={s.session_id} className="rounded border border-outline bg-surface-container-low p-3.5 flex flex-wrap items-center justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="font-mono text-[12px] text-primary break-all">
+                        {s.session_id} {isCurrent && <span className="ml-1 px-2 py-0.5 rounded bg-success-container text-on-success-container font-label text-[10px]">Current Device</span>}
+                      </p>
+                      <p className="font-body text-[12px] text-on-surface-muted">
+                        Method: <strong className="uppercase">{s.method}</strong> · Last active: {new Date(s.last_activity_at).toLocaleString()} · Expires: {new Date(s.expires_at).toLocaleString()}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => handleRevokeSession(s.session_id)}
+                      className="min-h-[38px] px-3 rounded border border-error/50 text-error font-label text-label-sm hover:bg-error-container shrink-0"
+                    >
+                      {isCurrent ? 'Revoke & Sign Out' : 'Revoke Session'}
+                    </button>
+                  </div>
+                );
+              })}
             </div>
           )}
         </section>

@@ -69,6 +69,9 @@ const ReviewsModeration = lazy(() => import('./pages/admin/ReviewsModeration'));
 const CmsManager = lazy(() => import('./pages/admin/CmsManager'));
 const SiteSettings = lazy(() => import('./pages/admin/SiteSettings'));
 const AuditLogs = lazy(() => import('./pages/admin/AuditLogs'));
+const StaffManagement = lazy(() => import('./pages/admin/StaffManagement'));
+const ArtisanQueue = lazy(() => import('./pages/admin/ArtisanQueue'));
+const ArtistSchedule = lazy(() => import('./pages/admin/ArtistSchedule'));
 
 function AnalyticsTracker() {
   const { pathname, search } = useLocation();
@@ -187,19 +190,22 @@ export default function App() {
                     <Route path="/admin/login" element={<AdminLogin />} />
                     <Route path="/admin/forgot-password" element={<ForgotPassword />} />
                     <Route path="/admin/session-expired" element={<SessionExpired />} />
-                    <Route path="/admin/overview" element={<ProtectedRoute><Overview /></ProtectedRoute>} />
-                    <Route path="/admin/analytics" element={<ProtectedRoute><AnalyticsPage /></ProtectedRoute>} />
-                    <Route path="/admin/bookings" element={<ProtectedRoute><Bookings /></ProtectedRoute>} />
-                    <Route path="/admin/booking-details" element={<ProtectedRoute><BookingDetails /></ProtectedRoute>} />
-                    <Route path="/admin/archived-bookings" element={<ProtectedRoute><ArchivedBookings /></ProtectedRoute>} />
-                    <Route path="/admin/calendar-conflicts" element={<ProtectedRoute><CalendarConflicts /></ProtectedRoute>} />
-                    <Route path="/admin/notifications" element={<ProtectedRoute><Notifications /></ProtectedRoute>} />
-                    <Route path="/admin/reviews" element={<ProtectedRoute><ReviewsModeration /></ProtectedRoute>} />
-                    <Route path="/admin/cms" element={<ProtectedRoute><CmsManager /></ProtectedRoute>} />
-                    <Route path="/admin/settings" element={<ProtectedRoute><SiteSettings /></ProtectedRoute>} />
-                    <Route path="/admin/audit-logs" element={<ProtectedRoute><AuditLogs /></ProtectedRoute>} />
-                    <Route path="/admin/account" element={<ProtectedRoute><ProfileSettings /></ProtectedRoute>} />
-                    <Route path="/admin/profile-settings" element={<ProtectedRoute><ProfileSettings /></ProtectedRoute>} />
+                    <Route path="/admin/overview" element={<ProtectedRoute allowedRoles={['owner']}><Overview /></ProtectedRoute>} />
+                    <Route path="/admin/analytics" element={<ProtectedRoute allowedRoles={['owner']}><AnalyticsPage /></ProtectedRoute>} />
+                    <Route path="/admin/bookings" element={<ProtectedRoute allowedRoles={['owner']}><Bookings /></ProtectedRoute>} />
+                    <Route path="/admin/booking-details" element={<ProtectedRoute allowedRoles={['owner']}><BookingDetails /></ProtectedRoute>} />
+                    <Route path="/admin/archived-bookings" element={<ProtectedRoute allowedRoles={['owner']}><ArchivedBookings /></ProtectedRoute>} />
+                    <Route path="/admin/calendar-conflicts" element={<ProtectedRoute allowedRoles={['owner']}><CalendarConflicts /></ProtectedRoute>} />
+                    <Route path="/admin/artisan-queue" element={<ProtectedRoute allowedRoles={['owner', 'studio_artisan']}><ArtisanQueue /></ProtectedRoute>} />
+                    <Route path="/admin/artist-schedule" element={<ProtectedRoute allowedRoles={['owner', 'draping_artist']}><ArtistSchedule /></ProtectedRoute>} />
+                    <Route path="/admin/notifications" element={<ProtectedRoute allowedRoles={['owner']}><Notifications /></ProtectedRoute>} />
+                    <Route path="/admin/reviews" element={<ProtectedRoute allowedRoles={['owner']}><ReviewsModeration /></ProtectedRoute>} />
+                    <Route path="/admin/cms" element={<ProtectedRoute allowedRoles={['owner']}><CmsManager /></ProtectedRoute>} />
+                    <Route path="/admin/staff" element={<ProtectedRoute allowedRoles={['owner']}><StaffManagement /></ProtectedRoute>} />
+                    <Route path="/admin/settings" element={<ProtectedRoute allowedRoles={['owner']}><SiteSettings /></ProtectedRoute>} />
+                    <Route path="/admin/audit-logs" element={<ProtectedRoute allowedRoles={['owner']}><AuditLogs /></ProtectedRoute>} />
+                    <Route path="/admin/account" element={<ProtectedRoute allowedRoles={['owner', 'draping_artist', 'studio_artisan']}><ProfileSettings /></ProtectedRoute>} />
+                    <Route path="/admin/profile-settings" element={<ProtectedRoute allowedRoles={['owner', 'draping_artist', 'studio_artisan']}><ProfileSettings /></ProtectedRoute>} />
 
                     {/* Retire legacy demo routes cleanly */}
                     <Route path="/admin/booking-update-result" element={<Navigate to="/admin/bookings" replace />} />

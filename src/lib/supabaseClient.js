@@ -61,3 +61,28 @@ export async function publicRestSelect(table, queryString = 'select=*') {
     return { data: null, error: err };
   }
 }
+
+/**
+ * Lightweight PostgREST RPC helper for anonymous public telemetry without loading `@supabase/supabase-js`.
+ */
+export async function publicRestRpc(fnName, params = {}) {
+  if (!isSupabaseConfigured) return { data: null, error: null };
+  try {
+    const res = await fetch(`${supabaseUrl}/rest/v1/rpc/${fnName}`, {
+      method: 'POST',
+      keepalive: true,
+      headers: {
+        apikey: supabaseAnonKey,
+        Authorization: `Bearer ${supabaseAnonKey}`,
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+      },
+      body: JSON.stringify(params || {}),
+    });
+    if (!res.ok) return { data: null, error: new Error(`HTTP ${res.status}`) };
+    const data = await res.json().catch(() => null);
+    return { data, error: null };
+  } catch (err) {
+    return { data: null, error: err };
+  }
+}

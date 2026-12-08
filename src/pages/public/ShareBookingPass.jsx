@@ -188,6 +188,31 @@ export default function ShareBookingPass() {
                 </div>
               </div>
 
+              {Array.isArray(passData.sessions) && passData.sessions.length > 0 && (
+                <div className="flex flex-col gap-2.5">
+                  <h2 className="font-headline text-headline-sm text-on-surface">
+                    Multi-Session Event Schedule ({passData.sessions.length})
+                  </h2>
+                  <div className="flex flex-col gap-2">
+                    {passData.sessions.map((s, idx) => (
+                      <div key={`${s.session_label}-${idx}`} className="rounded border border-outline bg-surface-container-low p-3.5 flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                          <p className="font-title text-body-md text-on-surface">{s.session_label}</p>
+                          <p className="font-mono text-[12px] text-on-surface-muted tabular-nums">
+                            {s.session_date} · {s.start_time}–{s.end_time}
+                            {s.muhurtham_time ? ` · Muhurtham ${s.muhurtham_time}` : ''}
+                          </p>
+                          {s.venue_name && <p className="font-body text-[12px] text-on-surface-muted">{s.venue_name}</p>}
+                        </div>
+                        <span className="px-2.5 py-0.5 rounded-full bg-gold-container/70 text-on-gold-container font-label text-[11px]">
+                          {s.session_status}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
               <div className="flex flex-col gap-2.5">
                 <h2 className="font-headline text-headline-sm text-on-surface">Bridal Slot Preparation Checklist</h2>
                 <ul className="flex flex-col gap-2">

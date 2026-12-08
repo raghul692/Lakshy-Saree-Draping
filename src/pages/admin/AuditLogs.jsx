@@ -9,6 +9,7 @@ import { logAdminAction } from '../../lib/auditLogger';
 export default function AuditLogs() {
   const { showToast } = useToast();
   const [logs, setLogs] = useState([]);
+  const [health, setHealth] = useState(null);
   const [loading, setLoading] = useState(true);
   const [actionFilter, setActionFilter] = useState('ALL');
   const [query, setQuery] = useState('');
@@ -19,12 +20,16 @@ export default function AuditLogs() {
     const supabase = await getSupabase();
     if (!isSupabaseConfigured || !supabase) return;
     setLoading(true);
-    const { data, error } = await supabase
-      .from('admin_audit_logs')
-      .select('*')
-      .order('created_at', { ascending: false })
-      .limit(200);
-    if (!error && Array.isArray(data)) setLogs(data);
+    const [logsRes, healthRes] = await Promise.all([
+      supabase
+        .from('admin_audit_logs')
+        .select('*')
+        .order('created_at', { ascending: false })
+        .limit(200),
+      supabase.rpc('get_system_health'),
+    ]);
+    if (!logsRes.error && Array.isArray(logsRes.data)) setLogs(logsRes.data);
+    if (!healthRes.error && healthRes.data) setHealth(healthRes.data);
     setLoading(false);
   }, []);
 
@@ -147,6 +152,23 @@ export default function AuditLogs() {
           </div>
         </div>
 
+        {/* System Health Strip */}
+        <section aria-label="System Health Status" className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+          {[
+            ['Supabase DB', health?.database_ok ? 'Healthy' : 'Checking', health?.database_ok ? 'text-success' : 'text-on-surface-muted'],
+            ['Active Staff', String(health?.active_staff_count ?? '—'), 'text-primary'],
+            ['Outbox Failures', String(health?.failed_outbox_count ?? 0), (health?.failed_outbox_count || 0) > 0 ? 'text-error' : 'text-success'],
+            ['Queued Emails', String(health?.queued_outbox_count ?? 0), (health?.queued_outbox_count || 0) > 0 ? 'text-warning' : 'text-on-surface'],
+            ['Pending Reviews', String(health?.pending_reviews_count ?? 0), 'text-primary'],
+            ['CSAT Responses', health ? `${health.csat_seamless_count}/${health.csat_total} 😍` : '—', 'text-antique-gold-text'],
+          ].map(([label, val, cls]) => (
+            <div key={label} className="bg-surface border border-outline rounded-lg p-3.5 flex flex-col gap-0.5">
+              <span className="font-label text-[10px] uppercase tracking-wider text-on-surface-muted">{label}</span>
+              <span className={`font-mono text-title-md font-semibold tabular-nums ${cls}`}>{val}</span>
+            </div>
+          ))}
+        </section>
+
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <input
             type="search"
@@ -180,6 +202,7 @@ export default function AuditLogs() {
               <thead className="bg-surface-container border-b border-outline">
                 <tr>
                   <th className="px-4 py-3 font-label text-label-md text-on-surface-muted">Time</th>
+                  <th className="px-4 py-3 font-label text-label-md text-on-surface-muted">Actor &amp; Role</th>
                   <th className="px-4 py-3 font-label text-label-md text-on-surface-muted">Action</th>
                   <th className="px-4 py-3 font-label text-label-md text-on-surface-muted">Target</th>
                   <th className="px-4 py-3 font-label text-label-md text-on-surface-muted">Summary</th>
@@ -191,6 +214,10 @@ export default function AuditLogs() {
                   <tr key={row.id} className="hover:bg-surface-container-low">
                     <td className="px-4 py-3 font-mono text-[12px] text-on-surface-muted tabular-nums whitespace-nowrap">
                       {new Date(row.created_at).toLocaleString()}
+                    </td>
+                    <td className="px-4 py-3 font-body text-[12px] whitespace-nowrap">
+                      <span className="block text-on-surface">{row.actor_email}</span>
+                      <span className="font-label text-[10px] uppercase text-antique-gold-text">{row.actor_role || 'owner'}</span>
                     </td>
                     <td className="px-4 py-3 font-mono text-[12px] text-primary whitespace-nowrap">
                       {row.action}

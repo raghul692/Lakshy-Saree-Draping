@@ -1,14 +1,19 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useBooking } from '../../context/BookingContext';
 import { useSiteConfig } from '../../context/SiteConfigContext';
 import BookingSummarySidebar from '../../components/booking/BookingSummarySidebar';
 import TopProgressBar from '../../components/loaders/TopProgressBar';
+import { trackFirstPartyEvent } from '../../lib/analytics';
 
 export default function PrePleatingStep1() {
   const { ppDraft, savePrePleatingDraft } = useBooking();
   const { settings } = useSiteConfig();
   const navigate = useNavigate();
+
+  useEffect(() => {
+    trackFirstPartyEvent('booking_started', { mode: 'pre-pleating', step: '1' }, 'pre-pleating');
+  }, []);
 
   const [name, setName] = useState(ppDraft.name || '');
   const [cc, setCc] = useState(ppDraft.cc || '+91');
@@ -27,6 +32,7 @@ export default function PrePleatingStep1() {
     const valid = nameValid && phoneValid;
     setErrors({ banner: !valid, name: !nameValid, phone: !phoneValid });
     if (valid) {
+      trackFirstPartyEvent('booking_step_completed', { mode: 'pre-pleating', step: '1' }, 'pre-pleating');
       savePrePleatingDraft({
         name: name.trim(),
         cc,

@@ -1,8 +1,9 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useBooking } from '../../context/BookingContext';
 import { useToast } from '../../context/ToastContext';
 import BookingSummarySidebar from '../../components/booking/BookingSummarySidebar';
+import TurnstileWidget from '../../components/common/TurnstileWidget';
 
 const DRAPE_STYLES = [
   { label: 'Bridal Muhurtham', note: 'Structured Kanjeevaram fold' },
@@ -35,8 +36,12 @@ export default function DrapingForm() {
   const [sessions, setSessions] = useState([]);
   const [requirements, setRequirements] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [turnstileToken, setTurnstileToken] = useState('');
+  const [honeypot, setHoneypot] = useState('');
+  const [formError, setFormError] = useState('');
+  const idempotencyKeyRef = useRef('');
 
-  const addSession = () => setSessions((prev) => [...prev, { name: '', dateTime: '', venue: '' }]);
+  const addSession = () => setSessions((prev) => [...prev, { name: '', date: '', time: '', venue: '' }]);
   const removeSession = (idx) => setSessions((prev) => prev.filter((_, i) => i !== idx));
   const updateSession = (idx, key, val) => {
     setSessions((prev) => prev.map((s, i) => (i === idx ? { ...s, [key]: val } : s)));
@@ -47,26 +52,61 @@ export default function DrapingForm() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     if (submitting) return;
+    const cleanPhoneDigits = phone.replace(/\D/g, '');
+    if (name.trim().length < 2 || cleanPhoneDigits.length < 8 || !eventDate) {
+      setFormError('Please provide your name, a valid mobile number, and an event date before submitting.');
+      showToast('Please complete required name, mobile, and event date fields.', 'error');
+      return;
+    }
+    setFormError('');
     setSubmitting(true);
-    const rec = submitBooking({
-      service: 'Bridal & Event Draping',
-      serviceShort: `${eventType} Draping`,
-      name: name.trim() || 'Guest Customer',
-      cc: '+91',
-      phone: phone.trim() || '9845012345',
-      email: email.trim(),
-      date: eventDate || '2026-12-18',
-      time: preferredTime || '06:00 AM',
-      qtyLabel: `${people || 1} ${Number(people) === 1 ? 'person' : 'people'}`,
-      extra: `${eventType} (${drapeStyle}) · ${[venue.trim(), area.trim()].filter(Boolean).join(', ') || 'Venue TBD'}`,
-    });
-    setTimeout(() => {
-      showToast(`Booking request ${rec.ref} confirmed!`, 'success');
+    if (!idempotencyKeyRef.current) {
+      idempotencyKeyRef.current =
+        typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+          ? crypto.randomUUID()
+          : `dr-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+    }
+    try {
+      const rec = await submitBooking({
+        service: 'Bridal & Event Draping',
+        serviceMode: 'draping',
+        serviceShort: `${eventType} Draping`,
+        name: name.trim(),
+        cc: '+91',
+        phone: phone.trim(),
+        email: email.trim(),
+        contactMethod,
+        eventType,
+        drapeStyle,
+        peopleCount: Number(people) || 1,
+        sareesCount: Number(sarees) || 1,
+        date: eventDate,
+        time: preferredTime || '06:00 AM',
+        preferredTime: preferredTime || '06:00 AM',
+        muhurthamTime,
+        venueName: venue.trim(),
+        venueArea: area.trim(),
+        venueAddress: address.trim(),
+        venueInstr: landmark.trim(),
+        extraSessions: sessions,
+        notes: requirements.trim(),
+        qtyLabel: `${people || 1} ${Number(people) === 1 ? 'person' : 'people'}`,
+        extra: `${eventType} (${drapeStyle}) · ${[venue.trim(), area.trim()].filter(Boolean).join(', ') || 'Venue TBD'}`,
+        turnstileToken,
+        honeypot,
+        idempotencyKey: idempotencyKeyRef.current,
+      });
+      showToast(`Booking request ${rec.ref} submitted!`, 'success');
       navigate(`/booking/success?service=draping&ref=${encodeURIComponent(rec.ref)}`);
-    }, 500);
+    } catch (err) {
+      setSubmitting(false);
+      const msg = err?.message || 'Unable to submit draping request. Please check your details.';
+      setFormError(msg);
+      showToast(msg, 'error');
+    }
   };
 
   return (
@@ -497,6 +537,18 @@ export default function DrapingForm() {
                         Availability is manually verified against our schedule before confirmation. We will contact you directly to confirm your slot.
                       </p>
                     </div>
+
+                    <TurnstileWidget
+                      onToken={setTurnstileToken}
+                      honeypot={honeypot}
+                      onHoneypotChange={setHoneypot}
+                    />
+
+                    {formError && (
+                      <div role="alert" className="rounded border border-error bg-error-container p-3 text-body-sm text-on-error-container">
+                        {formError}
+                      </div>
+                    )}
 
                     <div className="pt-4 border-t border-outline flex flex-col-reverse sm:flex-row justify-between gap-3">
                       <button type="button" onClick={() => goStep(4)} className="min-h-[44px] px-5 py-2.5 rounded border border-outline-strong bg-surface text-primary font-label text-label-lg">

@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useBooking } from '../../context/BookingContext';
 import { useSiteConfig } from '../../context/SiteConfigContext';
+import { trackFirstPartyEvent } from '../../lib/analytics';
 
 export default function PriceEstimator() {
   const navigate = useNavigate();
@@ -48,6 +49,16 @@ export default function PriceEstimator() {
   }, [mode, sareeCount, fabricTier, express12h, fabricTiers, settings, tier5Pct, tier10Pct, expPpFee, expDrFee]);
 
   const handleBookWithEstimate = () => {
+    trackFirstPartyEvent(
+      'price_estimator_used',
+      {
+        mode,
+        tier: fabricTier,
+        express: express12h ? 'yes' : 'no',
+        saree_count_bucket: sareeCount >= 10 ? '10+' : sareeCount >= 5 ? '5-9' : '1-4',
+      },
+      mode
+    );
     const note = `Estimated via calculator: ${sareeCount} ${sareeCount === 1 ? 'saree' : 'sarees'}, ${calc.tier.label}${express12h ? ', 12h Express' : ''}${calc.discountPct ? `, ${calc.discountPct}% multi-saree tier` : ''} (~₹${calc.total.toLocaleString('en-IN')}).`;
     if (mode === 'pre-pleating') {
       savePrePleatingDraft({

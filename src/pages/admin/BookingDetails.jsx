@@ -1,35 +1,52 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import AdminLayout from '../../components/layout/AdminLayout';
 import ModalDialog from '../../components/common/ModalDialog';
 import CustomerHistoryPanel from '../../components/admin/CustomerHistoryPanel';
 import PrintableInvoiceModal from '../../components/admin/PrintableInvoiceModal';
+import SareeItemsPanel from '../../components/admin/SareeItemsPanel';
+import BridalSessionsPanel from '../../components/admin/BridalSessionsPanel';
+import QuoteLedgerPanel from '../../components/admin/QuoteLedgerPanel';
 import { useBooking } from '../../context/BookingContext';
 import { useSiteConfig } from '../../context/SiteConfigContext';
 import { useToast } from '../../context/ToastContext';
+import { getSupabase, isSupabaseConfigured } from '../../lib/supabaseClient';
 import { buildWaUrl, DEFAULT_WHATSAPP_TEMPLATES, formatWaTemplate } from '../../lib/whatsappTemplates';
 
 const PIPELINE_STATUSES = [
   'New',
   'Contacted',
+  'Quote Sent',
+  'Awaiting Advance',
   'Confirmed',
   'Pre-Pleating',
   'Ready for Pickup',
   'Completed',
+  'Reschedule Requested',
   'Cancelled',
   'Rejected',
 ];
 
-const PAYMENT_STATUSES = ['Unpaid', 'Awaiting Advance', 'Advance Paid', 'Full Paid'];
+const OUTBOX_BADGE = {
+  delivered: 'bg-success-container text-on-success-container',
+  sent: 'bg-info-container text-on-info-container',
+  queued: 'bg-warning-container text-on-warning-container',
+  pending: 'bg-warning-container text-on-warning-container',
+  failed: 'bg-error-container text-on-error-container',
+  bounced: 'bg-error-container text-on-error-container',
+  skipped: 'bg-surface-container text-on-surface-muted border border-outline',
+  whatsapp_link_opened: 'bg-gold-container text-on-gold-container border border-antique-gold/50',
+};
 
 export default function BookingDetails() {
   const [searchParams] = useSearchParams();
   const {
     bookings,
     loadingBookings,
+    fetchAdminBookings,
     getBookingByRef,
     updateBookingStatus,
-    updatePaymentStatus,
+    confirmBookingAtomic,
     updateBookingDetails,
     assignArtist,
     archiveBooking,
@@ -44,13 +61,69 @@ export default function BookingDetails() {
   const [notifyOnStatus, setNotifyOnStatus] = useState(true);
   const [savingStatus, setSavingStatus] = useState(false);
   const [savingArtist, setSavingArtist] = useState(false);
+  const [canonicalArtists, setCanonicalArtists] = useState([]);
+
+  // Conflict / Atomic Confirm Modal
+  const [confirmConflictModal, setConfirmConflictModal] = useState(null);
+  const [overrideReason, setOverrideReason] = useState('');
+  const [confirmingAtomic, setConfirmingAtomic] = useState(false);
+
+  // Transition Reason Modal (for Cancelled / Rejected / Reopen)
+  const [reasonModalStatus, setReasonModalStatus] = useState('');
+  const [transitionReason, setTransitionReason] = useState('');
+
+  // Outbox Logs for this booking
+  const [outboxLogs, setOutboxLogs] = useState([]);
+  const [retryingOutboxId, setRetryingOutboxId] = useState(null);
+
+  const [archiveModal, setArchiveModal] = useState(false);
+  const [invoiceOpen, setInvoiceOpen] = useState(false);
+  const [editModal, setEditModal] = useState(false);
+  const [editDate, setEditDate] = useState('');
+  const [editTime, setEditTime] = useState('');
+  const [editExtra, setEditExtra] = useState('');
+  const [editVenue, setEditVenue] = useState('');
+  const [editReason, setEditReason] = useState('');
+  const [savingEdit, setSavingEdit] = useState(false);
+
+  const loadBookingExtras = useCallback(async () => {
+    if (!isSupabaseConfigured || !refParam) return;
+    const supabase = await getSupabase();
+    if (!supabase) return;
+    const [artRes, logRes] = await Promise.all([
+      supabase.from('team_artists').select('id, name, role, is_active').eq('is_active', true).order('name'),
+      supabase
+        .from('notification_logs')
+        .select('*')
+        .eq('booking_ref', refParam)
+        .order('created_at', { ascending: false })
+        .limit(12),
+    ]);
+    if (!artRes.error && Array.isArray(artRes.data)) setCanonicalArtists(artRes.data);
+    if (!logRes.error && Array.isArray(logRes.data)) setOutboxLogs(logRes.data);
+  }, [refParam]);
+
+  useEffect(() => {
+    loadBookingExtras();
+  }, [loadBookingExtras]);
+
+  useEffect(() => {
+    if (!liveRec) return;
+    setOpStatus(liveRec.status || 'New');
+    setEditDate(liveRec.date || '');
+    setEditTime(liveRec.time || '');
+    setEditExtra(liveRec.extra || '');
+    setEditVenue(liveRec.venueAddress || [liveRec.venueName, liveRec.venueArea].filter(Boolean).join(', '));
+  }, [liveRec]);
 
   const artistRoster = useMemo(() => {
-    const list = Array.isArray(contentBlocks?.team_artists) && contentBlocks.team_artists.length
-      ? contentBlocks.team_artists
-      : [{ name: 'Mrs. Poonguzhali', role: 'Founder & Lead Bridal Drapist', active: true }];
+    if (canonicalArtists.length > 0) return canonicalArtists;
+    const list =
+      Array.isArray(contentBlocks?.team_artists) && contentBlocks.team_artists.length
+        ? contentBlocks.team_artists
+        : [{ name: 'Mrs. Poonguzhali', role: 'Founder & Lead Bridal Drapist', active: true }];
     return list.filter((a) => a.active !== false);
-  }, [contentBlocks?.team_artists]);
+  }, [canonicalArtists, contentBlocks?.team_artists]);
 
   const artistSameDayConflicts = useMemo(() => {
     if (!liveRec?.date || !liveRec?.assignedArtist) return [];
@@ -60,6 +133,18 @@ export default function BookingDetails() {
         b.ref !== liveRec.ref &&
         b.date === liveRec.date &&
         b.assignedArtist === liveRec.assignedArtist &&
+        b.status !== 'Cancelled' &&
+        b.status !== 'Rejected'
+    );
+  }, [bookings, liveRec]);
+
+  const sameDayOthers = useMemo(() => {
+    if (!liveRec?.date) return [];
+    return bookings.filter(
+      (b) =>
+        !b.archived &&
+        b.ref !== liveRec.ref &&
+        b.date === liveRec.date &&
         b.status !== 'Cancelled' &&
         b.status !== 'Rejected'
     );
@@ -77,87 +162,114 @@ export default function BookingDetails() {
     }
   };
 
-  const [paySelect, setPaySelect] = useState('Unpaid');
-  const [payQuoted, setPayQuoted] = useState('');
-  const [payAdvance, setPayAdvance] = useState('');
-  const [savingPay, setSavingPay] = useState(false);
-
-  const [archiveModal, setArchiveModal] = useState(false);
-  const [invoiceOpen, setInvoiceOpen] = useState(false);
-  const [editModal, setEditModal] = useState(false);
-  const [editDate, setEditDate] = useState('');
-  const [editTime, setEditTime] = useState('');
-  const [editExtra, setEditExtra] = useState('');
-  const [editVenue, setEditVenue] = useState('');
-  const [editReason, setEditReason] = useState('');
-  const [savingEdit, setSavingEdit] = useState(false);
-
-  useEffect(() => {
-    if (!liveRec) return;
-    setOpStatus(liveRec.status || 'New');
-    setPaySelect(liveRec.paymentStatus || 'Unpaid');
-    setPayQuoted(liveRec.quotedAmount || '');
-    setPayAdvance(liveRec.advanceAmount || '');
-    setEditDate(liveRec.date || '');
-    setEditTime(liveRec.time || '');
-    setEditExtra(liveRec.extra || '');
-    setEditVenue(liveRec.venueAddress || [liveRec.venueName, liveRec.venueArea].filter(Boolean).join(', '));
-  }, [liveRec]);
-
-  const sameDayOthers = useMemo(() => {
-    if (!liveRec?.date) return [];
-    return bookings.filter(
-      (b) =>
-        !b.archived &&
-        b.ref !== liveRec.ref &&
-        b.date === liveRec.date &&
-        b.status !== 'Cancelled' &&
-        b.status !== 'Rejected'
-    );
-  }, [bookings, liveRec]);
-
-  const computedBalance = useMemo(() => {
-    const q = Number(String(payQuoted || '').replace(/[^0-9]/g, '') || 0);
-    const a = Number(String(payAdvance || '').replace(/[^0-9]/g, '') || 0);
-    return Math.max(0, q - a);
-  }, [payQuoted, payAdvance]);
-
-  const handleStatusChange = async (val) => {
+  const executeStatusChange = async (targetVal, reason = '') => {
     if (!liveRec || savingStatus) return;
-    setOpStatus(val);
+    if (targetVal === 'Confirmed') {
+      setConfirmingAtomic(true);
+      const res = await confirmBookingAtomic(liveRec.ref, reason, {
+        notifyCustomer: notifyOnStatus && Boolean(liveRec.email),
+      });
+      setConfirmingAtomic(false);
+      if (res.ok) {
+        setOpStatus('Confirmed');
+        setConfirmConflictModal(null);
+        setOverrideReason('');
+        showToast('Booking atomically confirmed & schedule verified!', 'success');
+        await loadBookingExtras();
+      } else if (res.conflict) {
+        setOpStatus(liveRec.status);
+        setConfirmConflictModal(res);
+      } else {
+        setOpStatus(liveRec.status);
+        showToast(res.error || 'Could not confirm booking', 'error');
+      }
+      return;
+    }
+
+    setOpStatus(targetVal);
     setSavingStatus(true);
-    const res = await updateBookingStatus(liveRec.ref, val, {
+    const res = await updateBookingStatus(liveRec.ref, targetVal, {
       notifyCustomer: notifyOnStatus && Boolean(liveRec.email),
+      reason,
     });
     setSavingStatus(false);
 
     if (!res.ok) {
       setOpStatus(liveRec.status);
       showToast(res.error || 'Failed to update status', 'error');
+      if (res.stale) await fetchAdminBookings();
       return;
     }
 
+    await loadBookingExtras();
     if (notifyOnStatus && liveRec.email && res.notifyResult && !res.notifyResult.ok) {
-      showToast(`Status saved (${val}), but customer email failed — use WhatsApp fallback.`, 'warning');
+      showToast(`Status saved (${targetVal}), but customer email queued/failed — use WhatsApp fallback.`, 'warning');
     } else {
-      showToast(`Status updated to ${val}`, 'success');
+      showToast(`Status updated to ${targetVal}`, 'success');
     }
   };
 
-  const handleSavePayment = async () => {
-    if (!liveRec || savingPay) return;
-    if ((payQuoted && Number(payQuoted) < 0) || (payAdvance && Number(payAdvance) < 0)) {
-      showToast('Quoted or advance amount cannot be negative.', 'error');
+  const handleStatusChange = async (val) => {
+    if (!liveRec) return;
+    const isReopening = ['Completed', 'Cancelled', 'Rejected'].includes(liveRec.status) && val !== liveRec.status;
+    if (val === 'Cancelled' || val === 'Rejected' || isReopening) {
+      setReasonModalStatus(val);
+      setTransitionReason('');
       return;
     }
-    setSavingPay(true);
-    const res = await updatePaymentStatus(liveRec.ref, paySelect, payQuoted, payAdvance);
-    setSavingPay(false);
-    if (!res.ok) {
-      showToast(res.error || 'Could not update payment status.', 'error');
+    await executeStatusChange(val, '');
+  };
+
+  const handleConfirmTransitionReason = async (e) => {
+    e.preventDefault();
+    if (!transitionReason.trim()) {
+      showToast('Please enter a reason for the audit trail.', 'error');
       return;
     }
-    showToast(`Payment saved (${paySelect} · Bal ₹${computedBalance.toLocaleString('en-IN')})`, 'success');
+    const target = reasonModalStatus;
+    const rsn = transitionReason.trim();
+    setReasonModalStatus('');
+    setTransitionReason('');
+    await executeStatusChange(target, rsn);
+  };
+
+  const handleOverrideConfirm = async (e) => {
+    e.preventDefault();
+    if (!overrideReason.trim()) {
+      showToast('Override reason is mandatory when conflicts exist.', 'error');
+      return;
+    }
+    await executeStatusChange('Confirmed', overrideReason.trim());
+  };
+
+  const handleWhatsAppClick = async () => {
+    if (!liveRec || !isSupabaseConfigured) return;
+    const supabase = await getSupabase();
+    if (!supabase) return;
+    await supabase
+      .rpc('log_whatsapp_link_open', {
+        p_booking_ref: liveRec.ref,
+        p_template: 'admin_status_update',
+        p_recipient_phone: `${liveRec.cc || '+91'}${liveRec.phone || ''}`,
+      })
+      .catch(() => {});
+    setTimeout(loadBookingExtras, 400);
+  };
+
+  const handleRetryOutbox = async (logId) => {
+    const supabase = await getSupabase();
+    if (!supabase) return;
+    setRetryingOutboxId(logId);
+    const { data, error } = await supabase.functions.invoke('booking-notify', {
+      body: { retryOutboxId: logId },
+    });
+    setRetryingOutboxId(null);
+    await loadBookingExtras();
+    if (!error && data?.ok) {
+      showToast('Email notification sent via Resend!', 'success');
+    } else {
+      showToast(data?.error || 'Retry failed — use WhatsApp fallback link.', 'error');
+    }
   };
 
   const handleConfirmArchive = async () => {
@@ -239,7 +351,7 @@ export default function BookingDetails() {
           <span>Back to Bookings</span>
         </Link>
         <span className="font-mono text-label-sm text-on-surface-muted uppercase">
-          Source: {liveRec.source || 'website'} {liveRec.archived ? '· ARCHIVED' : ''}
+          Source: {liveRec.source || 'website'} · v{liveRec.version || 1} {liveRec.archived ? '· ARCHIVED' : ''}
         </span>
       </div>
 
@@ -251,6 +363,9 @@ export default function BookingDetails() {
             <span className="px-3 py-1 rounded-full bg-gold-container text-on-gold-container border border-antique-gold font-label text-label-sm">
               {opStatus}
             </span>
+            <span className="px-3 py-1 rounded-full bg-surface-container border border-outline font-label text-label-sm text-on-surface">
+              {liveRec.paymentStatus || 'Unpaid'}
+            </span>
           </div>
           <p className="font-body text-body-sm text-on-surface-muted tabular-nums">
             {liveRec.service} · Submitted {liveRec.submittedAt || 'Recently'}
@@ -258,7 +373,18 @@ export default function BookingDetails() {
         </div>
 
         <div className="flex flex-col items-start md:items-end gap-2">
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="flex flex-wrap items-center gap-2.5">
+            {opStatus !== 'Confirmed' && opStatus !== 'Completed' && (
+              <button
+                type="button"
+                disabled={confirmingAtomic}
+                onClick={() => executeStatusChange('Confirmed', '')}
+                className="min-h-[44px] px-4 rounded bg-success text-on-success font-label text-label-md hover:opacity-90 inline-flex items-center gap-1.5"
+              >
+                <span className="material-symbols-outlined text-[18px]" aria-hidden="true">verified</span>
+                <span>{confirmingAtomic ? 'Checking...' : 'Confirm Booking'}</span>
+              </button>
+            )}
             <label className="flex items-center gap-2">
               <span className="font-label text-label-sm text-on-surface-muted">Artist:</span>
               <select
@@ -277,7 +403,7 @@ export default function BookingDetails() {
               <span className="font-label text-label-sm text-on-surface-muted">Pipeline:</span>
               <select
                 value={opStatus}
-                disabled={savingStatus}
+                disabled={savingStatus || confirmingAtomic}
                 onChange={(e) => handleStatusChange(e.target.value)}
                 className="min-h-[44px] px-3 rounded bg-surface border border-outline-strong font-label text-label-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary"
               >
@@ -376,6 +502,7 @@ export default function BookingDetails() {
                   )}
                   target="_blank"
                   rel="noopener noreferrer"
+                  onClick={handleWhatsAppClick}
                   className="min-h-[44px] px-4 inline-flex items-center gap-1.5 rounded bg-success text-on-success font-label text-label-md"
                 >
                   <span className="material-symbols-outlined text-title-md" aria-hidden="true">chat</span>
@@ -456,67 +583,69 @@ export default function BookingDetails() {
             </div>
           </section>
 
-          {/* Financial Ledger */}
-          <section aria-label="Financial Ledger" className="bg-surface border border-outline rounded-lg p-6 flex flex-col gap-4">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-outline pb-3">
-              <div>
-                <h2 className="font-headline text-headline-md text-on-surface">Payment &amp; Financial Ledger</h2>
-                <p className="font-body text-body-sm text-on-surface-muted">
-                  Updates live revenue KPIs on Overview and shows balance summary on Track Booking.
-                </p>
+          {/* Phase 3: Per-Saree Tracking Panel */}
+          {!isDraping && (
+            <SareeItemsPanel
+              bookingRef={liveRec.ref}
+              defaultExpress={String(liveRec.extra || '').toLowerCase().includes('express')}
+            />
+          )}
+
+          {/* Phase 4: Multi-Session Bridal Events & Conflict Engine */}
+          {isDraping && (
+            <BridalSessionsPanel
+              bookingId={liveRec.id}
+              bookingRef={liveRec.ref}
+              defaultDate={liveRec.date}
+              defaultVenue={liveRec.venueAddress || [liveRec.venueName, liveRec.venueArea].filter(Boolean).join(', ')}
+            />
+          )}
+
+          {/* Phase 5: Versioned Quotes & Append-Only Payment Ledger */}
+          <QuoteLedgerPanel booking={liveRec} onFinancialSync={fetchAdminBookings} />
+
+          {/* Phase 6: Outbox Communication Log for this booking */}
+          <section aria-label="Booking Notification Outbox" className="bg-surface border border-outline rounded-lg p-5 sm:p-6 flex flex-col gap-3">
+            <h2 className="font-headline text-headline-md text-on-surface border-b border-outline pb-2.5">
+              Communication &amp; Outbox Log ({outboxLogs.length})
+            </h2>
+            {outboxLogs.length === 0 ? (
+              <p className="font-body text-body-sm text-on-surface-muted">
+                No email outbox events or WhatsApp link opens recorded yet for {liveRec.ref}.
+              </p>
+            ) : (
+              <div className="flex flex-col gap-2">
+                {outboxLogs.map((log) => (
+                  <div key={log.id} className="rounded border border-outline bg-surface-container-low p-3 flex flex-wrap items-center justify-between gap-2 text-body-sm">
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="font-label text-label-sm text-on-surface">{log.event_type}</span>
+                        <span className={`px-2 py-0.5 rounded-full font-label text-[10px] uppercase ${OUTBOX_BADGE[log.status] || OUTBOX_BADGE.pending}`}>
+                          {log.status === 'whatsapp_link_opened' ? 'WhatsApp Link Opened' : `Email ${log.status}`}
+                        </span>
+                        <span className="font-mono text-[11px] text-on-surface-muted">
+                          Attempt {log.attempt_count || 1}/{log.max_attempts || 3}
+                        </span>
+                      </div>
+                      <p className="font-mono text-[11px] text-on-surface-muted mt-0.5">
+                        {log.recipient_email || '—'} · {new Date(log.created_at).toLocaleString()}
+                      </p>
+                      {log.error_message && <p className="text-[11px] text-error mt-0.5">{log.error_message}</p>}
+                    </div>
+                    {(log.status === 'failed' || log.status === 'queued') && log.channel === 'email' && (
+                      <button
+                        type="button"
+                        disabled={retryingOutboxId === log.id}
+                        onClick={() => handleRetryOutbox(log.id)}
+                        className="min-h-[36px] px-3 rounded border border-outline-strong bg-surface font-label text-label-sm text-primary"
+                      >
+                        {retryingOutboxId === log.id ? 'Retrying...' : 'Retry Email'}
+                      </button>
+                    )}
+                  </div>
+                ))}
               </div>
-              <span className="px-3 py-1 rounded-full bg-surface-container text-on-surface border border-outline font-label text-label-sm">
-                Balance Due: <strong className="font-mono tabular-nums text-primary">₹{computedBalance.toLocaleString('en-IN')}</strong>
-              </span>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-              <label className="flex flex-col gap-1.5">
-                <span className="font-label text-label-sm text-on-surface">Payment Status</span>
-                <select
-                  value={paySelect}
-                  onChange={(e) => setPaySelect(e.target.value)}
-                  className="min-h-[44px] px-3 rounded bg-surface border border-outline-strong font-label text-label-md text-on-surface"
-                >
-                  {PAYMENT_STATUSES.map((p) => (
-                    <option key={p} value={p}>{p}</option>
-                  ))}
-                </select>
-              </label>
-              <label className="flex flex-col gap-1.5">
-                <span className="font-label text-label-sm text-on-surface">Quoted Amount (INR)</span>
-                <input
-                  type="number"
-                  min="0"
-                  value={payQuoted}
-                  onChange={(e) => setPayQuoted(e.target.value)}
-                  placeholder="e.g., 3500"
-                  className="min-h-[44px] px-3 rounded bg-surface border border-outline-strong font-mono text-mono-md tabular-nums"
-                />
-              </label>
-              <label className="flex flex-col gap-1.5">
-                <span className="font-label text-label-sm text-on-surface">Advance Received (INR)</span>
-                <input
-                  type="number"
-                  min="0"
-                  value={payAdvance}
-                  onChange={(e) => setPayAdvance(e.target.value)}
-                  placeholder="e.g., 1000"
-                  className="min-h-[44px] px-3 rounded bg-surface border border-outline-strong font-mono text-mono-md tabular-nums"
-                />
-              </label>
-            </div>
-
-            <div className="flex justify-end">
-              <button
-                type="button"
-                disabled={savingPay}
-                onClick={handleSavePayment}
-                className="min-h-[44px] px-5 py-2 rounded bg-primary text-on-primary font-label text-label-md hover:bg-secondary disabled:opacity-60"
-              >
-                {savingPay ? 'Saving...' : 'Save Ledger Entry'}
-              </button>
-            </div>
+            )}
           </section>
 
           <CustomerHistoryPanel
@@ -551,6 +680,75 @@ export default function BookingDetails() {
           )}
         </aside>
       </div>
+
+      {/* Atomic Confirmation Conflict Override Modal */}
+      <ModalDialog open={Boolean(confirmConflictModal)} onClose={() => setConfirmConflictModal(null)} titleId="confirm-conflict-title" maxWidthClass="max-w-lg">
+        <h2 id="confirm-conflict-title" className="font-headline text-headline-md text-error">
+          Schedule / Travel Conflict Detected
+        </h2>
+        <p className="font-body text-body-sm text-on-surface-muted">
+          {confirmConflictModal?.error}
+        </p>
+        <div className="rounded bg-error-container/50 border border-error/40 p-3 text-[12px] flex flex-col gap-1 max-h-40 overflow-y-auto">
+          {(confirmConflictModal?.conflicts || []).map((c, i) => (
+            <div key={i}>
+              <strong>{c.session_label}:</strong>{' '}
+              {c.report?.is_blocked ? (c.report.block_reasons || []).join('; ') : ''}
+              {c.report?.capacity_exceeded ? ` Capacity ${c.report.capacity_used}/${c.report.capacity_max}.` : ''}
+              {(c.report?.artist_conflicts || []).map((ac) => ` Artist overlap with ${ac.booking_ref} (${ac.start_time}-${ac.end_time}).`)}
+            </div>
+          ))}
+        </div>
+        <form onSubmit={handleOverrideConfirm} className="flex flex-col gap-3">
+          <label className="flex flex-col gap-1">
+            <span className="font-label text-label-sm">Owner Override Reason (Required to Force Confirm) *</span>
+            <input
+              type="text"
+              required
+              value={overrideReason}
+              onChange={(e) => setOverrideReason(e.target.value)}
+              placeholder="e.g., Backup junior drapist accompanying Mrs. Poonguzhali"
+              className="min-h-[44px] px-3 rounded border border-outline-strong bg-surface"
+            />
+          </label>
+          <div className="flex justify-end gap-2 pt-2">
+            <button type="button" onClick={() => setConfirmConflictModal(null)} className="min-h-[44px] px-4 rounded border border-outline-strong font-label text-label-md">
+              Cancel
+            </button>
+            <button type="submit" disabled={confirmingAtomic} className="min-h-[44px] px-5 rounded bg-error text-on-error font-label text-label-md">
+              Override &amp; Confirm
+            </button>
+          </div>
+        </form>
+      </ModalDialog>
+
+      {/* Transition Reason Modal (Cancel / Reject / Reopen) */}
+      <ModalDialog open={Boolean(reasonModalStatus)} onClose={() => setReasonModalStatus('')} titleId="transition-reason-title" maxWidthClass="max-w-md">
+        <h2 id="transition-reason-title" className="font-headline text-headline-md text-on-surface">
+          Audit Reason Required ({reasonModalStatus})
+        </h2>
+        <form onSubmit={handleConfirmTransitionReason} className="flex flex-col gap-4">
+          <label className="flex flex-col gap-1">
+            <span className="font-label text-label-sm">Reason for marking {liveRec.ref} as {reasonModalStatus} *</span>
+            <textarea
+              rows={3}
+              required
+              value={transitionReason}
+              onChange={(e) => setTransitionReason(e.target.value)}
+              placeholder="Enter clear business reason for the immutable audit log..."
+              className="p-3 rounded border border-outline-strong bg-surface"
+            />
+          </label>
+          <div className="flex justify-end gap-2">
+            <button type="button" onClick={() => setReasonModalStatus('')} className="min-h-[44px] px-4 rounded border border-outline-strong font-label text-label-md">
+              Cancel
+            </button>
+            <button type="submit" className="min-h-[44px] px-5 rounded bg-primary text-on-primary font-label text-label-md">
+              Confirm Transition
+            </button>
+          </div>
+        </form>
+      </ModalDialog>
 
       {/* Archive / Restore Confirmation Modal */}
       <ModalDialog open={archiveModal} onClose={() => setArchiveModal(false)} titleId="archive-booking-title" maxWidthClass="max-w-md">

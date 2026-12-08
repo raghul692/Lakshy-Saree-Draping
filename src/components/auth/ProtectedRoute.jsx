@@ -13,9 +13,9 @@ export async function clearAdminSession() {
   }
 }
 
-export default function ProtectedRoute({ children }) {
+export default function ProtectedRoute({ children, allowedRoles = ['owner'] }) {
   const location = useLocation();
-  const { session, twoFaVerified, checking, timedOut } = useAdminAuth();
+  const { session, twoFaVerified, checking, timedOut, role, roleHomeRoute } = useAdminAuth();
 
   if (checking) {
     return <FullScreenLoader />;
@@ -35,6 +35,10 @@ export default function ProtectedRoute({ children }) {
 
   if (!twoFaVerified) {
     return <Navigate to="/admin/login?step=verify" replace state={{ from: location }} />;
+  }
+
+  if (Array.isArray(allowedRoles) && allowedRoles.length > 0 && (!role || !allowedRoles.includes(role))) {
+    return <Navigate to={roleHomeRoute || '/admin/account'} replace state={{ accessDenied: true }} />;
   }
 
   return children;

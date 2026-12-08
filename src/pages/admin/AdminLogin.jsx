@@ -12,6 +12,7 @@ export default function AdminLogin() {
     checking,
     maskedTarget,
     totpFactors,
+    roleHomeRoute,
     signInPassword,
     sendEmailOtp,
     verifyEmailOtp,
@@ -30,7 +31,9 @@ export default function AdminLogin() {
   const [alert, setAlert] = useState(null);
   const [busy, setBusy] = useState(false);
 
-  const from = location.state?.from?.pathname || '/admin/overview';
+  const requestedFrom = location.state?.from?.pathname;
+  const from =
+    requestedFrom && requestedFrom !== '/admin/overview' ? requestedFrom : roleHomeRoute || '/admin/overview';
 
   useEffect(() => {
     if (!checking && session && twoFaVerified) {

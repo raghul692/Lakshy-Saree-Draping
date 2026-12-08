@@ -4,7 +4,7 @@ import ModalDialog from '../../components/common/ModalDialog';
 import { useReviews } from '../../context/ReviewsContext';
 import { useToast } from '../../context/ToastContext';
 
-const TABS = ['All', 'Visible', 'Hidden', 'Featured', 'Needs Reply'];
+const TABS = ['All', 'Pending', 'Approved', 'Hidden', 'Rejected', 'Featured', 'Needs Reply'];
 
 export default function ReviewsModeration() {
   const {
@@ -12,6 +12,7 @@ export default function ReviewsModeration() {
     stats,
     isLiveBackend,
     toggleHideReview,
+    moderateReview,
     toggleFeaturedReview,
     postOwnerReply,
     verifyBookingRefOnReview,
@@ -24,15 +25,25 @@ export default function ReviewsModeration() {
   const [replyDraft, setReplyDraft] = useState('');
   const [verifyOpenId, setVerifyOpenId] = useState(null);
   const [verifyRefDraft, setVerifyRefDraft] = useState('');
+  const [rejectTarget, setRejectTarget] = useState(null);
+  const [rejectReason, setRejectReason] = useState('');
   const [deleteTarget, setDeleteTarget] = useState(null);
 
   const filteredReviews = useMemo(() => {
-    if (filterTab === 'Visible') return reviews.filter((r) => !r.is_hidden);
-    if (filterTab === 'Hidden') return reviews.filter((r) => r.is_hidden);
+    if (filterTab === 'Pending') return reviews.filter((r) => r.status === 'Pending');
+    if (filterTab === 'Approved') return reviews.filter((r) => !r.is_hidden && (!r.status || r.status === 'Approved'));
+    if (filterTab === 'Hidden') return reviews.filter((r) => r.is_hidden || r.status === 'Hidden');
+    if (filterTab === 'Rejected') return reviews.filter((r) => r.status === 'Rejected');
     if (filterTab === 'Featured') return reviews.filter((r) => r.is_featured);
     if (filterTab === 'Needs Reply') return reviews.filter((r) => !r.owner_reply);
     return reviews;
   }, [reviews, filterTab]);
+
+  const handleModerate = async (rev, status, reason = '') => {
+    const res = await moderateReview(rev.id, status, reason);
+    if (res.ok) showToast(`Review marked ${status}.`, status === 'Approved' ? 'success' : 'info');
+    else showToast(res.error || 'Failed to moderate review', 'error');
+  };
 
   const handleToggleHide = async (rev) => {
     const res = await toggleHideReview(rev.id, !rev.is_hidden);
@@ -140,13 +151,29 @@ export default function ReviewsModeration() {
                           Verified ({rev.booking_ref})
                         </span>
                       )}
-                      {rev.is_hidden && (
+                      {rev.status && (
+                        <span className={`px-2 py-0.5 rounded-full font-label text-[11px] ${
+                          rev.status === 'Approved'
+                            ? 'bg-success-container text-on-success-container'
+                            : rev.status === 'Rejected'
+                              ? 'bg-error-container text-on-error-container'
+                              : 'bg-warning-container text-on-warning-container'
+                        }`}>
+                          {rev.status}
+                        </span>
+                      )}
+                      {rev.is_hidden && rev.status !== 'Rejected' && (
                         <span className="px-2 py-0.5 rounded-full bg-error-container text-on-error-container font-label text-[11px]">
                           Hidden
                         </span>
                       )}
                     </div>
                     <p className="font-body text-body-sm text-on-surface-muted">{rev.review_text}</p>
+                    {rev.moderation_reason && (
+                      <p className="font-body text-[12px] text-on-surface-muted italic">
+                        Moderation Note: {rev.moderation_reason}
+                      </p>
+                    )}
                     <p className="font-body text-body-sm text-on-surface-muted tabular-nums">
                       <strong className="text-on-surface">{rev.name}</strong> · {rev.occasion_city} · {rev.service_type} · Helpful ({rev.helpful_count || 0})
                     </p>
@@ -181,6 +208,23 @@ export default function ReviewsModeration() {
                       className="min-h-[38px] px-3 rounded border border-outline-strong bg-surface text-on-surface font-label text-label-sm"
                     >
                       {rev.is_featured ? 'Unfeature' : 'Feature'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleModerate(rev, 'Approved', 'Approved for public display')}
+                      className="min-h-[38px] px-3 rounded border border-success/50 bg-success-container text-on-success-container font-label text-label-sm"
+                    >
+                      Approve
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setRejectTarget(rev);
+                        setRejectReason(rev.moderation_reason || '');
+                      }}
+                      className="min-h-[38px] px-3 rounded border border-warning/50 bg-warning-container text-on-warning-container font-label text-label-sm"
+                    >
+                      Reject
                     </button>
                     <button
                       type="button"
@@ -251,6 +295,38 @@ export default function ReviewsModeration() {
           </div>
         )}
       </div>
+
+      <ModalDialog open={Boolean(rejectTarget)} onClose={() => setRejectTarget(null)} titleId="reject-rev-title" maxWidthClass="max-w-md">
+        <h2 id="reject-rev-title" className="font-headline text-headline-md text-on-surface">
+          Reject Review ({rejectTarget?.name})
+        </h2>
+        <form
+          onSubmit={async (e) => {
+            e.preventDefault();
+            if (!rejectReason.trim()) {
+              showToast('Provide a moderation reason.', 'error');
+              return;
+            }
+            await handleModerate(rejectTarget, 'Rejected', rejectReason.trim());
+            setRejectTarget(null);
+            setRejectReason('');
+          }}
+          className="flex flex-col gap-3"
+        >
+          <textarea
+            rows={3}
+            required
+            value={rejectReason}
+            onChange={(e) => setRejectReason(e.target.value)}
+            placeholder="Moderation reason (preserved in audit history)..."
+            className="p-3 rounded border border-outline-strong bg-surface"
+          />
+          <div className="flex justify-end gap-2">
+            <button type="button" onClick={() => setRejectTarget(null)} className="min-h-[42px] px-4 rounded border border-outline-strong font-label text-label-sm">Cancel</button>
+            <button type="submit" className="min-h-[42px] px-4 rounded bg-error text-on-error font-label text-label-sm">Confirm Reject</button>
+          </div>
+        </form>
+      </ModalDialog>
 
       <ModalDialog open={Boolean(deleteTarget)} onClose={() => setDeleteTarget(null)} titleId="delete-review-title" maxWidthClass="max-w-md">
         <h2 id="delete-review-title" className="font-headline text-headline-md text-on-surface">

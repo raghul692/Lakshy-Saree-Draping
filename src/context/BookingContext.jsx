@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
-import { trackEvent } from '../lib/analytics';
+import { trackEvent, trackFirstPartyEvent } from '../lib/analytics';
 import { getSupabase, isSupabaseConfigured } from '../lib/supabaseClient';
 import { useAdminAuth } from './AdminAuthContext';
 import { useSiteConfig } from './SiteConfigContext';
@@ -61,6 +61,7 @@ function mapDbRowToBooking(row) {
     balanceDue: typeof row.balance_due === 'number' ? row.balance_due : Math.max(0, quotedNum - advanceNum),
     archived: Boolean(row.archived),
     assignedArtist: row.assigned_artist || '',
+    version: typeof row.version === 'number' ? row.version : 1,
     timeline: Array.isArray(row.timeline) ? row.timeline : [],
     source: row.source || 'website',
     updatedAt: row.updated_at || row.created_at,
@@ -70,7 +71,7 @@ function mapDbRowToBooking(row) {
 const BookingContext = createContext(null);
 
 export function BookingProvider({ children }) {
-  const { session, twoFaVerified } = useAdminAuth();
+  const { session, twoFaVerified, isOwner } = useAdminAuth();
   const { contentBlocks } = useSiteConfig();
   const [ppDraft, setPpDraft] = useState(() => readJson(KEYS.PP_DRAFT, {}));
   const [drDraft, setDrDraft] = useState(() => readJson(KEYS.DR_DRAFT, {}));
@@ -80,7 +81,7 @@ export function BookingProvider({ children }) {
 
   const fetchAdminBookings = useCallback(async () => {
     const supabase = await getSupabase();
-    if (!isSupabaseConfigured || !supabase || !session || !twoFaVerified) return;
+    if (!isSupabaseConfigured || !supabase || !session || !twoFaVerified || !isOwner) return;
     setLoadingBookings(true);
     try {
       const { data, error } = await supabase
@@ -93,11 +94,11 @@ export function BookingProvider({ children }) {
     } finally {
       setLoadingBookings(false);
     }
-  }, [session, twoFaVerified]);
+  }, [session, twoFaVerified, isOwner]);
 
-  // Clear privileged booking list on logout/unverified + subscribe & fallback poll when verified
+  // Clear privileged booking list on logout/unverified/non-owner + subscribe & fallback poll when owner verified
   useEffect(() => {
-    if (!isSupabaseConfigured || !session || !twoFaVerified) {
+    if (!isSupabaseConfigured || !session || !twoFaVerified || !isOwner) {
       setBookings([]);
       return undefined;
     }
@@ -145,7 +146,7 @@ export function BookingProvider({ children }) {
       clearInterval(pollId);
       if (supaRef && channel) supaRef.removeChannel(channel);
     };
-  }, [session, twoFaVerified, fetchAdminBookings]);
+  }, [session, twoFaVerified, isOwner, fetchAdminBookings]);
 
   const savePrePleatingDraft = useCallback((patch) => {
     setPpDraft((prev) => {
@@ -198,7 +199,7 @@ export function BookingProvider({ children }) {
         time: submittedAt,
       },
     ];
-    const { turnstileToken = '', honeypot = '', ...cleanPayload } = payload || {};
+    const { turnstileToken = '', honeypot = '', idempotencyKey = '', ...cleanPayload } = payload || {};
     const record = {
       ref,
       status: 'New',
@@ -211,15 +212,17 @@ export function BookingProvider({ children }) {
       ...cleanPayload,
     };
 
+    const resolvedMode =
+      record.serviceMode ||
+      (String(record.service || '').toLowerCase().includes('drap') ? 'draping' : 'pre-pleating');
+
     if (isSupabaseConfigured) {
       const supabase = await getSupabase();
       if (supabase) {
         const edgePayload = {
           ref: record.ref,
           service: record.service || 'Saree Service',
-          serviceMode:
-            record.serviceMode ||
-            (String(record.service || '').toLowerCase().includes('drap') ? 'draping' : 'pre-pleating'),
+          serviceMode: resolvedMode,
           name: record.name || 'Customer',
           cc: record.cc || '+91',
           phone: record.phone || '',
@@ -232,6 +235,9 @@ export function BookingProvider({ children }) {
           submittedAt,
           turnstileToken,
           honeypot,
+          idempotencyKey:
+            idempotencyKey ||
+            (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function' ? crypto.randomUUID() : ''),
           details: cleanPayload,
         };
 
@@ -244,10 +250,12 @@ export function BookingProvider({ children }) {
             savedViaEdge = true;
             if (fnData.ref) record.ref = fnData.ref;
           } else if (fnData?.error && fnErr?.context?.status && fnErr.context.status >= 400 && fnErr.context.status < 500) {
+            trackFirstPartyEvent('booking_failed', { mode: resolvedMode, source: 'edge_validation' }, resolvedMode);
             throw new Error(fnData.error);
           }
         } catch (err) {
           if (err?.message && !String(err.message).includes('FunctionsFetchError') && !String(err.message).includes('Failed to send')) {
+            trackFirstPartyEvent('booking_failed', { mode: resolvedMode, source: 'edge_error' }, resolvedMode);
             throw err;
           }
         }
@@ -276,6 +284,7 @@ export function BookingProvider({ children }) {
           };
           const { error } = await supabase.from('bookings').insert([dbPayload]);
           if (error) {
+            trackFirstPartyEvent('booking_failed', { mode: resolvedMode, source: 'db_insert' }, resolvedMode);
             throw new Error(error.message || 'Unable to submit booking right now.');
           }
           supabase.functions
@@ -289,6 +298,7 @@ export function BookingProvider({ children }) {
                 service: record.service,
                 date: record.date,
                 extra: record.extra || record.qtyLabel,
+                idempotencyKey: `new_booking_${record.ref}`,
               },
             })
             .catch(() => {});
@@ -299,8 +309,8 @@ export function BookingProvider({ children }) {
     writeJson(KEYS.LAST_BOOKING, record);
     setLastBooking(record);
     trackEvent('booking_submitted', {
-      service_type: record.service,
-      booking_ref: record.ref,
+      mode: resolvedMode,
+      service_slug: resolvedMode,
     });
     return record;
   }, [bookings]);
@@ -437,48 +447,106 @@ export function BookingProvider({ children }) {
   );
 
   const updateBookingStatus = useCallback(
-    async (ref, status, { notifyCustomer = false } = {}) => {
+    async (ref, status, { notifyCustomer = false, reason = '' } = {}) => {
       const target = bookings.find((b) => b.ref === ref);
-      const time = formatNowLabel();
-      const res = await mutateBooking(
-        ref,
-        { status },
-        { status },
-        {
-          action: 'BOOKING_STATUS_UPDATED',
-          summary: `Changed ${ref} status from ${target?.status || 'Unknown'} to ${status}`,
-          beforeData: { status: target?.status },
-          afterData: { status },
-          timelineEvent: {
-            title: `Status: ${status}`,
-            desc: `Updated from ${target?.status || 'Previous'} to ${status}`,
-            time,
-          },
-        }
-      );
+      const supabase = isSupabaseConfigured ? await getSupabase() : null;
+      if (!ref || !supabase) {
+        return { ok: false, error: 'Database connection unavailable' };
+      }
+
+      const { data, error } = await supabase.rpc('transition_booking_status', {
+        p_ref: ref,
+        p_target_status: status,
+        p_reason: reason || '',
+        p_expected_version: typeof target?.version === 'number' ? target.version : null,
+      });
+
+      if (error) {
+        return { ok: false, error: error.message || 'Status transition failed' };
+      }
+      if (!data?.ok) {
+        return {
+          ok: false,
+          error: data?.error || 'Transition rejected by server',
+          stale: Boolean(data?.stale),
+        };
+      }
+
+      await fetchAdminBookings();
 
       let notifyResult = null;
-      const supabase = isSupabaseConfigured ? await getSupabase() : null;
-      if (res.ok && notifyCustomer && res.booking?.email && supabase) {
+      if (notifyCustomer && target?.email) {
         const { data: fnData } = await supabase.functions
           .invoke('booking-notify', {
             body: {
               type: 'status_update',
               ref,
-              name: res.booking.name,
-              email: res.booking.email,
-              service: res.booking.service,
-              date: res.booking.date,
+              name: target.name,
+              email: target.email,
+              service: target.service,
+              date: target.date,
               newStatus: status,
+              idempotencyKey: `status_${ref}_${status}_${data.version || Date.now()}`,
             },
           })
           .catch(() => ({ data: { ok: false, error: 'Edge function unreachable' } }));
         notifyResult = fnData || null;
       }
 
-      return { ...res, notifyResult };
+      return { ok: true, booking: target ? { ...target, status, version: data.version } : null, notifyResult };
     },
-    [bookings, mutateBooking]
+    [bookings, fetchAdminBookings]
+  );
+
+  const confirmBookingAtomic = useCallback(
+    async (ref, overrideReason = '', { notifyCustomer = false } = {}) => {
+      const target = bookings.find((b) => b.ref === ref);
+      const supabase = isSupabaseConfigured ? await getSupabase() : null;
+      if (!ref || !supabase) {
+        return { ok: false, error: 'Database connection unavailable' };
+      }
+
+      const { data, error } = await supabase.rpc('confirm_booking_atomic', {
+        p_booking_ref: ref,
+        p_override_reason: overrideReason || null,
+      });
+
+      if (error) {
+        return { ok: false, error: error.message || 'Atomic confirmation failed' };
+      }
+      if (!data?.ok) {
+        return {
+          ok: false,
+          conflict: Boolean(data?.conflict),
+          conflicts: data?.conflicts || [],
+          error: data?.error || 'Schedule conflict prevented confirmation',
+        };
+      }
+
+      await fetchAdminBookings();
+
+      let notifyResult = null;
+      if (notifyCustomer && target?.email) {
+        const { data: fnData } = await supabase.functions
+          .invoke('booking-notify', {
+            body: {
+              type: 'status_update',
+              ref,
+              name: target.name,
+              email: target.email,
+              service: target.service,
+              date: target.date,
+              newStatus: 'Confirmed',
+              idempotencyKey: `confirm_${ref}_${data.version || Date.now()}`,
+            },
+          })
+          .catch(() => ({ data: { ok: false, error: 'Edge function unreachable' } }));
+        notifyResult = fnData || null;
+      }
+
+      return { ok: true, ...data, notifyResult };
+    },
+    [bookings, fetchAdminBookings]
   );
 
   const updatePaymentStatus = useCallback(
@@ -711,6 +779,7 @@ export function BookingProvider({ children }) {
         submitBooking,
         createManualBooking,
         updateBookingStatus,
+        confirmBookingAtomic,
         updatePaymentStatus,
         updateBookingDetails,
         assignArtist,

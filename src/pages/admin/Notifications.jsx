@@ -9,9 +9,24 @@ import { buildWaUrl, DEFAULT_WHATSAPP_TEMPLATES, formatWaTemplate } from '../../
 
 const STATUS_PILL = {
   delivered: 'bg-success-container text-on-success-container',
-  failed: 'bg-error-container text-on-error-container',
-  skipped: 'bg-surface-container text-on-surface-muted border border-outline',
+  sent: 'bg-info-container text-on-info-container',
+  queued: 'bg-warning-container text-on-warning-container',
   pending: 'bg-warning-container text-on-warning-container',
+  failed: 'bg-error-container text-on-error-container',
+  bounced: 'bg-error-container text-on-error-container',
+  skipped: 'bg-surface-container text-on-surface-muted border border-outline',
+  whatsapp_link_opened: 'bg-gold-container text-on-gold-container border border-antique-gold/50',
+};
+
+const STATUS_LABEL = {
+  delivered: 'Email Delivered',
+  sent: 'Email Sent (Provider)',
+  queued: 'Email Queued',
+  pending: 'Email Pending',
+  failed: 'Email Failed',
+  bounced: 'Email Bounced',
+  skipped: 'Skipped',
+  whatsapp_link_opened: 'WhatsApp Link Opened',
 };
 
 export default function Notifications() {
@@ -85,33 +100,31 @@ export default function Notifications() {
 
   const handleRetryEmail = async (log) => {
     const supabase = await getSupabase();
-    if (!supabase || !log.booking_ref) return;
-    const match = bookings.find((b) => b.ref === log.booking_ref);
-    if (!match) {
-      showToast(`Booking ${log.booking_ref} not found in active list.`, 'error');
-      return;
-    }
+    if (!supabase) return;
     setRetryingId(log.id);
     const { data, error } = await supabase.functions.invoke('booking-notify', {
-      body: {
-        type: log.event_type === 'status_update' ? 'status_update' : 'new_booking',
-        ref: match.ref,
-        name: match.name,
-        email: match.email,
-        phone: `${match.cc || '+91'} ${match.phone || ''}`.trim(),
-        service: match.service,
-        date: match.date,
-        extra: match.extra || match.qtyLabel,
-        newStatus: match.status,
-      },
+      body: { retryOutboxId: log.id },
     });
     setRetryingId(null);
     await loadLogs();
     if (!error && data?.ok) {
-      showToast(`Resend notification retried for ${match.ref}.`, 'success');
+      showToast(`Email sent via Resend (${log.booking_ref || 'outbox'}).`, 'success');
     } else {
       showToast(data?.error || 'Retry failed — use WhatsApp fallback link.', 'error');
     }
+  };
+
+  const handleLogWaOpen = async (bookingRef, template, phoneDigits) => {
+    const supabase = await getSupabase();
+    if (!supabase) return;
+    await supabase
+      .rpc('log_whatsapp_link_open', {
+        p_booking_ref: bookingRef || '',
+        p_template: template || 'manual_chat',
+        p_recipient_phone: phoneDigits || '',
+      })
+      .catch(() => {});
+    setTimeout(loadLogs, 400);
   };
 
   return (
@@ -168,7 +181,13 @@ export default function Notifications() {
                       <span className="font-mono text-label-md text-primary tabular-nums block">{b.ref}</span>
                       <span className="font-body text-body-sm text-on-surface truncate block">{b.name} · {b.service}</span>
                     </div>
-                    <a href={waUrl} target="_blank" rel="noopener noreferrer" className="min-h-[36px] px-3 rounded bg-success text-on-success font-label text-label-sm inline-flex items-center shrink-0">
+                    <a
+                      href={waUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      onClick={() => handleLogWaOpen(b.ref, 'appointment_reminder', digits)}
+                      className="min-h-[36px] px-3 rounded bg-success text-on-success font-label text-label-sm inline-flex items-center shrink-0"
+                    >
                       WhatsApp Reminder
                     </a>
                   </div>
@@ -221,10 +240,14 @@ export default function Notifications() {
                       </td>
                       <td className="px-4 py-3">
                         <span className={`px-2.5 py-0.5 rounded-full font-label text-[11px] uppercase ${STATUS_PILL[log.status] || STATUS_PILL.pending}`}>
-                          {log.status}
+                          {STATUS_LABEL[log.status] || log.status}
+                        </span>
+                        <span className="block font-mono text-[11px] text-on-surface-muted mt-1">
+                          Attempt {log.attempt_count || 1}/{log.max_attempts || 3}
+                          {log.provider_message_id ? ` · ${log.provider_message_id.slice(0, 12)}` : ''}
                         </span>
                         {log.error_message && (
-                          <span className="block text-[11px] text-error mt-1 max-w-xs truncate" title={log.error_message}>
+                          <span className="block text-[11px] text-error mt-0.5 max-w-xs truncate" title={log.error_message}>
                             {log.error_message}
                           </span>
                         )}
@@ -235,7 +258,7 @@ export default function Notifications() {
                             Mark Read
                           </button>
                         )}
-                        {log.status === 'failed' && log.booking_ref && (
+                        {(log.status === 'failed' || log.status === 'queued') && log.channel === 'email' && (
                           <button
                             type="button"
                             disabled={retryingId === log.id}
@@ -250,6 +273,7 @@ export default function Notifications() {
                             href={`https://wa.me/${cleanDigits}?text=${encodeURIComponent(`Hello ${match.name}, regarding your booking ${match.ref}.`)}`}
                             target="_blank"
                             rel="noopener noreferrer"
+                            onClick={() => handleLogWaOpen(match.ref, 'outbox_fallback', cleanDigits)}
                             className="text-label-sm font-label text-success hover:underline"
                           >
                             wa.me

@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useBooking } from '../../context/BookingContext';
 import { useSiteConfig } from '../../context/SiteConfigContext';
+import { trackFirstPartyEvent } from '../../lib/analytics';
 
 export default function TrousseauBuilder() {
   const navigate = useNavigate();
@@ -110,6 +111,10 @@ export default function TrousseauBuilder() {
 
   const handleBookBundle = () => {
     if (!summary.lines.length) return;
+    trackFirstPartyEvent('bundle_builder_used', {
+      mode: summary.prePleatCount > 0 ? 'pre-pleating' : 'draping',
+      saree_count_bucket: summary.prePleatCount >= 10 ? '10+' : summary.prePleatCount >= 5 ? '5-9' : '1-4',
+    });
     const breakdownText = summary.lines
       .map((l) => `${l.qty}x ${l.label} (₹${l.lineTotal.toLocaleString('en-IN')})`)
       .join(' · ');

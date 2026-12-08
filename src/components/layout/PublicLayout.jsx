@@ -435,10 +435,10 @@ export default function PublicLayout({ children, showMobileCta = false }) {
             <span className="material-symbols-outlined text-body-lg" aria-hidden="true">arrow_forward</span>
           </Link>
           <a
-            href="https://wa.me/918946092718?text=Hello%20Lakshy%20Saree%20Draping"
+            href={`https://wa.me/${waNum}?text=Hello%20Lakshy%20Saree%20Draping`}
             target="_blank"
             rel="noopener noreferrer"
-            onClick={() => trackEvent('whatsapp_cta_click', { source_page: 'mobile_sticky_bar' })}
+            onClick={() => trackEvent('whatsapp_cta_click', { source: 'mobile_sticky_bar' })}
             aria-label="Contact via WhatsApp"
             className="min-h-[44px] px-4 inline-flex items-center justify-center rounded bg-success text-on-success font-label text-label-md gap-1.5"
           >

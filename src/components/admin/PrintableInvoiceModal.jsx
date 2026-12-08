@@ -1,19 +1,79 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import ModalDialog from '../common/ModalDialog';
 import { useSiteConfig } from '../../context/SiteConfigContext';
+import { getSupabase, isSupabaseConfigured } from '../../lib/supabaseClient';
 
 function parseNum(val) {
   const digits = String(val ?? '').replace(/[^0-9]/g, '');
   return digits ? Number(digits) : 0;
 }
 
+function formatPaise(paise) {
+  return `₹${Math.round(Number(paise || 0) / 100).toLocaleString('en-IN')}`;
+}
+
 export default function PrintableInvoiceModal({ open, onClose, record }) {
   const { settings } = useSiteConfig();
+  const [quote, setQuote] = useState(null);
+  const [payments, setPayments] = useState([]);
+
+  useEffect(() => {
+    let active = true;
+    if (!open || !record?.id || !isSupabaseConfigured) return undefined;
+    (async () => {
+      const supabase = await getSupabase();
+      if (!supabase) return;
+      const [qRes, pRes] = await Promise.all([
+        supabase
+          .from('booking_quotes')
+          .select('*')
+          .eq('booking_id', record.id)
+          .order('version_no', { ascending: false }),
+        supabase
+          .from('booking_payments')
+          .select('*')
+          .eq('booking_id', record.id)
+          .eq('verification_state', 'verified')
+          .order('received_at', { ascending: true }),
+      ]);
+      if (!active) return;
+      const allQuotes = qRes.data || [];
+      setQuote(
+        allQuotes.find((q) => q.status === 'Accepted') ||
+          allQuotes.find((q) => q.status === 'Sent') ||
+          allQuotes[0] ||
+          null
+      );
+      setPayments(pRes.data || []);
+    })();
+    return () => {
+      active = false;
+    };
+  }, [open, record?.id]);
+
   if (!record) return null;
 
-  const quoted = parseNum(record.quotedAmount);
-  const advance = parseNum(record.advanceAmount);
-  const balance = Math.max(0, quoted - advance);
+  const quoted = quote ? Math.round(Number(quote.total_payable_paise || 0) / 100) : parseNum(record.quotedAmount);
+  const verifiedPaid = payments.length
+    ? Math.round(
+        payments
+          .filter((p) => p.entry_type === 'advance' || p.entry_type === 'payment')
+          .reduce((s, p) => s + Number(p.amount_paise || 0), 0) / 100
+      )
+    : parseNum(record.advanceAmount);
+  const verifiedRefunds = Math.round(
+    payments
+      .filter((p) => p.entry_type === 'refund')
+      .reduce((s, p) => s + Number(p.amount_paise || 0), 0) / 100
+  );
+  const verifiedAdjustments = Math.round(
+    payments
+      .filter((p) => p.entry_type === 'adjustment')
+      .reduce((s, p) => s + Number(p.amount_paise || 0), 0) / 100
+  );
+  const balance = Math.max(0, quoted - verifiedPaid + verifiedRefunds - verifiedAdjustments);
+
+  const lineItems = Array.isArray(quote?.line_items) && quote.line_items.length > 0 ? quote.line_items : null;
 
   return (
     <ModalDialog open={open} onClose={onClose} titleId="invoice-modal-title" maxWidthClass="max-w-2xl">
@@ -58,7 +118,9 @@ export default function PrintableInvoiceModal({ open, onClose, record }) {
             </div>
           </div>
           <div className="text-left sm:text-right">
-            <span className="font-label text-[11px] uppercase tracking-wider text-antique-gold-text block">Quote / Receipt</span>
+            <span className="font-label text-[11px] uppercase tracking-wider text-antique-gold-text block">
+              {quote ? `${quote.quote_number} (v${quote.version_no})` : 'Studio Quote / Receipt'}
+            </span>
             <p className="font-mono text-title-md text-primary tabular-nums">{record.ref}</p>
             <p className="font-body text-[12px] text-on-surface-muted">
               Issued: {new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}
@@ -92,21 +154,76 @@ export default function PrintableInvoiceModal({ open, onClose, record }) {
               </tr>
             </thead>
             <tbody className="divide-y divide-outline">
-              <tr>
-                <td className="py-3 px-4">
-                  <p className="font-medium text-on-surface">{record.service}</p>
-                  {record.extra && <p className="text-[12px] text-on-surface-muted">{record.extra}</p>}
-                </td>
-                <td className="py-3 px-4 text-right font-mono tabular-nums">
-                  ₹{quoted.toLocaleString('en-IN')}
-                </td>
-              </tr>
-              <tr>
-                <td className="py-2.5 px-4 text-on-surface-muted">Advance / Deposit Paid ({record.paymentStatus || 'Unpaid'})</td>
-                <td className="py-2.5 px-4 text-right font-mono tabular-nums text-success">
-                  - ₹{advance.toLocaleString('en-IN')}
-                </td>
-              </tr>
+              {lineItems ? (
+                <>
+                  {lineItems.map((li, idx) => (
+                    <tr key={idx}>
+                      <td className="py-2.5 px-4">
+                        <p className="font-medium text-on-surface">{li.description}</p>
+                        <p className="text-[12px] text-on-surface-muted font-mono">
+                          Qty {li.qty} × {formatPaise(li.unit_paise)}
+                        </p>
+                      </td>
+                      <td className="py-2.5 px-4 text-right font-mono tabular-nums">
+                        {formatPaise(Number(li.qty || 1) * Number(li.unit_paise || 0))}
+                      </td>
+                    </tr>
+                  ))}
+                  {Number(quote.discount_paise || 0) > 0 && (
+                    <tr>
+                      <td className="py-2 px-4 text-success">Multi-Saree / Studio Discount</td>
+                      <td className="py-2 px-4 text-right font-mono text-success tabular-nums">
+                        - {formatPaise(quote.discount_paise)}
+                      </td>
+                    </tr>
+                  )}
+                  {Number(quote.travel_fee_paise || 0) > 0 && (
+                    <tr>
+                      <td className="py-2 px-4 text-on-surface-muted">Travel / Express Fee</td>
+                      <td className="py-2 px-4 text-right font-mono tabular-nums">
+                        + {formatPaise(quote.travel_fee_paise)}
+                      </td>
+                    </tr>
+                  )}
+                </>
+              ) : (
+                <tr>
+                  <td className="py-3 px-4">
+                    <p className="font-medium text-on-surface">{record.service}</p>
+                    {record.extra && <p className="text-[12px] text-on-surface-muted">{record.extra}</p>}
+                  </td>
+                  <td className="py-3 px-4 text-right font-mono tabular-nums">
+                    ₹{quoted.toLocaleString('en-IN')}
+                  </td>
+                </tr>
+              )}
+
+              {payments.length > 0 ? (
+                payments.map((p) => (
+                  <tr key={p.id}>
+                    <td className="py-2 px-4 text-on-surface-muted">
+                      <span className="font-mono text-[12px] text-primary mr-1.5">{p.receipt_number}</span>
+                      <span className="uppercase text-[11px]">{p.entry_type}</span> ({p.payment_method}
+                      {p.reference_id ? ` · ${p.reference_id}` : ''})
+                    </td>
+                    <td
+                      className={`py-2 px-4 text-right font-mono tabular-nums ${
+                        p.entry_type === 'refund' ? 'text-error' : 'text-success'
+                      }`}
+                    >
+                      {p.entry_type === 'refund' ? '+' : '-'} {formatPaise(p.amount_paise)}
+                    </td>
+                  </tr>
+                ))
+              ) : (
+                <tr>
+                  <td className="py-2.5 px-4 text-on-surface-muted">Advance / Deposit Paid ({record.paymentStatus || 'Unpaid'})</td>
+                  <td className="py-2.5 px-4 text-right font-mono tabular-nums text-success">
+                    - ₹{verifiedPaid.toLocaleString('en-IN')}
+                  </td>
+                </tr>
+              )}
+
               <tr className="bg-silk-warm/50 font-medium">
                 <td className="py-3 px-4 text-on-surface">Balance Due</td>
                 <td className="py-3 px-4 text-right font-mono text-title-md text-primary tabular-nums">

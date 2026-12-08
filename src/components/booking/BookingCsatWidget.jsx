@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { trackEvent } from '../../lib/analytics';
+import { getAnonymousSessionHash, trackEvent } from '../../lib/analytics';
+import { isSupabaseConfigured, publicRestRpc } from '../../lib/supabaseClient';
 
 const OPTIONS = [
   { id: 'seamless', emoji: '😍', label: 'Seamless' },
@@ -34,6 +35,15 @@ export default function BookingCsatWidget({ bookingRef = '', source = 'booking_s
       // ignore storage quota errors
     }
     setSaved(payload);
+    if (isSupabaseConfigured) {
+      publicRestRpc('submit_booking_csat', {
+        p_booking_ref: bookingRef || '',
+        p_rating: selectedId,
+        p_note: note.trim(),
+        p_source: source,
+        p_session_hash: getAnonymousSessionHash(),
+      }).catch(() => {});
+    }
     trackEvent('booking_csat_submitted', { rating: selectedId, source });
   };
 

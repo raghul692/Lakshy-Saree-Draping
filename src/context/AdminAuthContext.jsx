@@ -46,6 +46,7 @@ export function AdminAuthProvider({ children }) {
   const [twoFaVerified, setTwoFaVerified] = useState(false);
   const [maskedTarget, setMaskedTarget] = useState('');
   const [totpFactors, setTotpFactors] = useState([]);
+  const [staffProfile, setStaffProfile] = useState(null);
   const [idleSecondsLeft, setIdleSecondsLeft] = useState(null);
   const [timedOut, setTimedOut] = useState(false);
 
@@ -72,6 +73,7 @@ export function AdminAuthProvider({ children }) {
       if (!isSupabaseConfigured || !supabase) {
         setSession(null);
         setUser(null);
+        setStaffProfile(null);
         setTwoFaVerified(false);
         setChecking(false);
         return false;
@@ -83,6 +85,7 @@ export function AdminAuthProvider({ children }) {
       if (!activeSess) {
         setSession(null);
         setUser(null);
+        setStaffProfile(null);
         setTwoFaVerified(false);
         setTotpFactors([]);
         setChecking(false);
@@ -97,12 +100,14 @@ export function AdminAuthProvider({ children }) {
 
       if (status === 200 && data?.ok) {
         const isOk = Boolean(data.verified);
+        setStaffProfile(data.staffProfile || null);
         setTwoFaVerified(isOk);
         setMaskedTarget(data.maskedTarget || '');
         setChecking(false);
         return isOk;
       }
 
+      setStaffProfile(null);
       setTwoFaVerified(false);
       setChecking(false);
       return false;
@@ -135,6 +140,7 @@ export function AdminAuthProvider({ children }) {
         if (event === 'SIGNED_OUT' || !nextSess) {
           setSession(null);
           setUser(null);
+          setStaffProfile(null);
           setTwoFaVerified(false);
           setTotpFactors([]);
           setChecking(false);
@@ -164,6 +170,7 @@ export function AdminAuthProvider({ children }) {
     }
     setSession(null);
     setUser(null);
+    setStaffProfile(null);
     setTotpFactors([]);
   }, []);
 
@@ -178,6 +185,7 @@ export function AdminAuthProvider({ children }) {
     }
     setSession(null);
     setUser(null);
+    setStaffProfile(null);
     setTotpFactors([]);
   }, []);
 
@@ -261,14 +269,22 @@ export function AdminAuthProvider({ children }) {
         await supabase.auth.signOut().catch(() => {});
         setSession(null);
         setUser(null);
-        return { ok: false, error: 'This account is not authorized for the Admin Control Center.' };
+        setStaffProfile(null);
+        return { ok: false, error: st.data?.error || 'This account is not authorized for the Studio Control Center.' };
       }
 
       await loadTotpFactors();
+      setStaffProfile(st.data?.staffProfile || null);
       setMaskedTarget(st.data?.maskedTarget || '');
       const alreadyVerified = Boolean(st.data?.verified);
       setTwoFaVerified(alreadyVerified);
-      return { ok: true, session: data.session, verified: alreadyVerified, maskedTarget: st.data?.maskedTarget || '' };
+      return {
+        ok: true,
+        session: data.session,
+        verified: alreadyVerified,
+        maskedTarget: st.data?.maskedTarget || '',
+        staffProfile: st.data?.staffProfile || null,
+      };
     },
     [loadTotpFactors]
   );
@@ -316,11 +332,27 @@ export function AdminAuthProvider({ children }) {
     [refreshStatus]
   );
 
+  const role = staffProfile?.role || null;
+  const isOwner = role === 'owner';
+  const isArtist = role === 'draping_artist';
+  const isArtisan = role === 'studio_artisan';
+  const roleHomeRoute = isArtist
+    ? '/admin/artist-schedule'
+    : isArtisan
+      ? '/admin/artisan-queue'
+      : '/admin/overview';
+
   return (
     <AdminAuthContext.Provider
       value={{
         session,
         user,
+        staffProfile,
+        role,
+        isOwner,
+        isArtist,
+        isArtisan,
+        roleHomeRoute,
         checking,
         twoFaVerified,
         maskedTarget,
