@@ -19,7 +19,12 @@ export default function DrapingStep4() {
   const [honeypot, setHoneypot] = useState('');
   const idempotencyKeyRef = useRef('');
 
-  const hasDraft = Boolean(drDraft && drDraft.name);
+  const hasDraft = Boolean(
+    drDraft &&
+      String(drDraft.name || '').trim() &&
+      String(drDraft.phone || '').replace(/\D/g, '').length >= 8 &&
+      drDraft.eventDate
+  );
   if (!hasDraft) {
     return <Navigate to="/booking/draping/step-1" replace />;
   }
@@ -46,11 +51,11 @@ export default function DrapingStep4() {
         service: 'Bridal & Event Draping',
         serviceMode: 'draping',
         serviceShort: `${drDraft.eventType || 'Bridal'} Draping`,
-        name: drDraft.name || 'Ananya Krishnan (Sample)',
+        name: String(drDraft.name).trim(),
         cc: drDraft.cc || '+91',
-        phone: drDraft.phone || '9845012345',
+        phone: String(drDraft.phone).trim(),
         email: drDraft.email || '',
-        date: drDraft.eventDate || '2026-12-18',
+        date: drDraft.eventDate,
         time: drDraft.preferredTime || '06:00 AM',
         qtyLabel: `${drDraft.peopleCount || 1} ${Number(drDraft.peopleCount) === 1 ? 'person' : 'people'}`,
         extra: `${drDraft.eventType || 'Wedding'} · ${venueLine || 'Venue TBD'}`,
@@ -132,41 +137,35 @@ export default function DrapingStep4() {
                 <div className="bg-surface-container-low border border-outline rounded-lg p-5 grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
                     <span className="font-label text-label-sm uppercase text-on-surface-muted block">Customer Information</span>
-                    <p className="font-body text-body-md text-on-surface font-medium">{drDraft.name || 'Ananya Krishnan (Example)'}</p>
+                    <p className="font-body text-body-md text-on-surface font-medium">{drDraft.name}</p>
                     <p className="font-mono text-body-sm text-on-surface-muted">
-                      {hasDraft
-                        ? `${drDraft.cc || '+91'} ${drDraft.phone || ''} · Prefers ${drDraft.contactMethod || 'WhatsApp'}`
-                        : '+91 98450 12345 · Prefers WhatsApp'}
+                      {`${drDraft.cc || '+91'} ${drDraft.phone} · Prefers ${drDraft.contactMethod || 'WhatsApp'}`}
                     </p>
                   </div>
                   <div>
                     <span className="font-label text-label-sm uppercase text-on-surface-muted block">Event &amp; Headcount</span>
                     <p className="font-body text-body-md text-on-surface font-medium">{drDraft.eventType || 'Wedding'}</p>
                     <p className="font-mono text-body-sm text-on-surface-muted">
-                      {drDraft.peopleCount
-                        ? `${drDraft.peopleCount} ${Number(drDraft.peopleCount) === 1 ? 'person requiring draping' : 'people requiring draping'}`
-                        : '2 people requiring draping'}
+                      {`${drDraft.peopleCount || 1} ${Number(drDraft.peopleCount) === 1 ? 'person requiring draping' : 'people requiring draping'}`}
                     </p>
                   </div>
                   <div>
                     <span className="font-label text-label-sm uppercase text-on-surface-muted block">Event Date &amp; Time</span>
                     <p className="font-mono text-mono-md text-on-surface">
-                      {drDraft.eventDate
-                        ? `${drDraft.eventDate}${drDraft.preferredTime ? ` · ${drDraft.preferredTime}` : ''}`
-                        : '2026-12-18 · 06:00 AM'}
+                      {`${drDraft.eventDate}${drDraft.preferredTime ? ` · ${drDraft.preferredTime}` : ''}`}
                     </p>
-                    <p className="font-mono text-body-sm text-on-surface-muted">
-                      {drDraft.muhurthamTime ? `Muhurtham: ${drDraft.muhurthamTime}` : 'Muhurtham: 08:15 AM'}
-                    </p>
+                    {drDraft.muhurthamTime && (
+                      <p className="font-mono text-body-sm text-on-surface-muted">
+                        Muhurtham: {drDraft.muhurthamTime}
+                      </p>
+                    )}
                   </div>
                   <div>
                     <span className="font-label text-label-sm uppercase text-on-surface-muted block">Primary Venue</span>
-                    <p className="font-body text-body-md text-on-surface">
-                      {venueLine || 'Sri Lakshmi Narasimha Kalyana Mantapa, Jayanagar 4th Block'}
-                    </p>
-                    <p className="font-body text-body-sm text-on-surface-muted">
-                      {drDraft.venueInstr || 'Bridal Room 204, 2nd Floor'}
-                    </p>
+                    <p className="font-body text-body-md text-on-surface">{venueLine || 'Venue details to be confirmed'}</p>
+                    {drDraft.venueInstr && (
+                      <p className="font-body text-body-sm text-on-surface-muted">{drDraft.venueInstr}</p>
+                    )}
                   </div>
                   <div className="sm:col-span-2 border-t border-outline pt-3">
                     <span className="font-label text-label-sm uppercase text-on-surface-muted block mb-2">Additional Sessions</span>
@@ -176,24 +175,19 @@ export default function DrapingStep4() {
                           <div key={i} className="bg-surface border border-outline rounded p-3.5">
                             <p className="font-title text-title-md text-on-surface">Session {i + 2}: {s.name || 'Additional Session'}</p>
                             <p className="font-mono text-body-sm text-on-surface-muted">
-                              {[s.date, s.time, s.venue].filter(Boolean).join(' · ')}
+                              {[s.date, s.time, s.venue].filter(Boolean).join(' · ') || 'Details TBD'}
                             </p>
                           </div>
                         ))}
                       </div>
                     ) : (
-                      <div className="bg-surface border border-outline rounded p-3.5">
-                        <p className="font-title text-title-md text-on-surface">Session 2: Evening Reception</p>
-                        <p className="font-mono text-body-sm text-on-surface-muted">
-                          2026-12-18 · 05:30 PM · The Taj West End, Race Course Road
-                        </p>
-                      </div>
+                      <p className="font-body text-body-sm text-on-surface-muted">Single primary session.</p>
                     )}
                   </div>
                   <div className="sm:col-span-2">
                     <span className="font-label text-label-sm uppercase text-on-surface-muted block">Special Requirements</span>
                     <p className="font-body text-body-sm text-on-surface-muted">
-                      {drDraft.notes || 'Bride (Kanjeevaram Muhurtham drape) + Mother of the bride.'}
+                      {drDraft.notes || 'None specified.'}
                     </p>
                   </div>
                 </div>

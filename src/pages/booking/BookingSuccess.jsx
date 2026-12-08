@@ -15,31 +15,27 @@ export default function BookingSuccess() {
   const serviceParam = searchParams.get('service');
   const liveRec = getBookingByRef(refParam) || (lastBooking && !refParam ? lastBooking : null);
 
-  let displayRef = 'LSD-YYYY-XXXX';
-  let displayService = 'Saree Pre-Pleating';
-  let displayDate = '2026-12-13 (Example)';
-  let displayName = 'Meera Sundaram (Example)';
-  let displayExtra = '3 Sarees · Customer drop-off';
+  const hasLiveRec = Boolean(liveRec && (!refParam || liveRec.ref === refParam));
+  const displayRef = hasLiveRec ? liveRec.ref : (refParam ? refParam.toUpperCase() : '');
+  const displayService = hasLiveRec
+    ? liveRec.service
+    : serviceParam === 'draping'
+      ? 'Bridal & Event Draping'
+      : 'Saree Pre-Pleating';
+  const displayDate = hasLiveRec
+    ? `${liveRec.date}${liveRec.time ? ` · ${liveRec.time}` : ''}`
+    : '';
+  const displayName = hasLiveRec ? liveRec.name : '';
+  const displayExtra = hasLiveRec ? (liveRec.extra || liveRec.qtyLabel || '') : '';
 
-  if (liveRec && (!refParam || liveRec.ref === refParam)) {
-    displayRef = liveRec.ref;
-    displayService = liveRec.service;
-    displayDate = liveRec.date + (liveRec.time ? ` · ${liveRec.time}` : '');
-    displayName = liveRec.name;
-    displayExtra = liveRec.extra || liveRec.qtyLabel || '';
-  } else if (serviceParam === 'draping') {
-    displayRef = 'LSD-2026-0109';
-    displayService = 'Bridal & Event Draping';
-    displayDate = '2026-12-18 · 06:00 AM';
-    displayName = 'Ananya Krishnan (Sample)';
-    displayExtra = 'Wedding · Chengalpattu';
-  }
-
-  const waUrl = liveRec
+  const waUrl = hasLiveRec
     ? buildWhatsAppUrl(liveRec)
-    : 'https://wa.me/918946092718?text=Hello%20Lakshy%20Saree%20Draping%2C%20here%20is%20my%20booking%20request%20summary%3A%0ARef%3A%20LSD-2026-0108%0AService%3A%20Saree%20Pre-Pleating%0ARequested%20Date%3A%202026-12-13%0AQuantity%3A%203%20Sarees';
+    : `https://wa.me/918946092718?text=${encodeURIComponent(
+        `Hello Lakshy Saree Draping, I am following up on my booking request${displayRef ? ` (${displayRef})` : ''}.`
+      )}`;
 
   const handleCopyRef = async () => {
+    if (!displayRef) return;
     try {
       await navigator.clipboard.writeText(displayRef);
       showToast(`Booking ID ${displayRef} copied to clipboard`);
@@ -49,7 +45,11 @@ export default function BookingSuccess() {
   };
 
   const handleDownloadIcs = () => {
-    const rawDate = (liveRec?.date || '2026-12-13').replace(/[^0-9]/g, '').slice(0, 8) || '20261213';
+    const rawDate = (hasLiveRec ? liveRec.date : '').replace(/[^0-9]/g, '').slice(0, 8);
+    if (!rawDate || !displayRef) {
+      showToast('Open your booking via Track Booking to export your calendar reminder.', 'info');
+      return;
+    }
     const ics = [
       'BEGIN:VCALENDAR',
       'VERSION:2.0',
@@ -78,7 +78,9 @@ export default function BookingSuccess() {
     <div className="min-h-screen flex flex-col bg-background text-on-surface">
       <header className="bg-surface border-b border-outline print:hidden">
         <div className="max-w-3xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
-          <Link to="/" className="font-display text-headline-md text-primary">Lakshy Saree Draping</Link>
+          <Link to="/" className="min-h-[44px] inline-flex items-center font-display text-headline-md text-primary">
+            Lakshy Saree Draping
+          </Link>
           <span className="font-label text-label-sm uppercase tracking-widest text-antique-gold-text">Booking Confirmed</span>
         </div>
       </header>
@@ -107,16 +109,20 @@ export default function BookingSuccess() {
               <div>
                 <span className="font-label text-label-sm uppercase text-on-surface-muted block">Booking Reference</span>
                 <div className="flex items-center gap-2 mt-0.5">
-                  <span className="font-mono text-title-md text-primary font-semibold tabular-nums">{displayRef}</span>
-                  <button
-                    type="button"
-                    onClick={handleCopyRef}
-                    aria-label="Copy booking reference"
-                    className="inline-flex items-center gap-1 px-2 py-1 rounded border border-outline-strong bg-surface text-primary font-label text-label-sm hover:bg-silk-warm"
-                  >
-                    <span className="material-symbols-outlined text-[16px]" aria-hidden="true">content_copy</span>
-                    <span>Copy</span>
-                  </button>
+                  <span className="font-mono text-title-md text-primary font-semibold tabular-nums">
+                    {displayRef || 'Submitted'}
+                  </span>
+                  {displayRef && (
+                    <button
+                      type="button"
+                      onClick={handleCopyRef}
+                      aria-label="Copy booking reference"
+                      className="inline-flex items-center gap-1 px-2 py-1 rounded border border-outline-strong bg-surface text-primary font-label text-label-sm hover:bg-silk-warm"
+                    >
+                      <span className="material-symbols-outlined text-[16px]" aria-hidden="true">content_copy</span>
+                      <span>Copy</span>
+                    </button>
+                  )}
                 </div>
               </div>
               <span className="inline-flex items-center px-3 py-1 rounded-full bg-gold-container text-on-gold-container border border-antique-gold font-label text-label-sm">
@@ -131,15 +137,15 @@ export default function BookingSuccess() {
               </div>
               <div>
                 <span className="font-label text-label-sm uppercase text-on-surface-muted block">Requested Date</span>
-                <p className="font-mono text-mono-md text-on-surface">{displayDate}</p>
+                <p className="font-mono text-mono-md text-on-surface">{displayDate || 'Recorded in Studio'}</p>
               </div>
               <div>
                 <span className="font-label text-label-sm uppercase text-on-surface-muted block">Customer Name</span>
-                <p className="font-body text-body-md text-on-surface">{displayName}</p>
+                <p className="font-body text-body-md text-on-surface">{displayName || 'Verified via Track Booking'}</p>
               </div>
               <div>
                 <span className="font-label text-label-sm uppercase text-on-surface-muted block">Details</span>
-                <p className="font-body text-body-sm text-on-surface-muted">{displayExtra}</p>
+                <p className="font-body text-body-sm text-on-surface-muted">{displayExtra || 'Saved on your booking reference'}</p>
               </div>
             </div>
           </div>
@@ -202,7 +208,7 @@ export default function BookingSuccess() {
               <span>Call the Business (8946092718)</span>
             </a>
 
-            <BookingCsatWidget bookingRef={displayRef} source="booking_success" />
+            {displayRef && <BookingCsatWidget bookingRef={displayRef} source="booking_success" />}
 
             <Link
               to="/"

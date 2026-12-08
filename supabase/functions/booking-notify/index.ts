@@ -85,6 +85,19 @@ function buildOwnerNewBookingHtml(ref: string, name: string, phone: string, serv
   `;
 }
 
+function buildGeneralEnquiryHtml(name: string, phone: string, message: string) {
+  return `
+    <h2>New Website General Enquiry</h2>
+    <p><strong>Name:</strong> ${escapeHtml(name)}</p>
+    <p><strong>Phone:</strong> +91 ${escapeHtml(phone)}</p>
+    <p><strong>Message:</strong></p>
+    <blockquote style="padding:12px;border-left:3px solid #B79A68;background:#F8F5EF;font-family:sans-serif;">
+      ${escapeHtml(message).replace(/\n/g, '<br/>')}
+    </blockquote>
+    <p><a href="https://wa.me/91${escapeHtml(phone.replace(/\D/g, '').slice(-10))}">Reply on WhatsApp</a></p>
+  `;
+}
+
 function buildCustomerNewBookingHtml(ref: string, name: string, service: string, date: string, extra: string) {
   return `
     <h2>Thank you for choosing Lakshy Saree Draping</h2>
@@ -219,6 +232,85 @@ serve(async (req) => {
         providerMessageId: sendRes.providerId || undefined,
         error: sendRes.error || undefined,
       });
+    }
+
+    // General Enquiry from /contact (rate-limited public email notification to owner)
+    if (type === 'general_enquiry') {
+      const cleanName = String(name || '').trim();
+      const rawPhone = String(phone || '').replace(/\D/g, '');
+      const cleanPhone = rawPhone.length === 12 && rawPhone.startsWith('91') ? rawPhone.slice(2) : rawPhone;
+      const cleanMsg = String(extra || body?.message || '').trim();
+
+      if (cleanName.length < 2 || !/^[6-9]\d{9}$/.test(cleanPhone) || cleanMsg.length < 5 || cleanMsg.length > 1500) {
+        return jsonRes({ ok: false, error: 'Please enter a valid name, 10-digit Indian mobile number, and enquiry message.' }, 400);
+      }
+
+      if (admin) {
+        const fifteenMinAgo = new Date(Date.now() - 15 * 60 * 1000).toISOString();
+        const { count: recentEnq } = await admin
+          .from('notification_logs')
+          .select('id', { count: 'exact', head: true })
+          .eq('event_type', 'general_enquiry')
+          .eq('recipient_email', ownerEmail)
+          .gte('created_at', fifteenMinAgo);
+
+        if ((recentEnq ?? 0) >= 8) {
+          return jsonRes({ ok: false, error: 'Too many enquiries sent recently. Please contact us directly on WhatsApp.' }, 429);
+        }
+      }
+
+      const enqRef = String(ref || `ENQ-${Date.now().toString(36).toUpperCase()}`).slice(0, 32);
+      const enqIdem = String(idempotencyKey || `enquiry_${cleanPhone}_${enqRef}`).slice(0, 120);
+
+      if (!resendKey) {
+        if (admin) {
+          await admin.from('notification_logs').insert([
+            {
+              event_type: 'general_enquiry',
+              booking_ref: null,
+              recipient_email: ownerEmail,
+              channel: 'email',
+              provider: 'resend',
+              status: 'queued',
+              error_message: 'RESEND_API_KEY not configured — queued',
+              is_read: false,
+              idempotency_key: enqIdem,
+              actor_email: 'website_contact',
+              payload: { name: cleanName, phone: cleanPhone, message: cleanMsg },
+            },
+          ]);
+        }
+        return jsonRes({ ok: false, status: 'queued', error: 'Email relay is temporarily unavailable' }, 503);
+      }
+
+      const sendRes = await sendViaResend(
+        resendKey,
+        fromEmail,
+        ownerEmail,
+        `[Lakshy] General Enquiry — ${cleanName}`,
+        buildGeneralEnquiryHtml(cleanName, cleanPhone, cleanMsg)
+      );
+
+      if (admin) {
+        await admin.from('notification_logs').insert([
+          {
+            event_type: 'general_enquiry',
+            booking_ref: null,
+            recipient_email: ownerEmail,
+            channel: 'email',
+            provider: 'resend',
+            status: sendRes.ok ? 'sent' : 'failed',
+            provider_message_id: sendRes.providerId || '',
+            error_message: sendRes.error || '',
+            is_read: false,
+            idempotency_key: enqIdem,
+            actor_email: 'website_contact',
+            payload: { name: cleanName, phone: cleanPhone, message: cleanMsg },
+          },
+        ]);
+      }
+
+      return jsonRes({ ok: sendRes.ok, status: sendRes.ok ? 'sent' : 'failed', error: sendRes.error || undefined }, sendRes.ok ? 200 : 502);
     }
 
     if (!ref || !name) {

@@ -107,7 +107,7 @@ export function ReviewsProvider({ children }) {
   const stats = useMemo(() => {
     const total = visibleReviews.length;
     const sum = visibleReviews.reduce((acc, r) => acc + Number(r.rating || 5), 0);
-    const avg = total > 0 ? (sum / total).toFixed(1) : '5.0';
+    const avg = total > 0 ? (sum / total).toFixed(1) : '0.0';
     const verifiedCount = visibleReviews.filter((r) => r.verified_booking).length;
     const breakdown = [5, 4, 3, 2, 1].map((star) => {
       const count = visibleReviews.filter((r) => Number(r.rating) === star).length;

@@ -56,7 +56,13 @@ export default function TrackBooking() {
           p_ref: cleanRef,
           p_phone: cleanDigits,
         });
-        if (!rpcErr && Array.isArray(data) && data.length > 0) {
+        if (rpcErr) {
+          setResult(null);
+          setError('Unable to check booking status right now. Please try again or contact us on WhatsApp.');
+          setLoading(false);
+          return;
+        }
+        if (Array.isArray(data) && data.length > 0) {
           setResult(data[0]);
           setLoading(false);
           return;

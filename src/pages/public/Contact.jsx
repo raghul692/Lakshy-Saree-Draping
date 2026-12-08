@@ -4,7 +4,8 @@ import PublicLayout from '../../components/layout/PublicLayout';
 import usePageMeta from '../../hooks/usePageMeta';
 import { useToast } from '../../context/ToastContext';
 import { useSiteConfig } from '../../context/SiteConfigContext';
-import { trackEvent } from '../../lib/analytics';
+import { trackEvent, trackFirstPartyEvent } from '../../lib/analytics';
+import { getSupabase, isSupabaseConfigured } from '../../lib/supabaseClient';
 
 export default function Contact() {
   const { settings } = useSiteConfig();
@@ -20,12 +21,12 @@ export default function Contact() {
   const navigate = useNavigate();
   const { showToast } = useToast();
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     if (submitting) return;
     const rawDigits = phone.replace(/\D/g, '');
     const digits = rawDigits.length === 12 && rawDigits.startsWith('91') ? rawDigits.slice(2) : rawDigits;
-    if (!name.trim()) {
+    if (name.trim().length < 2) {
       setFormErr('Please enter your name.');
       return;
     }
@@ -33,16 +34,46 @@ export default function Contact() {
       setFormErr('Please enter a valid 10-digit Indian mobile number.');
       return;
     }
-    if (!message.trim()) {
-      setFormErr('Please enter your enquiry message.');
+    if (message.trim().length < 5) {
+      setFormErr('Please enter your enquiry message (at least 5 characters).');
       return;
     }
     setFormErr('');
     setSubmitting(true);
-    setTimeout(() => {
-      showToast('Enquiry sent! We will respond within 3 business days.');
+
+    try {
+      if (isSupabaseConfigured) {
+        const supabase = await getSupabase();
+        if (supabase) {
+          const { data, error } = await supabase.functions.invoke('booking-notify', {
+            body: {
+              type: 'general_enquiry',
+              name: name.trim(),
+              phone: digits,
+              extra: message.trim(),
+              idempotencyKey: `enq_${digits}_${Date.now()}`,
+            },
+          });
+          if (error || !data?.ok) {
+            let errMsg = data?.error;
+            if (!errMsg && error?.context && typeof error.context.json === 'function') {
+              const errJson = await error.context.json().catch(() => null);
+              errMsg = errJson?.error;
+            }
+            throw new Error(errMsg || 'Could not deliver your enquiry via email right now.');
+          }
+        }
+      }
+      trackEvent('enquiry_submitted', { source: 'contact_page' });
+      trackFirstPartyEvent('enquiry_submitted', { source: 'contact_page' }, 'contact');
+      showToast('Enquiry sent! We will respond within 3 business days.', 'success');
       navigate('/enquiry-result');
-    }, 500);
+    } catch (err) {
+      setSubmitting(false);
+      const msg = err?.message || 'Could not send enquiry right now.';
+      showToast(msg, 'error');
+      navigate(`/enquiry-result?status=error&msg=${encodeURIComponent(msg)}`);
+    }
   };
 
   return (

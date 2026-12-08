@@ -203,7 +203,7 @@ export default function Home() {
                 <header className="border-b border-outline pb-3 flex items-center justify-between gap-4">
                   <div>
                     <h3 className="font-headline text-headline-md text-on-surface">
-                      <Link to="/services/pre-pleating" className="hover:text-primary">Saree Pre-Pleating</Link>
+                      <Link to="/services/pre-pleating" className="inline-flex items-center min-h-[44px] hover:text-primary">Saree Pre-Pleating</Link>
                     </h3>
                     <p className="font-body text-body-sm text-antique-gold-text">Standard 24–48h · Express 12h</p>
                   </div>
@@ -241,7 +241,7 @@ export default function Home() {
                 <header className="border-b border-outline pb-3 flex items-center justify-between gap-4">
                   <div>
                     <h3 className="font-headline text-headline-md text-on-surface">
-                      <Link to="/services/bridal-draping" className="hover:text-primary">Bridal &amp; Event Draping</Link>
+                      <Link to="/services/bridal-draping" className="inline-flex items-center min-h-[44px] hover:text-primary">Bridal &amp; Event Draping</Link>
                     </h3>
                     <p className="font-body text-body-sm text-antique-gold-text">On-Site Muhurtham &amp; Reception</p>
                   </div>

@@ -201,15 +201,15 @@ export default function PublicLayout({ children, showMobileCta = false }) {
               </span>
             </Link>
 
-            <nav aria-label="Primary" className="hidden md:flex items-center gap-8">
+            <nav aria-label="Primary" className="hidden md:flex items-center gap-6">
               {NAV_ITEMS.map((item) => (
                 <Link
                   key={item.to}
                   to={item.to}
                   className={
                     isActive(item.to)
-                      ? 'font-label text-label-lg text-primary border-b border-antique-gold pb-1'
-                      : 'font-label text-label-lg text-on-surface-muted hover:text-primary transition-colors duration-state-change'
+                      ? 'min-h-[44px] inline-flex items-center px-1.5 font-label text-label-lg text-primary border-b-2 border-antique-gold'
+                      : 'min-h-[44px] inline-flex items-center px-1.5 font-label text-label-lg text-on-surface-muted hover:text-primary transition-colors duration-state-change'
                   }
                 >
                   {item.label}

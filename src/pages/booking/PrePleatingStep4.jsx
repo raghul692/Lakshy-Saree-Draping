@@ -19,17 +19,21 @@ export default function PrePleatingStep4() {
   const [honeypot, setHoneypot] = useState('');
   const idempotencyKeyRef = useRef('');
 
-  const hasDraft = Boolean(ppDraft && ppDraft.name);
+  const hasDraft = Boolean(
+    ppDraft &&
+      String(ppDraft.name || '').trim() &&
+      String(ppDraft.phone || '').replace(/\D/g, '').length >= 8 &&
+      ppDraft.dropoffDate
+  );
   if (!hasDraft) {
     return <Navigate to="/booking/pre-pleating/step-1" replace />;
   }
   const fabricsText =
     ppDraft.fabrics && ppDraft.fabrics.length
       ? ppDraft.fabrics.map((f) => (f.handling ? `${f.fabric} (${f.handling})` : f.fabric)).join('; ')
-      : 'Kanjeevaram Silk (2 sarees) — Delicate zari border, box folding; Organza Silk (1 saree) — Compact travel fold.';
+      : `${ppDraft.qty || 1} Saree(s) — Standard Studio Handling`;
   const notesText =
-    [ppDraft.notes, ppDraft.handoverNotes].filter(Boolean).join(' · ') ||
-    'Prefer medium shoulder pleat width. Will drop off around 11:00 AM if confirmed.';
+    [ppDraft.notes, ppDraft.handoverNotes].filter(Boolean).join(' · ') || 'No additional notes provided.';
 
   const handleSubmit = async () => {
     if (!consent) {
@@ -52,13 +56,13 @@ export default function PrePleatingStep4() {
         service: 'Saree Pre-Pleating',
         serviceMode: 'pre-pleating',
         serviceShort: 'Pre-Pleating',
-        name: ppDraft.name || 'Meera Sundaram (Sample)',
+        name: String(ppDraft.name).trim(),
         cc: ppDraft.cc || '+91',
-        phone: ppDraft.phone || '9876543210',
+        phone: String(ppDraft.phone).trim(),
         email: ppDraft.email || '',
-        date: ppDraft.readyDate || ppDraft.dropoffDate || '2026-12-13',
-        qtyLabel: `${ppDraft.qty || 3} sarees`,
-        extra: `${ppDraft.qty || 3} Sarees · ${ppDraft.handoverMethod || 'Customer drop-off and collection'}`,
+        date: ppDraft.readyDate || ppDraft.dropoffDate,
+        qtyLabel: `${ppDraft.qty || 1} ${(Number(ppDraft.qty) || 1) === 1 ? 'saree' : 'sarees'}`,
+        extra: `${ppDraft.qty || 1} ${(Number(ppDraft.qty) || 1) === 1 ? 'Saree' : 'Sarees'} · ${ppDraft.handoverMethod || 'Customer drop-off and collection'}`,
         mktConsent,
         turnstileToken,
         honeypot,
@@ -137,29 +141,25 @@ export default function PrePleatingStep4() {
                 <div className="bg-surface-container-low border border-outline rounded-lg p-5 grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
                     <span className="font-label text-label-sm uppercase text-on-surface-muted block">Customer Details</span>
-                    <p className="font-body text-body-md text-on-surface font-medium">
-                      {ppDraft.name || 'Meera Sundaram (Example)'}
-                    </p>
+                    <p className="font-body text-body-md text-on-surface font-medium">{ppDraft.name}</p>
                     <p className="font-mono text-body-sm text-on-surface-muted">
-                      {hasDraft
-                        ? `${ppDraft.cc || '+91'} ${ppDraft.phone || ''} · Prefers ${ppDraft.contactMethod || 'WhatsApp'}`
-                        : '+91 98765 43210 · Prefers WhatsApp'}
+                      {`${ppDraft.cc || '+91'} ${ppDraft.phone} · Prefers ${ppDraft.contactMethod || 'WhatsApp'}`}
                     </p>
                   </div>
                   <div>
                     <span className="font-label text-label-sm uppercase text-on-surface-muted block">Service &amp; Quantity</span>
                     <p className="font-body text-body-md text-on-surface font-medium">Saree Pre-Pleating</p>
                     <p className="font-mono text-body-sm text-on-surface-muted">
-                      {ppDraft.qty ? `${ppDraft.qty} ${Number(ppDraft.qty) === 1 ? 'Saree' : 'Sarees'}` : '3 Sarees'}
+                      {`${ppDraft.qty || 1} ${Number(ppDraft.qty) === 1 ? 'Saree' : 'Sarees'}`}
                     </p>
                   </div>
                   <div>
                     <span className="font-label text-label-sm uppercase text-on-surface-muted block">Customer Drop-off Date</span>
-                    <p className="font-mono text-mono-md text-on-surface">{ppDraft.dropoffDate || '2026-12-10'}</p>
+                    <p className="font-mono text-mono-md text-on-surface">{ppDraft.dropoffDate}</p>
                   </div>
                   <div>
                     <span className="font-label text-label-sm uppercase text-on-surface-muted block">Required Ready Date</span>
-                    <p className="font-mono text-mono-md text-on-surface">{ppDraft.readyDate || '2026-12-13'}</p>
+                    <p className="font-mono text-mono-md text-on-surface">{ppDraft.readyDate || 'Standard Turnaround'}</p>
                   </div>
                   <div className="sm:col-span-2">
                     <span className="font-label text-label-sm uppercase text-on-surface-muted block">Handover Method</span>

@@ -14,8 +14,6 @@ const RATING_LABELS = {
   5: '5 — Exceptional',
 };
 
-const KNOWN_SAMPLE_REFS = new Set(['LSD-2026-0109', 'LSD-2026-0108', 'LSD-2026-0106']);
-
 function formatRelativeDate(iso) {
   const diffMs = Date.now() - new Date(iso).getTime();
   const mins = Math.floor(diffMs / 60000);
@@ -122,9 +120,7 @@ export default function ReviewsSection({ defaultService = 'All', compact = false
   }, [modalOpen]);
 
   const normalizedRef = bookingRef.trim().toUpperCase();
-  const isVerifiedRef = Boolean(
-    normalizedRef && (getBookingByRef(normalizedRef) || KNOWN_SAMPLE_REFS.has(normalizedRef))
-  );
+  const isVerifiedRef = Boolean(normalizedRef && getBookingByRef(normalizedRef));
 
   const filteredReviews = useMemo(() => {
     return visibleReviews.filter((r) => {

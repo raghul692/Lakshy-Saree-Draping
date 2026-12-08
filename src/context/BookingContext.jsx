@@ -249,12 +249,20 @@ export function BookingProvider({ children }) {
           if (!fnErr && fnData?.ok) {
             savedViaEdge = true;
             if (fnData.ref) record.ref = fnData.ref;
-          } else if (fnData?.error && fnErr?.context?.status && fnErr.context.status >= 400 && fnErr.context.status < 500) {
-            trackFirstPartyEvent('booking_failed', { mode: resolvedMode, source: 'edge_validation' }, resolvedMode);
-            throw new Error(fnData.error);
+          } else if (fnErr) {
+            let errBody = fnData;
+            if (!errBody && fnErr.context && typeof fnErr.context.json === 'function') {
+              errBody = await fnErr.context.json().catch(() => null);
+            }
+            const httpStatus = fnErr?.context?.status;
+            if (errBody?.error || (httpStatus && httpStatus >= 400 && httpStatus < 600)) {
+              trackFirstPartyEvent('booking_failed', { mode: resolvedMode, source: 'edge_validation' }, resolvedMode);
+              throw new Error(errBody?.error || `Booking submission rejected (HTTP ${httpStatus}).`);
+            }
           }
         } catch (err) {
-          if (err?.message && !String(err.message).includes('FunctionsFetchError') && !String(err.message).includes('Failed to send')) {
+          const msg = String(err?.message || '');
+          if (msg && !msg.includes('FunctionsFetchError') && !msg.includes('Failed to send a request')) {
             trackFirstPartyEvent('booking_failed', { mode: resolvedMode, source: 'edge_error' }, resolvedMode);
             throw err;
           }
