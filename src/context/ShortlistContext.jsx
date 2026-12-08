@@ -35,20 +35,18 @@ export function ShortlistProvider({ children }) {
   const toggleSave = useCallback(
     (lookKey, title = 'Look') => {
       const key = String(lookKey);
-      setSavedKeys((prev) => {
-        const exists = prev.includes(key);
-        const next = exists ? prev.filter((k) => k !== key) : [key, ...prev];
-        persist(next);
-        showToast(
-          exists
-            ? `Removed "${title}" from Shortlist (${next.length} saved)`
-            : `Saved "${title}" to Bridal Shortlist (${next.length} saved)`,
-          exists ? 'info' : 'success'
-        );
-        return next;
-      });
+      const exists = savedKeys.includes(key);
+      const next = exists ? savedKeys.filter((k) => k !== key) : [key, ...savedKeys];
+      setSavedKeys(next);
+      persist(next);
+      showToast(
+        exists
+          ? `Removed "${title}" from Shortlist (${next.length} saved)`
+          : `Saved "${title}" to Bridal Shortlist (${next.length} saved)`,
+        exists ? 'info' : 'success'
+      );
     },
-    [showToast]
+    [savedKeys, showToast]
   );
 
   const removeSaved = useCallback((lookKey) => {

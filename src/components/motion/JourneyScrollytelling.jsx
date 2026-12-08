@@ -71,7 +71,7 @@ export default function JourneyScrollytelling({ steps = [] }) {
           });
         });
       }
-    );
+    ).catch(() => {});
 
     return () => {
       cancelled = true;

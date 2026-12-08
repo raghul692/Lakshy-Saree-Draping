@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useToast } from '../../context/ToastContext';
 
 export default function PullToRefresh({
@@ -8,8 +8,13 @@ export default function PullToRefresh({
 }) {
   const { showToast } = useToast();
   const startY = useRef(null);
+  const timerRef = useRef(null);
   const [pullDist, setPullDist] = useState(0);
   const [refreshing, setRefreshing] = useState(false);
+
+  useEffect(() => () => {
+    if (timerRef.current) clearTimeout(timerRef.current);
+  }, []);
 
   const THRESHOLD = 64;
 
@@ -37,8 +42,11 @@ export default function PullToRefresh({
       try {
         await onRefresh?.();
         showToast(toastMessage, 'success');
+      } catch {
+        showToast('Could not refresh right now.', 'error');
       } finally {
-        setTimeout(() => {
+        if (timerRef.current) clearTimeout(timerRef.current);
+        timerRef.current = setTimeout(() => {
           setRefreshing(false);
           setPullDist(0);
         }, 420);

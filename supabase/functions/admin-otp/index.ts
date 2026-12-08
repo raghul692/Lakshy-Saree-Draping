@@ -172,6 +172,9 @@ serve(async (req) => {
     }
 
     if (action === 'totp_verified') {
+      if (aal !== 'aal2') {
+        return jsonRes({ ok: false, error: 'AAL2 session required for TOTP verification' }, 403);
+      }
       const expiresAt = new Date(Date.now() + 12 * 60 * 60 * 1000).toISOString();
       await admin.from('admin_2fa_sessions').upsert(
         [

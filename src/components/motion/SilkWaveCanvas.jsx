@@ -35,6 +35,7 @@ function SilkWaveInner() {
     let geometry = null;
     let material = null;
     let canvasEl = null;
+    let onResize = null;
     let isVisible = true;
     const pointer = { x: 0, y: 0, tx: 0, ty: 0 };
 
@@ -118,7 +119,7 @@ function SilkWaveInner() {
           mesh.rotation.x = -0.35;
           scene.add(mesh);
 
-          const onResize = () => {
+          onResize = () => {
             if (!hostRef.current || !renderer) return;
             const w = hostRef.current.clientWidth || 800;
             const h = hostRef.current.clientHeight || 260;
@@ -151,20 +152,19 @@ function SilkWaveInner() {
             renderer.render(scene, camera);
           };
           tick();
-
-          return () => {
-            window.removeEventListener('resize', onResize);
-          };
         } catch {
-          setFallback(true);
+          if (!cancelled) setFallback(true);
         }
       })
-      .catch(() => setFallback(true));
+      .catch(() => {
+        if (!cancelled) setFallback(true);
+      });
 
     return () => {
       cancelled = true;
       if (rafId) window.cancelAnimationFrame(rafId);
       if (observer) observer.disconnect();
+      if (onResize) window.removeEventListener('resize', onResize);
       window.removeEventListener('pointermove', onPointerMove);
       if (canvasEl) {
         canvasEl.removeEventListener('webglcontextlost', onContextLost);

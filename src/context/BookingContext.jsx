@@ -275,22 +275,23 @@ export function BookingProvider({ children }) {
             details: cleanPayload,
           };
           const { error } = await supabase.from('bookings').insert([dbPayload]);
-          if (!error) {
-            supabase.functions
-              .invoke('booking-notify', {
-                body: {
-                  type: 'new_booking',
-                  ref: record.ref,
-                  name: record.name,
-                  email: record.email,
-                  phone: `${record.cc || '+91'} ${record.phone || ''}`.trim(),
-                  service: record.service,
-                  date: record.date,
-                  extra: record.extra || record.qtyLabel,
-                },
-              })
-              .catch(() => {});
+          if (error) {
+            throw new Error(error.message || 'Unable to submit booking right now.');
           }
+          supabase.functions
+            .invoke('booking-notify', {
+              body: {
+                type: 'new_booking',
+                ref: record.ref,
+                name: record.name,
+                email: record.email,
+                phone: `${record.cc || '+91'} ${record.phone || ''}`.trim(),
+                service: record.service,
+                date: record.date,
+                extra: record.extra || record.qtyLabel,
+              },
+            })
+            .catch(() => {});
         }
       }
     }

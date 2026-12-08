@@ -87,7 +87,7 @@ export default function PublicLayout({ children, showMobileCta = false }) {
       };
       rafId = window.requestAnimationFrame(raf);
       syncPauseState();
-    });
+    }).catch(() => {});
 
     return () => {
       cancelled = true;

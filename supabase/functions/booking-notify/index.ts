@@ -13,6 +13,15 @@ function jsonRes(body: Record<string, unknown>, status = 200) {
   });
 }
 
+function escapeHtml(value: unknown): string {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
 serve(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response('ok', { headers: corsHeaders });
@@ -115,18 +124,24 @@ serve(async (req) => {
         return jsonRes({ ok: true, skipped: true, reason: 'No customer email provided' });
       }
 
+      const safeRef = escapeHtml(ref);
+      const safeName = escapeHtml(name);
+      const safeStatus = escapeHtml(newStatus || 'Updated');
+      const safeService = escapeHtml(service || 'Saree Service');
+      const safeDate = escapeHtml(date || 'To be confirmed');
+
       const statusHtml = `
         <div style="font-family: Georgia, serif; max-width: 560px; margin: 0 auto; padding: 24px; border: 1px solid #C5A059; border-radius: 8px; background: #FFFBF5; color: #24171A;">
-          <h2 style="color: #541432; margin-top: 0;">Booking Status Update — ${ref}</h2>
+          <h2 style="color: #541432; margin-top: 0;">Booking Status Update — ${safeRef}</h2>
           <p style="font-family: sans-serif; font-size: 14px; line-height: 1.6;">
-            Dear ${name}, your Lakshy Saree Draping request has been updated to:
+            Dear ${safeName}, your Lakshy Saree Draping request has been updated to:
           </p>
           <p style="font-family: sans-serif; font-size: 16px; font-weight: bold; color: #541432; padding: 10px 14px; background: #F5E6C8; border-radius: 6px; display: inline-block;">
-            ${newStatus || 'Updated'}
+            ${safeStatus}
           </p>
           <ul style="font-family: sans-serif; font-size: 14px; line-height: 1.7;">
-            <li><strong>Service:</strong> ${service || 'Saree Service'}</li>
-            <li><strong>Date:</strong> ${date || 'To be confirmed'}</li>
+            <li><strong>Service:</strong> ${safeService}</li>
+            <li><strong>Date:</strong> ${safeDate}</li>
           </ul>
           <p style="font-family: sans-serif; font-size: 14px;">
             Track live updates &amp; your payment summary anytime at
@@ -134,7 +149,7 @@ serve(async (req) => {
           </p>
         </div>
       `;
-      const res = await sendEmail(email, `Lakshy Saree Draping (${ref}) — ${newStatus || 'Status Update'}`, statusHtml);
+      const res = await sendEmail(email, `Lakshy Saree Draping (${safeRef}) — ${safeStatus}`, statusHtml);
       if (admin) {
         await admin.from('notification_logs').insert([
           {
@@ -152,17 +167,38 @@ serve(async (req) => {
       return jsonRes({ ok: res.ok, status: res.ok ? 'delivered' : 'failed', error: res.error || undefined });
     }
 
-    // Default: new_booking
+    // Default: new_booking — require internal service_role call or verified booking record in DB
+    const authHeader = req.headers.get('Authorization') || '';
+    const jwt = authHeader.replace(/^Bearer\s+/i, '').trim();
+    const isServiceCaller = Boolean(serviceRoleKey && jwt === serviceRoleKey);
+    if (!isServiceCaller && admin) {
+      const { data: existingBooking } = await admin
+        .from('bookings')
+        .select('ref')
+        .eq('ref', String(ref))
+        .maybeSingle();
+      if (!existingBooking) {
+        return jsonRes({ ok: false, error: 'Unauthorized notification request' }, 403);
+      }
+    }
+
+    const safeRef = escapeHtml(ref);
+    const safeName = escapeHtml(name);
+    const safePhone = escapeHtml(phone || 'N/A');
+    const safeService = escapeHtml(service || 'Saree Service');
+    const safeDate = escapeHtml(date || 'To be confirmed');
+    const safeExtra = escapeHtml(extra || '-');
+
     const ownerHtml = `
-      <h2>New Booking Request: ${ref}</h2>
-      <p><strong>Client:</strong> ${name} (${phone || 'N/A'})</p>
-      <p><strong>Service:</strong> ${service || 'Saree Service'}</p>
-      <p><strong>Requested Date:</strong> ${date || 'To be confirmed'}</p>
-      <p><strong>Details:</strong> ${extra || '-'}</p>
+      <h2>New Booking Request: ${safeRef}</h2>
+      <p><strong>Client:</strong> ${safeName} (${safePhone})</p>
+      <p><strong>Service:</strong> ${safeService}</p>
+      <p><strong>Requested Date:</strong> ${safeDate}</p>
+      <p><strong>Details:</strong> ${safeExtra}</p>
       <p><a href="https://lakshysareedraping.vercel.app/admin/bookings">Open Admin Bookings</a></p>
     `;
 
-    const ownerRes = await sendEmail(ownerEmail, `[Lakshy] New Booking ${ref} — ${name}`, ownerHtml);
+    const ownerRes = await sendEmail(ownerEmail, `[Lakshy] New Booking ${safeRef} — ${safeName}`, ownerHtml);
     if (admin) {
       await admin.from('notification_logs').insert([
         {
@@ -182,15 +218,15 @@ serve(async (req) => {
     if (email && email.includes('@')) {
       const customerHtml = `
         <h2>Thank you for choosing Lakshy Saree Draping</h2>
-        <p>Dear ${name}, your booking request <strong>${ref}</strong> has been received and is awaiting availability confirmation by Mrs. Poonguzhali.</p>
+        <p>Dear ${safeName}, your booking request <strong>${safeRef}</strong> has been received and is awaiting availability confirmation by Mrs. Poonguzhali.</p>
         <ul>
-          <li><strong>Service:</strong> ${service || 'Saree Service'}</li>
-          <li><strong>Requested Date:</strong> ${date || 'To be confirmed'}</li>
-          <li><strong>Details:</strong> ${extra || '-'}</li>
+          <li><strong>Service:</strong> ${safeService}</li>
+          <li><strong>Requested Date:</strong> ${safeDate}</li>
+          <li><strong>Details:</strong> ${safeExtra}</li>
         </ul>
         <p>Track your live booking status anytime at <a href="https://lakshysareedraping.vercel.app/track-booking">lakshysareedraping.vercel.app/track-booking</a>.</p>
       `;
-      custRes = await sendEmail(email, `Lakshy Saree Draping — Booking Received (${ref})`, customerHtml);
+      custRes = await sendEmail(email, `Lakshy Saree Draping — Booking Received (${safeRef})`, customerHtml);
       if (admin) {
         await admin.from('notification_logs').insert([
           {

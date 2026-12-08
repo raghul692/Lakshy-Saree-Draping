@@ -78,7 +78,8 @@ export default function SlotAvailabilityPreview({
   const blockedSet = useMemo(() => {
     const map = new Map();
     (blockedDates || []).forEach((b) => {
-      if (b?.date) map.set(b.date, b.reason || 'Studio Closed / Fully Booked');
+      const dt = b?.block_date || b?.date;
+      if (dt) map.set(dt, b.reason || 'Studio Closed / Fully Booked');
     });
     return map;
   }, [blockedDates]);

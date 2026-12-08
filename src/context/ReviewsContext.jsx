@@ -51,7 +51,6 @@ export function ReviewsProvider({ children }) {
     let channel = null;
     let supaRef = null;
     let authSub = null;
-    let idleTimer = null;
 
     loadReviews();
 
@@ -270,6 +269,7 @@ export function ReviewsProvider({ children }) {
   const verifyBookingRefOnReview = useCallback(
     async (id, bookingRef) => {
       const cleanRef = String(bookingRef || '').trim().toUpperCase();
+      const supabase = isSupabaseConfigured ? await getSupabase() : null;
       if (!cleanRef || !supabase) return { ok: false, error: 'Enter a booking reference' };
       const { data: exists } = await supabase.rpc('verify_booking_ref_exists', { p_ref: cleanRef });
       if (!exists) {
@@ -289,6 +289,7 @@ export function ReviewsProvider({ children }) {
 
   const deleteReview = useCallback(
     async (id) => {
+      const supabase = isSupabaseConfigured ? await getSupabase() : null;
       if (!isSupabaseConfigured || !supabase) return { ok: false, error: 'Database unavailable' };
       const prevRow = reviews.find((r) => r.id === id) || null;
       setReviews((prev) => prev.filter((r) => r.id !== id));

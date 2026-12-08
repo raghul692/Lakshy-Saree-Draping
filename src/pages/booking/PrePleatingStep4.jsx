@@ -54,12 +54,9 @@ export default function PrePleatingStep4() {
         turnstileToken,
         honeypot,
       });
+      showToast(`Booking request ${rec.ref} submitted!`);
+      navigate(`/booking/success?service=pre-pleating&ref=${encodeURIComponent(rec.ref)}`);
       clearPrePleatingDraft();
-
-      setTimeout(() => {
-        showToast(`Booking request ${rec.ref} submitted!`);
-        navigate(`/booking/success?service=pre-pleating&ref=${encodeURIComponent(rec.ref)}`);
-      }, 300);
     } catch (err) {
       setSubmitting(false);
       showToast(err?.message || 'Unable to submit booking. Please check your details.', 'error');

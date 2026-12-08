@@ -117,8 +117,8 @@ serve(async (req) => {
     // 4. Check blocked_dates
     const { data: blockedRow } = await admin
       .from('blocked_dates')
-      .select('date, reason')
-      .eq('date', date)
+      .select('block_date, reason')
+      .eq('block_date', date)
       .maybeSingle();
 
     if (blockedRow) {

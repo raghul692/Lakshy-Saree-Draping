@@ -40,14 +40,15 @@ export default function AdminLogin() {
     }
   }, [checking, session, twoFaVerified, from, navigate, step]);
 
+  const timerActive = cooldown > 0 || lockoutSec > 0;
   useEffect(() => {
-    if (cooldown <= 0 && lockoutSec <= 0) return undefined;
+    if (!timerActive) return undefined;
     const t = setInterval(() => {
       setCooldown((c) => Math.max(0, c - 1));
       setLockoutSec((l) => Math.max(0, l - 1));
     }, 1000);
     return () => clearInterval(t);
-  }, [cooldown, lockoutSec]);
+  }, [timerActive]);
 
   // Automatically trigger initial OTP send when reaching Step 2 in Email OTP mode
   const [autoSentForSession, setAutoSentForSession] = useState('');
@@ -63,7 +64,7 @@ export default function AdminLogin() {
         } else if (res.data?.error) {
           setAlert({ icon: 'error', text: res.data.error });
         }
-      });
+      }).catch(() => {});
     }
   }, [step, session, method, autoSentForSession, sendEmailOtp]);
 

@@ -49,12 +49,9 @@ export default function DrapingStep4() {
         turnstileToken,
         honeypot,
       });
+      showToast(`Draping request ${rec.ref} submitted!`);
+      navigate(`/booking/success?service=draping&ref=${encodeURIComponent(rec.ref)}`);
       clearDrapingDraft();
-
-      setTimeout(() => {
-        showToast(`Draping request ${rec.ref} submitted!`);
-        navigate(`/booking/success?service=draping&ref=${encodeURIComponent(rec.ref)}`);
-      }, 300);
     } catch (err) {
       setSubmitting(false);
       showToast(err?.message || 'Unable to submit draping request. Please check your details.', 'error');

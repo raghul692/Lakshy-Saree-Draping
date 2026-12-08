@@ -5,42 +5,49 @@ const SITE_KEY = import.meta.env.VITE_TURNSTILE_SITE_KEY || '';
 export default function TurnstileWidget({ onToken, honeypot, onHoneypotChange }) {
   const containerRef = useRef(null);
   const widgetIdRef = useRef(null);
+  const onTokenRef = useRef(onToken);
+  onTokenRef.current = onToken;
 
   useEffect(() => {
     if (!SITE_KEY || typeof window === 'undefined') return undefined;
 
     let cancelled = false;
+    let existingScript = null;
     const renderWidget = () => {
       if (cancelled || !containerRef.current || !window.turnstile) return;
       if (widgetIdRef.current !== null) return;
       widgetIdRef.current = window.turnstile.render(containerRef.current, {
         sitekey: SITE_KEY,
         theme: 'light',
-        callback: (token) => onToken?.(token),
-        'expired-callback': () => onToken?.(''),
-        'error-callback': () => onToken?.(''),
+        callback: (token) => onTokenRef.current?.(token),
+        'expired-callback': () => onTokenRef.current?.(''),
+        'error-callback': () => onTokenRef.current?.(''),
       });
     };
 
     if (window.turnstile) {
       renderWidget();
     } else {
-      const existing = document.querySelector('script[data-turnstile-script]');
-      if (!existing) {
+      existingScript = document.querySelector('script[data-turnstile-script]');
+      if (!existingScript) {
         const script = document.createElement('script');
         script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
         script.async = true;
         script.defer = true;
         script.setAttribute('data-turnstile-script', '1');
-        script.onload = renderWidget;
+        script.addEventListener('load', renderWidget, { once: true });
         document.head.appendChild(script);
+        existingScript = script;
       } else {
-        existing.addEventListener('load', renderWidget, { once: true });
+        existingScript.addEventListener('load', renderWidget, { once: true });
       }
     }
 
     return () => {
       cancelled = true;
+      if (existingScript) {
+        existingScript.removeEventListener('load', renderWidget);
+      }
       if (widgetIdRef.current !== null && window.turnstile?.remove) {
         try {
           window.turnstile.remove(widgetIdRef.current);
@@ -48,7 +55,7 @@ export default function TurnstileWidget({ onToken, honeypot, onHoneypotChange })
         widgetIdRef.current = null;
       }
     };
-  }, [onToken]);
+  }, []);
 
   return (
     <div className="flex flex-col gap-2">

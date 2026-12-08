@@ -31,8 +31,6 @@ const EnquiryResult = lazy(() => import('./pages/public/EnquiryResult'));
 const FAQ = lazy(() => import('./pages/public/FAQ'));
 const BookingHelp = lazy(() => import('./pages/public/BookingHelp'));
 const TrackBooking = lazy(() => import('./pages/public/TrackBooking'));
-const PrivacyPolicy = lazy(() => import('./pages/public/PrivacyPolicy'));
-const TermsConditions = lazy(() => import('./pages/public/TermsConditions'));
 const LegalHub = lazy(() => import('./pages/public/LegalHub'));
 const Maintenance = lazy(() => import('./pages/public/Maintenance'));
 const OccasionLanding = lazy(() => import('./pages/public/OccasionLanding'));

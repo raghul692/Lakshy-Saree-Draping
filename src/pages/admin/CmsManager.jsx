@@ -74,6 +74,9 @@ export default function CmsManager() {
   }, []);
 
   const handleFilePick = (file) => {
+    if (gPreviewUrl && gPreviewUrl.startsWith('blob:')) {
+      URL.revokeObjectURL(gPreviewUrl);
+    }
     if (!file) {
       setGFile(null);
       setGPreviewUrl('');

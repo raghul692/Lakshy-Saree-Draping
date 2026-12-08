@@ -116,10 +116,10 @@ begin
     group by b.date
   ),
   blocked as (
-    select bd.date as d
+    select bd.block_date::text as d
     from public.blocked_dates bd
-    where bd.date >= p_start_date
-      and bd.date <= p_end_date
+    where bd.block_date::text >= p_start_date
+      and bd.block_date::text <= p_end_date
   ),
   all_dates as (
     select d from booking_counts
