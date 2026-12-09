@@ -9,7 +9,7 @@ export default function ErrorRecovery() {
   const reviewPath = isPre ? '/booking/pre-pleating/step-4' : '/booking/draping/step-4';
 
   return (
-    <div className="min-h-screen flex flex-col bg-background text-on-surface">
+    <div className="min-h-screen flex flex-col bg-background text-on-surface overflow-x-clip">
       <header className="bg-surface border-b border-outline">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
           <Link to={reviewPath} className="inline-flex items-center gap-1.5 min-h-[44px] font-label text-label-lg text-primary hover:text-secondary">

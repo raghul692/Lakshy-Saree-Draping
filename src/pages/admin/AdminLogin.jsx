@@ -159,16 +159,14 @@ export default function AdminLogin() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center p-4 bg-background text-on-surface">
+    <main id="main-content" className="min-h-screen flex items-center justify-center p-4 bg-background text-on-surface overflow-x-clip">
       <div className="w-full max-w-md bg-surface border border-outline rounded-lg p-6 sm:p-8 flex flex-col gap-6 shadow-xs">
         <div className="border-b border-outline pb-4 text-center flex flex-col items-center gap-2">
-          <div className="inline-flex items-center justify-center rounded-md bg-[#310A1F] px-3 py-2 border border-antique-gold/45">
-            <img
-              src="/assets/logo/lakshy-logo-full.png"
-              alt="Lakshy Saree Draping"
-              className="h-16 w-auto object-contain"
-            />
-          </div>
+          <img
+            src="/assets/logo/lakshy-logo-transparent.webp"
+            alt="Lakshy Saree Draping"
+            className="h-14 w-auto object-contain"
+          />
           <span className="font-label text-label-sm uppercase tracking-widest text-antique-gold-text">
             Admin Control Center · 2FA Protected
           </span>
@@ -349,6 +347,6 @@ export default function AdminLogin() {
           </Link>
         </div>
       </div>
-    </div>
+    </main>
   );
 }

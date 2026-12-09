@@ -1,5 +1,5 @@
 import React, { Suspense, lazy } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import PublicLayout from '../../components/layout/PublicLayout';
 import ZariDivider from '../../components/common/ZariDivider';
 import BoutiqueImage from '../../components/common/BoutiqueImage';
@@ -23,7 +23,6 @@ export default function Home() {
     description:
       'Bespoke saree pre-pleating, travel box-folding, and signature bridal & wedding draping by Mrs. Poonguzhali across Chengalpattu and Chennai.',
   });
-  const navigate = useNavigate();
   const { contentBlocks, faqs } = useSiteConfig();
   const heroCopy = contentBlocks.hero;
   const guaranteeCopy = contentBlocks.guarantee;
@@ -359,9 +358,9 @@ export default function Home() {
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-stretch">
-            <article
-              onClick={() => navigate('/gallery/viewer?item=1')}
-              className="md:col-span-5 group relative rounded-lg overflow-hidden border border-outline bg-surface-container cursor-pointer hover:border-antique-gold transition-colors"
+            <Link
+              to="/gallery/viewer?item=1"
+              className="md:col-span-5 group relative rounded-lg overflow-hidden border border-outline bg-surface-container hover:border-antique-gold transition-colors block focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
             >
               <div className="aspect-[4/5] w-full overflow-hidden">
                 <img
@@ -380,12 +379,12 @@ export default function Home() {
                 <span className="font-label text-label-sm uppercase text-antique-gold-text">Bridal Draping</span>
                 <p className="font-headline text-headline-md text-on-surface">Kanjeevaram Muhurtham Pallu</p>
               </div>
-            </article>
+            </Link>
 
             <div className="md:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-6">
-              <article
-                onClick={() => navigate('/gallery/viewer?item=0')}
-                className="group rounded-lg overflow-hidden border border-outline bg-surface cursor-pointer hover:border-antique-gold transition-colors flex flex-col"
+              <Link
+                to="/gallery/viewer?item=0"
+                className="group rounded-lg overflow-hidden border border-outline bg-surface hover:border-antique-gold transition-colors flex flex-col focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
               >
                 <div className="aspect-[4/3] w-full overflow-hidden bg-surface-container">
                   <img
@@ -404,11 +403,11 @@ export default function Home() {
                   <span className="font-label text-label-sm uppercase text-antique-gold-text">Pre-Pleating</span>
                   <p className="font-title text-title-md text-on-surface">Travel Box-Folded Silks</p>
                 </div>
-              </article>
+              </Link>
 
-              <article
-                onClick={() => navigate('/gallery/viewer?item=2')}
-                className="group rounded-lg overflow-hidden border border-outline bg-surface cursor-pointer hover:border-antique-gold transition-colors flex flex-col"
+              <Link
+                to="/gallery/viewer?item=2"
+                className="group rounded-lg overflow-hidden border border-outline bg-surface hover:border-antique-gold transition-colors flex flex-col focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
               >
                 <div className="aspect-[4/3] w-full overflow-hidden bg-surface-container">
                   <img
@@ -427,11 +426,11 @@ export default function Home() {
                   <span className="font-label text-label-sm uppercase text-antique-gold-text">Wedding Guest</span>
                   <p className="font-title text-title-md text-on-surface">Reception &amp; Guest Collection</p>
                 </div>
-              </article>
+              </Link>
 
-              <article
-                onClick={() => navigate('/gallery/viewer?item=3')}
-                className="sm:col-span-2 group rounded-lg overflow-hidden border border-outline bg-surface cursor-pointer hover:border-antique-gold transition-colors grid grid-cols-1 sm:grid-cols-12 items-center"
+              <Link
+                to="/gallery/viewer?item=3"
+                className="sm:col-span-2 group rounded-lg overflow-hidden border border-outline bg-surface hover:border-antique-gold transition-colors grid grid-cols-1 sm:grid-cols-12 items-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
               >
                 <div className="sm:col-span-6 aspect-[16/10] w-full overflow-hidden bg-surface-container">
                   <img
@@ -453,7 +452,7 @@ export default function Home() {
                     Balanced vertical pleats crafted for temple &amp; traditional ceremonies.
                   </p>
                 </div>
-              </article>
+              </Link>
             </div>
           </div>
         </div>

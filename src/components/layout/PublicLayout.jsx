@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { trackEvent } from '../../lib/analytics';
+import { acquireBodyScrollLock } from '../../lib/scrollLock';
 import { useSiteConfig } from '../../context/SiteConfigContext';
 import NetworkStatusBanner from '../common/NetworkStatusBanner';
 
@@ -19,17 +20,17 @@ export default function PublicLayout({ children, showMobileCta = false }) {
   const drawerRef = useRef(null);
   const menuBtnRef = useRef(null);
   const progressBarRef = useRef(null);
-  const lenisRef = useRef(null);
   const { pathname } = useLocation();
   const { settings } = useSiteConfig();
   const waNum = String(settings.studio_whatsapp || '918946092718').replace(/\D/g, '') || '918946092718';
 
   const isActive = (to) => (to === '/' ? pathname === '/' : pathname.startsWith(to));
 
-  // Public-only Lenis smooth scroll + Antique Gold Zari scroll progress bar
+  // Passive native scroll listener for Antique Gold Zari scroll progress bar
   useEffect(() => {
     if (typeof window === 'undefined') return undefined;
 
+    let rafId = null;
     const updateProgress = () => {
       if (!progressBarRef.current) return;
       const docEl = document.documentElement;
@@ -38,79 +39,24 @@ export default function PublicLayout({ children, showMobileCta = false }) {
       progressBarRef.current.style.transform = `scaleX(${ratio.toFixed(4)})`;
     };
 
+    const onScroll = () => {
+      if (rafId) return;
+      rafId = window.requestAnimationFrame(() => {
+        updateProgress();
+        rafId = null;
+      });
+    };
+
     updateProgress();
-
-    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    if (reduced) {
-      window.addEventListener('scroll', updateProgress, { passive: true });
-      return () => window.removeEventListener('scroll', updateProgress);
-    }
-
-    let rafId = null;
-    let cancelled = false;
-    let observer = null;
-
-    import('lenis').then(({ default: Lenis }) => {
-      if (cancelled) return;
-      const lenis = new Lenis({
-        lerp: 0.1,
-        smoothWheel: true,
-        touchMultiplier: 1.5,
-      });
-      lenisRef.current = lenis;
-
-      const syncPauseState = () => {
-        const hasOpenModal = Array.from(document.querySelectorAll('[role="dialog"]')).some(
-          (el) => !el.closest('[aria-hidden="true"]') && !el.closest('[inert]')
-        );
-        if (hasOpenModal || document.body.style.overflow === 'hidden') {
-          lenis.stop();
-        } else {
-          lenis.start();
-        }
-      };
-
-      observer = new MutationObserver(syncPauseState);
-      observer.observe(document.body, {
-        childList: true,
-        subtree: true,
-        attributes: true,
-        attributeFilter: ['style', 'aria-hidden', 'inert'],
-      });
-
-      lenis.on('scroll', updateProgress);
-      window.addEventListener('scroll', updateProgress, { passive: true });
-
-      const raf = (time) => {
-        lenis.raf(time);
-        rafId = window.requestAnimationFrame(raf);
-      };
-      rafId = window.requestAnimationFrame(raf);
-      syncPauseState();
-    }).catch(() => {});
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll, { passive: true });
 
     return () => {
-      cancelled = true;
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
       if (rafId) window.cancelAnimationFrame(rafId);
-      if (observer) observer.disconnect();
-      window.removeEventListener('scroll', updateProgress);
-      if (lenisRef.current) {
-        lenisRef.current.destroy();
-        lenisRef.current = null;
-      }
     };
   }, []);
-
-  // Explicitly pause/resume Lenis when mobile drawer opens/closes
-  useEffect(() => {
-    const lenis = lenisRef.current;
-    if (!lenis) return;
-    const hasOpenModal = Array.from(document.querySelectorAll('[role="dialog"]')).some(
-      (el) => !el.closest('[aria-hidden="true"]') && !el.closest('[inert]')
-    );
-    if (drawerOpen || hasOpenModal) lenis.stop();
-    else lenis.start();
-  }, [drawerOpen]);
 
   useEffect(() => {
     setDrawerOpen(false);
@@ -118,9 +64,8 @@ export default function PublicLayout({ children, showMobileCta = false }) {
 
   useEffect(() => {
     if (!drawerOpen) return undefined;
-    const prevOverflow = document.body.style.overflow;
+    const releaseScrollLock = acquireBodyScrollLock();
     const prevFocus = document.activeElement;
-    document.body.style.overflow = 'hidden';
 
     const focusTimer = setTimeout(() => {
       const container = drawerRef.current;
@@ -153,7 +98,7 @@ export default function PublicLayout({ children, showMobileCta = false }) {
     window.addEventListener('keydown', onKeyDown);
     return () => {
       clearTimeout(focusTimer);
-      document.body.style.overflow = prevOverflow;
+      releaseScrollLock();
       window.removeEventListener('keydown', onKeyDown);
       if (menuBtnRef.current) {
         menuBtnRef.current.focus();

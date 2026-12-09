@@ -18,7 +18,7 @@ const CATEGORIES = [
     title: 'Wedding Guest & Group Draping',
     subtitle: 'Bridesmaids & Relatives',
     icon: 'people',
-    to: '/services/event-draping',
+    to: '/services/wedding-event-draping',
   },
   {
     title: 'Family Functions',
@@ -62,7 +62,7 @@ export default function SareeCategoryGrid({ compact = false }) {
           </div>
           <Link
             to="/gallery"
-            className="inline-flex items-center gap-1 font-label text-label-md text-primary hover:underline min-h-[36px]"
+            className="inline-flex items-center gap-1 font-label text-label-md text-primary hover:underline min-h-[44px]"
           >
             <span>Browse Lookbook</span>
             <span className="material-symbols-outlined text-[16px]" aria-hidden="true">arrow_forward</span>

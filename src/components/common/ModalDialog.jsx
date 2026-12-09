@@ -1,4 +1,5 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useLayoutEffect, useRef } from 'react';
+import { acquireBodyScrollLock } from '../../lib/scrollLock';
 
 export default function ModalDialog({
   open,
@@ -8,6 +9,13 @@ export default function ModalDialog({
   children,
 }) {
   const panelRef = useRef(null);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
+
+  useLayoutEffect(() => {
+    if (!open) return undefined;
+    return acquireBodyScrollLock();
+  }, [open]);
 
   useEffect(() => {
     if (!open) return undefined;
@@ -31,7 +39,7 @@ export default function ModalDialog({
     const onKeyDown = (e) => {
       if (e.key === 'Escape') {
         e.preventDefault();
-        onClose();
+        onCloseRef.current?.();
         return;
       }
       if (e.key === 'Tab') {
@@ -57,7 +65,7 @@ export default function ModalDialog({
         prevFocus.focus();
       }
     };
-  }, [open, onClose]);
+  }, [open]);
 
   if (!open) return null;
 

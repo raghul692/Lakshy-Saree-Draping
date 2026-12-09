@@ -72,8 +72,15 @@ export default function Gallery() {
 
   const lookParam = searchParams.get('look');
   const quickViewIndex = useMemo(() => {
-    if (!lookParam) return -1;
-    return looks.findIndex((l) => l.lookKey === lookParam || String(l.id) === lookParam);
+    if (!lookParam || looks.length === 0) return -1;
+    const exact = looks.findIndex((l) => l.lookKey === lookParam || String(l.id) === lookParam);
+    if (exact >= 0) return exact;
+    const legacyMatch = /^look-(\d+)$/i.exec(lookParam);
+    if (legacyMatch) {
+      const idx = Number(legacyMatch[1]) - 1;
+      if (idx >= 0 && idx < looks.length) return idx;
+    }
+    return -1;
   }, [looks, lookParam]);
   const quickViewOpen = quickViewIndex >= 0;
 
@@ -344,8 +351,8 @@ export default function Gallery() {
         <div className="py-8 md:py-12">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col gap-10">
             {loadingLooks && looks.length === 0 ? (
-              <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-6">
-                <SkeletonLoader variant="portrait" count={4} />
+              <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-6">
+                <SkeletonLoader variant="portrait" count={8} />
               </div>
             ) : filtered.length === 0 ? (
               <div className="bg-surface border border-outline rounded-lg p-10 text-center flex flex-col items-center gap-4">

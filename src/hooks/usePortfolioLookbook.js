@@ -180,6 +180,10 @@ export default function usePortfolioLookbook() {
   }, [loadCms]);
 
   const looks = useMemo(() => {
+    if (loadingCms && cmsRows.length === 0) {
+      return [];
+    }
+
     const dynamic = cmsRows.map((r, i) => ({
       id: r.id,
       lookKey: `cms-${r.id}`,
@@ -216,10 +220,11 @@ export default function usePortfolioLookbook() {
         viewerIndex: idx,
       };
     });
-  }, [cmsRows]);
+  }, [cmsRows, loadingCms]);
 
   return {
     looks,
+    loading: loadingCms,
     loadingCms,
     reloadLookbook: loadCms,
   };

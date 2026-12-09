@@ -3,6 +3,7 @@ import { Link, useSearchParams, useNavigate } from 'react-router-dom';
 import PublicLayout from '../../components/layout/PublicLayout';
 import Breadcrumb from '../../components/common/Breadcrumb';
 import LookDetailStudio from '../../components/gallery/LookDetailStudio';
+import SkeletonLoader from '../../components/loaders/SkeletonLoader';
 import usePortfolioLookbook from '../../hooks/usePortfolioLookbook';
 import usePageMeta from '../../hooks/usePageMeta';
 
@@ -15,13 +16,18 @@ export default function GalleryViewer() {
 
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
-  const { looks } = usePortfolioLookbook();
+  const { looks, loading } = usePortfolioLookbook();
 
   const resolveIndex = () => {
     const lookParam = searchParams.get('look');
-    if (lookParam) {
+    if (lookParam && looks.length > 0) {
       const found = looks.findIndex((g) => g.lookKey === lookParam || String(g.id) === lookParam);
       if (found >= 0) return found;
+      const legacyMatch = /^look-(\d+)$/i.exec(lookParam);
+      if (legacyMatch) {
+        const legacyIdx = Number(legacyMatch[1]) - 1;
+        if (legacyIdx >= 0 && legacyIdx < looks.length) return legacyIdx;
+      }
     }
     const itemParam = parseInt(searchParams.get('item'), 10);
     if (!Number.isNaN(itemParam) && itemParam >= 0 && itemParam < looks.length) return itemParam;
@@ -76,12 +82,27 @@ export default function GalleryViewer() {
             </Link>
           </div>
 
-          <LookDetailStudio
-            looks={looks}
-            activeIndex={idx}
-            onSelectIndex={handleSelect}
-            headingId="standalone-look-title"
-          />
+          {loading && looks.length === 0 ? (
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+              <div className="lg:col-span-7">
+                <SkeletonLoader variant="portrait" count={1} />
+              </div>
+              <div className="lg:col-span-5 bg-surface border border-outline rounded-lg p-6 flex flex-col gap-4">
+                <h1 className="font-display text-display-md-mobile md:text-display-md text-on-surface">
+                  Loading Curated Saree Style...
+                </h1>
+                <SkeletonLoader variant="row" count={3} />
+              </div>
+            </div>
+          ) : (
+            <LookDetailStudio
+              looks={looks}
+              activeIndex={idx}
+              onSelectIndex={handleSelect}
+              headingId="standalone-look-title"
+              titleAs="h1"
+            />
+          )}
         </div>
       </div>
     </PublicLayout>

@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useBooking } from '../../context/BookingContext';
 import { useAdminAuth } from '../../context/AdminAuthContext';
+import { acquireBodyScrollLock } from '../../lib/scrollLock';
 
 const ADMIN_PAGES = [
   { label: 'Overview Dashboard', path: '/admin/overview', icon: 'dashboard', hint: 'Stats & agenda', roles: ['owner'] },
@@ -32,10 +33,14 @@ export default function CommandPalette({ open, onClose }) {
     if (!open) {
       setQuery('');
       setActiveIndex(0);
-      return;
+      return undefined;
     }
+    const releaseScrollLock = acquireBodyScrollLock();
     const id = setTimeout(() => inputRef.current?.focus(), 20);
-    return () => clearTimeout(id);
+    return () => {
+      clearTimeout(id);
+      releaseScrollLock();
+    };
   }, [open]);
 
   const results = useMemo(() => {

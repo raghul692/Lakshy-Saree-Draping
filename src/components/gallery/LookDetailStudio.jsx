@@ -14,6 +14,7 @@ export default function LookDetailStudio({
   onSelectIndex,
   onClose = null,
   headingId = 'look-studio-title',
+  titleAs = 'h2',
 }) {
   const navigate = useNavigate();
   const { savePrePleatingDraft, saveDrapingDraft } = useBooking();
@@ -42,7 +43,8 @@ export default function LookDetailStudio({
     setLoupePos((p) => ({ ...p, active: false }));
     const el = thumbRefs.current[safeIdx];
     if (el && typeof el.scrollIntoView === 'function') {
-      el.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+      const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+      el.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', inline: 'center', block: 'nearest' });
     }
   }, [safeIdx]);
 
@@ -270,9 +272,14 @@ export default function LookDetailStudio({
             <p className="font-label text-label-sm uppercase tracking-[0.16em] text-antique-gold-text mb-1">
               {current.fabric}
             </p>
-            <h2 id={headingId} className="font-display text-display-md-mobile md:text-display-md text-on-surface text-balance">
-              {current.title}
-            </h2>
+            {React.createElement(
+              titleAs,
+              {
+                id: headingId,
+                className: 'font-display text-display-md-mobile md:text-display-md text-on-surface text-balance',
+              },
+              current.title
+            )}
           </div>
 
           <p className="font-body text-body-md text-on-surface-muted text-pretty">

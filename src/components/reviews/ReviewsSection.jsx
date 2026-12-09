@@ -4,6 +4,7 @@ import { useBooking } from '../../context/BookingContext';
 import { useToast } from '../../context/ToastContext';
 import SkeletonLoader from '../loaders/SkeletonLoader';
 import { trackEvent } from '../../lib/analytics';
+import { acquireBodyScrollLock } from '../../lib/scrollLock';
 import LoadingButton from '../loaders/LoadingButton';
 
 const RATING_LABELS = {
@@ -80,6 +81,7 @@ export default function ReviewsSection({ defaultService = 'All', compact = false
 
   useEffect(() => {
     if (!modalOpen) return undefined;
+    const releaseScrollLock = acquireBodyScrollLock();
     const prevFocus = document.activeElement;
     const dialog = document.querySelector('[role="dialog"][aria-labelledby="write-review-title"]');
     const getFocusable = () =>
@@ -114,6 +116,7 @@ export default function ReviewsSection({ defaultService = 'All', compact = false
     };
     window.addEventListener('keydown', onKeyDown);
     return () => {
+      releaseScrollLock();
       window.removeEventListener('keydown', onKeyDown);
       if (prevFocus && typeof prevFocus.focus === 'function') prevFocus.focus();
     };
@@ -496,6 +499,9 @@ export default function ReviewsSection({ defaultService = 'All', compact = false
           role="dialog"
           aria-modal="true"
           aria-labelledby="write-review-title"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setModalOpen(false);
+          }}
         >
           <div className="bg-surface border border-antique-gold/60 rounded-lg max-w-lg w-full max-h-[90dvh] overflow-y-auto p-6 sm:p-8 flex flex-col gap-5">
             <div className="flex items-center justify-between gap-3 border-b border-outline pb-3">
