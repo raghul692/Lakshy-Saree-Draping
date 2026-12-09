@@ -2,6 +2,7 @@ import React, { Suspense, lazy } from 'react';
 import { Link } from 'react-router-dom';
 import PublicLayout from '../../components/layout/PublicLayout';
 import TiltCard from '../../components/motion/TiltCard';
+import SareeCategoryGrid from '../../components/common/SareeCategoryGrid';
 import usePageMeta from '../../hooks/usePageMeta';
 import { useSiteConfig } from '../../context/SiteConfigContext';
 
@@ -29,6 +30,9 @@ export default function Services() {
           </p>
         </div>
       </section>
+
+      {/* Compact Quick-Jump Saree Categories */}
+      <SareeCategoryGrid compact />
 
       {/* Turnaround Tiers Comparison */}
       <section className="py-10 bg-silk-warm/60 border-b border-outline">

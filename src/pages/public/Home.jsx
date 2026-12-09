@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import PublicLayout from '../../components/layout/PublicLayout';
 import ZariDivider from '../../components/common/ZariDivider';
 import BoutiqueImage from '../../components/common/BoutiqueImage';
+import SareeCategoryGrid from '../../components/common/SareeCategoryGrid';
 import HeroParallax from '../../components/motion/HeroParallax';
 import HeroHotspots from '../../components/motion/HeroHotspots';
 import PulseBadge from '../../components/loaders/PulseBadge';
@@ -201,6 +202,9 @@ export default function Home() {
           </div>
         </div>
       </section>
+
+      {/* Compact Saree Category Frame Links */}
+      <SareeCategoryGrid />
 
       {/* Two Dedicated Journeys (Warm Silk Band) */}
       <section id="services" className="bg-silk-warm/60 py-16 md:py-24 border-b border-outline">

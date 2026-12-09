@@ -184,12 +184,12 @@ export default function PublicLayout({ children, showMobileCta = false }) {
               aria-label="Lakshy Saree Draping Home"
             >
               <img
-                src="/assets/logo/lakshy-logo-mark.webp"
+                src="/assets/logo/lakshy-logo-transparent.webp"
                 alt=""
                 aria-hidden="true"
                 width={48}
                 height={48}
-                className="h-10 w-10 md:h-12 md:w-12 rounded-md border border-antique-gold/45 bg-plum-deep p-0.5 object-contain shrink-0"
+                className="h-10 w-auto md:h-11 object-contain shrink-0"
               />
               <span className="flex flex-col min-w-0">
                 <span className="font-display font-semibold tracking-[0.12em] text-primary text-[19px] sm:text-[22px] leading-none">
@@ -340,7 +340,7 @@ export default function PublicLayout({ children, showMobileCta = false }) {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
           <div className="grid grid-cols-1 md:grid-cols-4 gap-10 pb-10 border-b border-antique-gold/25">
             <div className="md:col-span-1 flex flex-col gap-3">
-              <div className="inline-flex items-center gap-3 self-start rounded-md bg-[#310A1F] px-3 py-2.5 border border-antique-gold/40">
+              <div className="inline-flex items-center gap-3 self-start">
                 <img
                   src="/assets/logo/lakshy-logo-mark.webp"
                   alt=""
@@ -349,7 +349,7 @@ export default function PublicLayout({ children, showMobileCta = false }) {
                   height={48}
                   loading="lazy"
                   decoding="async"
-                  className="h-12 w-12 object-contain shrink-0"
+                  className="h-11 w-11 object-contain shrink-0"
                 />
                 <span className="flex flex-col">
                   <span className="font-display font-semibold tracking-[0.14em] text-gold-container text-[20px] leading-none">

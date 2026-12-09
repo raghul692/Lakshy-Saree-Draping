@@ -37,11 +37,28 @@ export default function Gallery() {
   const { savedCount, isSaved, toggleSave, importKeys } = useShortlist();
   const { settings } = useSiteConfig();
 
-  const [activeCollection, setActiveCollection] = useState('All Looks');
+  const initialCategory = useMemo(() => {
+    const param = searchParams.get('category');
+    return param && LOOKBOOK_COLLECTIONS.includes(param) ? param : 'All Looks';
+  }, [searchParams]);
+
+  const [activeCollection, setActiveCollection] = useState(initialCategory);
   const [serviceFilter, setServiceFilter] = useState('all');
   const [savedOnly, setSavedOnly] = useState(false);
   const [shortlistOpen, setShortlistOpen] = useState(false);
   const [sharedKeysBanner, setSharedKeysBanner] = useState([]);
+
+  React.useEffect(() => {
+    setActiveCollection(initialCategory);
+  }, [initialCategory]);
+
+  const selectCollection = (col) => {
+    setActiveCollection(col);
+    const next = new URLSearchParams(searchParams);
+    if (!col || col === 'All Looks') next.delete('category');
+    else next.set('category', col);
+    setSearchParams(next, { replace: true });
+  };
 
   React.useEffect(() => {
     const raw = searchParams.get('shortlist');
@@ -270,7 +287,7 @@ export default function Gallery() {
                     type="button"
                     role="tab"
                     aria-selected={active}
-                    onClick={() => setActiveCollection(col)}
+                    onClick={() => selectCollection(col)}
                     className={`min-h-[38px] px-3.5 rounded-full font-label text-[12px] sm:text-label-sm whitespace-nowrap transition-colors tabular-nums ${
                       active
                         ? 'bg-primary text-on-primary shadow-2xs'
@@ -346,7 +363,7 @@ export default function Gallery() {
                 <button
                   type="button"
                   onClick={() => {
-                    setActiveCollection('All Looks');
+                    selectCollection('All Looks');
                     setServiceFilter('all');
                     setSavedOnly(false);
                   }}

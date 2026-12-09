@@ -77,9 +77,17 @@ export default function BookingSuccess() {
   return (
     <div className="min-h-screen flex flex-col bg-background text-on-surface">
       <header className="bg-surface border-b border-outline print:hidden">
-        <div className="max-w-3xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
-          <Link to="/" className="min-h-[44px] inline-flex items-center font-display text-headline-md text-primary">
-            Lakshy Saree Draping
+        <div className="max-w-3xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+          <Link to="/" className="min-h-[44px] inline-flex items-center gap-2.5 font-display text-headline-md text-primary">
+            <img
+              src="/assets/logo/lakshy-logo-transparent.webp"
+              alt=""
+              aria-hidden="true"
+              width={36}
+              height={36}
+              className="h-9 w-auto object-contain shrink-0"
+            />
+            <span>Lakshy Saree Draping</span>
           </Link>
           <span className="font-label text-label-sm uppercase tracking-widest text-antique-gold-text">Booking Confirmed</span>
         </div>

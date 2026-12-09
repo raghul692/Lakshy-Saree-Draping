@@ -106,13 +106,11 @@ export default function AdminLayout({ title = 'Lakshy Saree Draping | Admin', ch
       <aside className="no-print hidden lg:flex lg:flex-col w-64 shrink-0 bg-surface border-r border-outline min-h-screen justify-between p-5">
         <div className="flex flex-col gap-5">
           <div className="border-b border-outline pb-4 flex flex-col items-start gap-2">
-            <div className="inline-flex items-center justify-center rounded-md bg-[#310A1F] px-2.5 py-1.5 border border-antique-gold/40">
-              <img
-                src="/assets/logo/lakshy-logo-full.png"
-                alt="Lakshy Saree Draping"
-                className="h-11 w-auto object-contain"
-              />
-            </div>
+            <img
+              src="/assets/logo/lakshy-logo-transparent.webp"
+              alt="Lakshy Saree Draping"
+              className="h-11 w-auto object-contain"
+            />
             <span className="font-label text-label-sm uppercase tracking-widest text-antique-gold-text">
               Studio Control Center
             </span>
