@@ -35,7 +35,7 @@ export default function TermsConditions() {
           <section className="flex flex-col gap-2">
             <h2 className="font-headline text-headline-md text-on-surface">3. Saree Handover &amp; Care</h2>
             <p className="font-body text-body-md text-on-surface-muted">
-              For saree pre-pleating, handover is arranged via customer drop-off and collection at Lakshy Saree Draping Studio, Madurantakam, Chengalpattu or customer-arranged Porter / courier. Please note any delicate zari, embroidery, or fabric sensitivity in your booking form.
+              For saree pre-pleating, handover is arranged via customer drop-off and collection at Lakshy Saree Draping Studio, No. 38, 7th Street, West Anna Nagar, Narayanapuram, Pallikaranai, Chennai - 600100 or customer-arranged Porter / courier. Please note any delicate zari, embroidery, or fabric sensitivity in your booking form.
             </p>
           </section>
 

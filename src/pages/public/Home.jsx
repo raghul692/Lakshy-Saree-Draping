@@ -26,6 +26,7 @@ export default function Home() {
   const { contentBlocks, faqs } = useSiteConfig();
   const heroCopy = contentBlocks.hero;
   const guaranteeCopy = contentBlocks.guarantee;
+  const aboutCopy = contentBlocks.about;
   const journeySteps = contentBlocks.journey;
   const homeFaqs = (faqs || []).filter((f) => f.is_published !== false).slice(0, 5);
   const [journeyRef, journeyVisible] = useRevealOnScroll();
@@ -164,6 +165,39 @@ export default function Home() {
                 </div>
               ))}
             </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Compact Founder's Craftsmanship Note Strip */}
+      <section className="bg-surface border-b border-outline">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 rounded-lg border border-antique-gold/45 bg-silk-warm/50 px-5 py-4">
+            <div className="flex items-center gap-4 min-w-0">
+              <img
+                src={aboutCopy?.founder_photo_url || '/images/founder.webp'}
+                alt={aboutCopy?.founder_name || 'Mrs. Poonguzhali'}
+                width={80}
+                height={80}
+                loading="lazy"
+                decoding="async"
+                className="w-16 h-16 sm:w-20 sm:h-20 rounded-full object-cover object-top border-2 border-antique-gold shrink-0"
+              />
+              <div className="min-w-0">
+                <p className="font-label text-[11px] uppercase tracking-[0.18em] text-antique-gold-text">
+                  Founder&apos;s Craftsmanship Note · {aboutCopy?.founder_name || 'Mrs. Poonguzhali'}
+                </p>
+                <p className="font-body text-body-md text-on-surface italic mt-0.5 text-pretty">
+                  “{aboutCopy?.founder_quote || 'A bridal saree should never feel heavy or restrictive—when the pleats are calibrated to your posture, you carry heritage with effortless grace.'}”
+                </p>
+              </div>
+            </div>
+            <Link
+              to="/about"
+              className="min-h-[44px] px-4 py-2 inline-flex items-center justify-center rounded border border-antique-gold bg-surface text-primary font-label text-label-md hover:bg-primary hover:text-on-primary transition-colors shrink-0"
+            >
+              Read Full Story →
+            </Link>
           </div>
         </div>
       </section>

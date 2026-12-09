@@ -78,6 +78,13 @@ export const DEFAULT_CONTENT_BLOCKS = {
     eyebrow: 'About Lakshy Saree Draping',
     heading: 'Honouring Silk Tradition & Bridal Poise',
     bio: 'Founded by Saree Drapist Mrs. Poonguzhali, Lakshy Saree Draping offers dedicated saree pre-pleating and on-site bridal & event draping services designed to help you wear cherished sarees comfortably and effortlessly.',
+    founder_name: 'Mrs. Poonguzhali',
+    founder_role: 'Founder & Master Saree Draping Artist',
+    founder_photo_url: '',
+    founder_quote:
+      'A bridal saree should never feel heavy or restrictive—when the pleats are calibrated to your posture, you carry heritage with effortless grace.',
+    founder_bio:
+      'With years of dedicated mastery in South Indian heirloom silks, Mrs. Poonguzhali founded Lakshy Saree Draping to bring calm, salon-grade precision to every Muhurtham morning. From pin-safe Kanjeevaram pre-pleating to bespoke on-site bridal draping, every fold is measured to flatter your silhouette and protect delicate gold zari.',
     pillars: [
       {
         icon: 'straighten',
@@ -141,7 +148,7 @@ export const DEFAULT_FAQS = [
     category: 'prepleating',
     question: 'How are sarees handed over for pre-pleating?',
     answer:
-      'You can select either customer drop-off and collection at Lakshy Saree Draping Studio, Madurantakam, Chengalpattu or customer-arranged Porter / courier once readiness is confirmed.',
+      'You can select either customer drop-off and collection at Lakshy Saree Draping Studio, No. 38, 7th Street, West Anna Nagar, Narayanapuram, Pallikaranai, Chennai - 600100 or customer-arranged Porter / courier once readiness is confirmed.',
     sort_order: 3,
     is_published: true,
   },
@@ -230,7 +237,7 @@ export const DEFAULT_SITE_SETTINGS = {
   studio_whatsapp: '918946092718',
   studio_phone: '8946092718',
   contact_email: 'raghulraja2006@gmail.com',
-  studio_address: 'Madurantakam, Chengalpattu District, Tamil Nadu (By Appointment)',
+  studio_address: 'No. 38, 7th Street, West Anna Nagar, Narayanapuram, Pallikaranai, Chennai - 600100',
   working_hours: '9:00 AM – 6:00 PM IST',
   maintenance_banner_enabled: false,
   maintenance_banner_text: '',

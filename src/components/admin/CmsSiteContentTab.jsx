@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { useSiteConfig } from '../../context/SiteConfigContext';
 import { useToast } from '../../context/ToastContext';
+import { getSupabase, isSupabaseConfigured } from '../../lib/supabaseClient';
+import { compressImageFile } from '../../lib/imageCompress';
 
 const FAQ_CATEGORIES = [
   ['booking', 'Booking Process'],
@@ -17,6 +19,7 @@ export default function CmsSiteContentTab() {
   const [aboutForm, setAboutForm] = useState(contentBlocks.about);
   const [servicesForm, setServicesForm] = useState(contentBlocks.services);
   const [savingSection, setSavingSection] = useState('');
+  const [founderUploading, setFounderUploading] = useState(false);
 
   // FAQ state
   const [faqCategory, setFaqCategory] = useState('booking');
@@ -39,6 +42,41 @@ export default function CmsSiteContentTab() {
     setSavingSection('');
     if (res.ok) showToast(`${label} updated live!`, 'success');
     else showToast(res.error || `Could not save ${label}`, 'error');
+  };
+
+  const handleFounderPhotoUpload = async (file) => {
+    if (!file) return;
+    if (!file.type.startsWith('image/')) {
+      showToast('Please select a valid image file (WebP, JPG, or PNG).', 'error');
+      return;
+    }
+    if (file.size > 10 * 1024 * 1024) {
+      showToast('Source image must be under 10 MB.', 'error');
+      return;
+    }
+    setFounderUploading(true);
+    try {
+      const supabase = await getSupabase();
+      if (!isSupabaseConfigured || !supabase) {
+        throw new Error('Supabase storage is not configured.');
+      }
+      const optimized = await compressImageFile(file, { maxWidth: 1200, quality: 0.86 });
+      const ext = optimized.name.split('.').pop() || 'webp';
+      const path = `founder/founder-${Date.now()}.${ext}`;
+      const { error: upErr } = await supabase.storage
+        .from('gallery-media')
+        .upload(path, optimized, { upsert: true, contentType: optimized.type || 'image/webp' });
+      if (upErr) throw upErr;
+
+      const { data: pub } = supabase.storage.from('gallery-media').getPublicUrl(path);
+      const nextAbout = { ...aboutForm, founder_photo_url: pub.publicUrl };
+      setAboutForm(nextAbout);
+      showToast('Founder portrait uploaded as WebP! Click "Save About" to publish.', 'success');
+    } catch (err) {
+      showToast(err?.message || 'Could not upload founder portrait.', 'error');
+    } finally {
+      setFounderUploading(false);
+    }
   };
 
   const handleFaqSubmit = async (e) => {
@@ -177,9 +215,103 @@ export default function CmsSiteContentTab() {
             <input type="text" value={aboutForm.heading || ''} onChange={(e) => setAboutForm({ ...aboutForm, heading: e.target.value })} className="min-h-[44px] px-3 rounded border border-outline-strong bg-surface" />
           </label>
           <label className="flex flex-col gap-1">
-            <span className="font-label text-label-sm">Founder Bio</span>
-            <textarea rows={3} value={aboutForm.bio || ''} onChange={(e) => setAboutForm({ ...aboutForm, bio: e.target.value })} className="p-3 rounded border border-outline-strong bg-surface" />
+            <span className="font-label text-label-sm">About Intro Bio</span>
+            <textarea rows={2} value={aboutForm.bio || ''} onChange={(e) => setAboutForm({ ...aboutForm, bio: e.target.value })} className="p-3 rounded border border-outline-strong bg-surface" />
           </label>
+
+          {/* Founder Spotlight Profile & WebP Uploader */}
+          <div className="border border-antique-gold/50 bg-silk-warm/40 rounded-lg p-4 flex flex-col gap-3">
+            <div className="flex items-center justify-between gap-2">
+              <span className="font-label text-label-sm uppercase tracking-wider text-antique-gold-text">
+                Founder Spotlight &amp; Portrait
+              </span>
+              {aboutForm.founder_photo_url && (
+                <button
+                  type="button"
+                  onClick={() => setAboutForm({ ...aboutForm, founder_photo_url: '' })}
+                  className="font-label text-[11px] text-primary hover:underline"
+                >
+                  Use Default Portrait
+                </button>
+              )}
+            </div>
+
+            <div className="flex flex-col sm:flex-row items-start gap-4">
+              <div className="w-24 aspect-[3/4] rounded-md overflow-hidden border-2 border-antique-gold/70 bg-surface-container shrink-0">
+                <img
+                  src={aboutForm.founder_photo_url || '/images/founder.webp'}
+                  alt={aboutForm.founder_name || 'Founder portrait preview'}
+                  className="w-full h-full object-cover object-top"
+                />
+              </div>
+              <div className="flex-1 w-full flex flex-col gap-2.5">
+                <label className="flex flex-col gap-1">
+                  <span className="font-label text-[12px] text-on-surface-muted">Upload Founder Portrait (Auto-WebP → gallery-media)</span>
+                  <input
+                    type="file"
+                    accept="image/webp,image/jpeg,image/png"
+                    disabled={founderUploading}
+                    onChange={(e) => handleFounderPhotoUpload(e.target.files?.[0])}
+                    className="block w-full text-body-sm text-on-surface file:mr-3 file:py-2 file:px-3 file:rounded file:border-0 file:bg-primary file:text-on-primary file:font-label file:text-label-sm hover:file:bg-secondary cursor-pointer disabled:opacity-60"
+                  />
+                </label>
+                {founderUploading && (
+                  <span className="font-label text-[12px] text-primary">Compressing to WebP &amp; uploading...</span>
+                )}
+                <label className="flex flex-col gap-1">
+                  <span className="font-label text-[12px] text-on-surface-muted">Photo URL (leave empty for /images/founder.webp)</span>
+                  <input
+                    type="url"
+                    value={aboutForm.founder_photo_url || ''}
+                    onChange={(e) => setAboutForm({ ...aboutForm, founder_photo_url: e.target.value })}
+                    placeholder="/images/founder.webp"
+                    className="min-h-[40px] px-3 rounded border border-outline-strong bg-surface text-body-sm"
+                  />
+                </label>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <label className="flex flex-col gap-1">
+                <span className="font-label text-label-sm">Founder Name</span>
+                <input
+                  type="text"
+                  value={aboutForm.founder_name || ''}
+                  onChange={(e) => setAboutForm({ ...aboutForm, founder_name: e.target.value })}
+                  placeholder="Mrs. Poonguzhali"
+                  className="min-h-[42px] px-3 rounded border border-outline-strong bg-surface"
+                />
+              </label>
+              <label className="flex flex-col gap-1">
+                <span className="font-label text-label-sm">Founder Role Badge</span>
+                <input
+                  type="text"
+                  value={aboutForm.founder_role || ''}
+                  onChange={(e) => setAboutForm({ ...aboutForm, founder_role: e.target.value })}
+                  placeholder="Founder & Master Saree Draping Artist"
+                  className="min-h-[42px] px-3 rounded border border-outline-strong bg-surface"
+                />
+              </label>
+            </div>
+            <label className="flex flex-col gap-1">
+              <span className="font-label text-label-sm">Personal Bridal Quote</span>
+              <textarea
+                rows={2}
+                value={aboutForm.founder_quote || ''}
+                onChange={(e) => setAboutForm({ ...aboutForm, founder_quote: e.target.value })}
+                className="p-2.5 rounded border border-outline-strong bg-surface text-body-sm"
+              />
+            </label>
+            <label className="flex flex-col gap-1">
+              <span className="font-label text-label-sm">Founder Craftsmanship Bio</span>
+              <textarea
+                rows={3}
+                value={aboutForm.founder_bio || ''}
+                onChange={(e) => setAboutForm({ ...aboutForm, founder_bio: e.target.value })}
+                className="p-2.5 rounded border border-outline-strong bg-surface text-body-sm"
+              />
+            </label>
+          </div>
           <div className="flex flex-col gap-2">
             <span className="font-label text-label-sm">3 Craft Highlight Cards</span>
             {(aboutForm.pillars || []).map((p, idx) => (

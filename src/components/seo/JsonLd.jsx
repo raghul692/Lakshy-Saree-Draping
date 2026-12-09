@@ -16,11 +16,13 @@ export default function JsonLd() {
       telephone: '+91-8946092718',
       address: {
         '@type': 'PostalAddress',
-        addressLocality: 'Chengalpattu',
-        addressRegion: 'TN',
+        streetAddress: 'No. 38, 7th Street, West Anna Nagar, Narayanapuram',
+        addressLocality: 'Pallikaranai, Chennai',
+        addressRegion: 'Tamil Nadu',
+        postalCode: '600100',
         addressCountry: 'IN',
       },
-      areaServed: ['Chengalpattu', 'Chennai', 'Kancheepuram', 'Madurantakam'],
+      areaServed: ['Pallikaranai', 'Chennai', 'Chengalpattu', 'Kancheepuram'],
       openingHoursSpecification: [
         {
           '@type': 'OpeningHoursSpecification',

@@ -47,7 +47,7 @@ const LEGAL_DOCS = {
       },
       {
         heading: '4. Handover & Venue Logistics',
-        body: 'Pre-pleating handover is arranged via studio drop-off/collection in Madurantakam, Chengalpattu or customer-arranged Porter/courier. For on-site bridal draping, please ensure blouse, petticoat, and safety-pin readiness 15 minutes prior to the slot.',
+        body: 'Pre-pleating handover is arranged via studio drop-off/collection at No. 38, 7th Street, West Anna Nagar, Narayanapuram, Pallikaranai, Chennai - 600100 or customer-arranged Porter/courier. For on-site bridal draping, please ensure blouse, petticoat, and safety-pin readiness 15 minutes prior to the slot.',
       },
     ],
   },

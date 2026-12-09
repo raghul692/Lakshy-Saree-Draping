@@ -394,7 +394,7 @@ export default function PublicLayout({ children, showMobileCta = false }) {
               <h3 className="font-label text-label-md uppercase tracking-wider text-antique-gold">Concierge</h3>
               <p className="font-mono text-body-sm text-on-primary/90 tabular-nums">{settings.studio_phone || '8946092718'}</p>
               <p className="font-body text-body-sm text-on-primary/80">
-                Chengalpattu, Kancheepuram &amp; Chennai
+                {settings.studio_address || 'No. 38, 7th Street, West Anna Nagar, Narayanapuram, Pallikaranai, Chennai - 600100'}
               </p>
               <a
                 href={`https://wa.me/${waNum}?text=Hello%20Lakshy%20Saree%20Draping%2C%20I%20would%20like%20to%20enquire%20about%20a%20service.`}

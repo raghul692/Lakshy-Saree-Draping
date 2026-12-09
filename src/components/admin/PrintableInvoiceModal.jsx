@@ -111,7 +111,9 @@ export default function PrintableInvoiceModal({ open, onClose, record }) {
             />
             <div>
               <p className="font-display text-headline-md text-primary leading-tight">Lakshy Saree Draping</p>
-              <p className="font-body text-[12px] text-on-surface-muted">{settings.studio_address}</p>
+              <p className="font-body text-[12px] text-on-surface-muted">
+                {settings.studio_address || 'No. 38, 7th Street, West Anna Nagar, Narayanapuram, Pallikaranai, Chennai - 600100'}
+              </p>
               <p className="font-mono text-[12px] text-on-surface-muted tabular-nums">
                 +91 {settings.studio_phone} · {settings.contact_email}
               </p>

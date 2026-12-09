@@ -209,7 +209,7 @@ export default function PrePleatingStep3() {
                       <div>
                         <span className="font-title text-title-md text-on-surface block">Customer drop-off and collection</span>
                         <span className="font-body text-body-sm text-on-surface-muted">
-                          Drop off and collect your sarees directly at Lakshy Saree Draping Studio, Madurantakam, Chengalpattu.
+                          Drop off and collect your sarees directly at Lakshy Saree Draping Studio, No. 38, 7th Street, West Anna Nagar, Narayanapuram, Pallikaranai, Chennai - 600100.
                         </span>
                       </div>
                     </label>

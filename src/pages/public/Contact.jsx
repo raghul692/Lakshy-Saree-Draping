@@ -11,7 +11,7 @@ export default function Contact() {
   const { settings } = useSiteConfig();
   usePageMeta({
     title: 'Contact & Studio Location | Lakshy Saree Draping',
-    description: 'Reach Mrs. Poonguzhali on WhatsApp or phone for saree pre-pleating and bridal draping enquiries in Chengalpattu and Chennai.',
+    description: 'Reach Mrs. Poonguzhali on WhatsApp or phone for saree pre-pleating and bridal draping enquiries at our Pallikaranai, Chennai studio.',
   });
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
@@ -105,9 +105,9 @@ export default function Contact() {
                 <div>
                   <h2 className="font-label text-label-md uppercase text-on-surface-muted">Studio Address &amp; Map</h2>
                   <p className="font-body text-body-md text-on-surface">
-                    {settings.studio_address || 'Studio Address: Madurantakam, Chengalpattu District, Tamil Nadu (By Appointment)'}
+                    {settings.studio_address || 'No. 38, 7th Street, West Anna Nagar, Narayanapuram, Pallikaranai, Chennai - 600100'}
                   </p>
-                  <p className="font-mono text-body-sm text-on-surface-muted mt-1">Map Coordinates: 12.3727, 79.2715</p>
+                  <p className="font-mono text-body-sm text-on-surface-muted mt-1">Pallikaranai, Chennai - 600100 (By Appointment)</p>
                 </div>
               </div>
               <div className="flex items-start gap-3">
@@ -123,19 +123,19 @@ export default function Contact() {
 
               <div className="rounded overflow-hidden border border-outline bg-surface-container">
                 <iframe
-                  title="Lakshy Saree Draping Location Map (12.3727, 79.2715)"
-                  src="https://maps.google.com/maps?q=12.3727,79.2715&z=15&output=embed"
+                  title="Lakshy Saree Draping Studio Map — Pallikaranai, Chennai"
+                  src="https://maps.google.com/maps?q=No.+38,+7th+Street,+West+Anna+Nagar,+Narayanapuram,+Pallikaranai,+Chennai+600100&z=15&output=embed"
                   className="w-full h-44 border-0"
                   loading="lazy"
                   referrerPolicy="no-referrer-when-downgrade"
                 />
                 <div className="px-3 py-2 border-t border-outline bg-surface flex items-center justify-between gap-2">
-                  <span className="font-mono text-body-sm text-on-surface-muted">12.3727, 79.2715</span>
+                  <span className="font-mono text-body-sm text-on-surface-muted truncate">Pallikaranai, Chennai - 600100</span>
                   <a
-                    href="https://maps.google.com/?q=12.3727,79.2715"
+                    href="https://www.google.com/maps/search/?api=1&query=No.+38,+7th+Street,+West+Anna+Nagar,+Narayanapuram,+Pallikaranai,+Chennai+600100"
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="font-label text-label-sm text-primary hover:underline"
+                    className="font-label text-label-sm text-primary hover:underline shrink-0"
                   >
                     Open in Google Maps
                   </a>
