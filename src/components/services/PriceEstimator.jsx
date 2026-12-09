@@ -126,16 +126,16 @@ export default function PriceEstimator() {
                   type="button"
                   aria-label="Decrease saree count"
                   onClick={() => setSareeCount((c) => Math.max(1, c - 1))}
-                  className="w-9 h-9 rounded border border-outline-strong bg-surface hover:bg-surface-container font-mono"
+                  className="min-w-[44px] min-h-[44px] rounded border border-outline-strong bg-surface hover:bg-surface-container font-mono"
                 >
                   -
                 </button>
-                <span className="font-mono text-title-md text-primary min-w-[2.5rem] text-center">{sareeCount}</span>
+                <span className="font-mono text-title-md text-primary min-w-[2.5rem] text-center tabular-nums">{sareeCount}</span>
                 <button
                   type="button"
                   aria-label="Increase saree count"
                   onClick={() => setSareeCount((c) => Math.min(20, c + 1))}
-                  className="w-9 h-9 rounded border border-outline-strong bg-surface hover:bg-surface-container font-mono"
+                  className="min-w-[44px] min-h-[44px] rounded border border-outline-strong bg-surface hover:bg-surface-container font-mono"
                 >
                   +
                 </button>

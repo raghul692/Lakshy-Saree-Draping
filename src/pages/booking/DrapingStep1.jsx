@@ -4,6 +4,7 @@ import { useBooking } from '../../context/BookingContext';
 import { useSiteConfig } from '../../context/SiteConfigContext';
 import BookingSummarySidebar from '../../components/booking/BookingSummarySidebar';
 import { trackFirstPartyEvent } from '../../lib/analytics';
+import { focusFieldById, isValidBookingPhone, isValidEmail } from '../../lib/validation';
 
 export default function DrapingStep1() {
   const { drDraft, saveDrapingDraft } = useBooking();
@@ -19,32 +20,38 @@ export default function DrapingStep1() {
   const [phone, setPhone] = useState(drDraft.phone || '');
   const [email, setEmail] = useState(drDraft.email || '');
   const [contactMethod, setContactMethod] = useState(drDraft.contactMethod || 'WhatsApp');
-  const [errors, setErrors] = useState({ banner: false, name: false, phone: false });
+  const [errors, setErrors] = useState({ banner: false, name: false, phone: false, email: false });
 
   const handleSubmit = (e) => {
     e.preventDefault();
     if (settings.pause_new_bookings) return;
     const rawDigits = phone.replace(/\D/g, '');
     const digits = cc === '+91' && rawDigits.length === 12 && rawDigits.startsWith('91') ? rawDigits.slice(2) : rawDigits;
-    const phoneValid = cc === '+91' ? /^[6-9]\d{9}$/.test(digits) : digits.length >= 7 && digits.length <= 15;
+    const phoneValid = cc === '+91' ? /^[6-9]\d{9}$/.test(digits) : isValidBookingPhone(digits);
     const nameValid = Boolean(name.trim());
-    const valid = nameValid && phoneValid;
-    setErrors({ banner: !valid, name: !nameValid, phone: !phoneValid });
-    if (valid) {
-      trackFirstPartyEvent('booking_step_completed', { mode: 'draping', step: '1' }, 'bridal-draping');
-      saveDrapingDraft({
-        name: name.trim(),
-        cc,
-        phone: digits,
-        email: email.trim(),
-        contactMethod,
-      });
-      navigate('/booking/draping/step-2');
+    const emailValid = isValidEmail(email, { required: false });
+    const valid = nameValid && phoneValid && emailValid;
+    setErrors({ banner: !valid, name: !nameValid, phone: !phoneValid, email: !emailValid });
+    if (!valid) {
+      focusFieldById(!nameValid ? 'dr-name' : !phoneValid ? 'dr-phone' : 'dr-email');
+      return;
     }
+    trackFirstPartyEvent('booking_step_completed', { mode: 'draping', step: '1' }, 'bridal-draping');
+    saveDrapingDraft({
+      name: name.trim(),
+      cc,
+      phone: digits,
+      email: email.trim(),
+      contactMethod,
+    });
+    navigate('/booking/draping/step-2');
   };
 
   return (
     <div className="min-h-screen flex flex-col bg-background text-on-surface overflow-x-clip">
+      <a href="#main-content" className="skip-to-content">
+        Skip to main content
+      </a>
       <header className="sticky top-0 z-40 bg-surface border-b border-antique-gold/30">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
           <button
@@ -59,7 +66,7 @@ export default function DrapingStep1() {
         </div>
       </header>
 
-      <main className="flex-1 py-8 md:py-12 px-4 sm:px-6">
+      <main id="main-content" className="flex-1 py-8 md:py-12 px-4 sm:px-6">
         <div className="max-w-6xl mx-auto flex flex-col gap-8">
           <div>
             <p className="font-label text-label-md uppercase tracking-[0.2em] text-antique-gold-text mb-1">
@@ -109,7 +116,7 @@ export default function DrapingStep1() {
                 <div role="alert" className="bg-error-container border border-error rounded-lg p-4 flex items-start gap-3">
                   <span className="material-symbols-outlined text-error shrink-0" aria-hidden="true">error</span>
                   <p className="font-body text-body-sm text-on-error-container">
-                    Please enter your full name and a valid mobile number before continuing.
+                    Please enter your full name, a valid mobile number{errors.email ? ', and a valid email address' : ''} before continuing.
                   </p>
                 </div>
               )}
@@ -120,16 +127,25 @@ export default function DrapingStep1() {
                 <label className="flex flex-col gap-1.5">
                   <span className="font-label text-label-md text-on-surface">Full Name *</span>
                   <input
+                    id="dr-name"
                     type="text"
                     required
                     autoComplete="name"
                     aria-invalid={errors.name ? 'true' : undefined}
+                    aria-describedby={errors.name ? 'dr-name-err' : undefined}
                     value={name}
-                    onChange={(e) => setName(e.target.value)}
+                    onChange={(e) => {
+                      setName(e.target.value);
+                      if (errors.name) setErrors((prev) => ({ ...prev, name: false }));
+                    }}
                     placeholder="e.g., Ananya Krishnan"
                     className="w-full min-h-[44px] px-3.5 py-2.5 rounded bg-surface border border-outline-strong text-on-surface font-body text-body-md focus:border-primary focus:ring-1 focus:ring-primary"
                   />
-                  {errors.name && <span className="font-body text-body-sm text-error">Please enter your full name.</span>}
+                  {errors.name && (
+                    <span id="dr-name-err" className="font-body text-body-sm text-error">
+                      Please enter your full name.
+                    </span>
+                  )}
                 </label>
 
                 <label className="flex flex-col gap-1.5">
@@ -148,31 +164,54 @@ export default function DrapingStep1() {
                       <option value="+971">+971 (AE)</option>
                     </select>
                     <input
+                      id="dr-phone"
                       type="tel"
                       inputMode="tel"
                       autoComplete="tel"
                       required
                       aria-invalid={errors.phone ? 'true' : undefined}
+                      aria-describedby={errors.phone ? 'dr-phone-hint dr-phone-err' : 'dr-phone-hint'}
                       value={phone}
-                      onChange={(e) => setPhone(e.target.value)}
+                      onChange={(e) => {
+                        setPhone(e.target.value);
+                        if (errors.phone) setErrors((prev) => ({ ...prev, phone: false }));
+                      }}
                       placeholder="e.g., 98450 12345"
                       className="flex-1 min-w-0 w-full min-h-[44px] px-3.5 py-2.5 rounded-r bg-surface border border-outline-strong text-on-surface font-mono text-mono-md focus:border-primary focus:ring-1 focus:ring-primary"
                     />
                   </div>
-                  {errors.phone && <span className="font-body text-body-sm text-error">Please enter a valid mobile number.</span>}
+                  <span id="dr-phone-hint" className="font-body text-body-sm text-on-surface-muted">
+                    Default +91 requires a valid 10-digit Indian mobile number; international numbers accept 8–15 digits.
+                  </span>
+                  {errors.phone && (
+                    <span id="dr-phone-err" className="font-body text-body-sm text-error">
+                      Please enter a valid mobile number (10 digits for +91, or 8–15 digits for international).
+                    </span>
+                  )}
                 </label>
 
                 <label className="flex flex-col gap-1.5">
                   <span className="font-label text-label-md text-on-surface">Email Address (optional)</span>
                   <input
+                    id="dr-email"
                     type="email"
                     inputMode="email"
                     autoComplete="email"
+                    aria-invalid={errors.email ? 'true' : undefined}
+                    aria-describedby={errors.email ? 'dr-email-err' : undefined}
                     value={email}
-                    onChange={(e) => setEmail(e.target.value)}
+                    onChange={(e) => {
+                      setEmail(e.target.value);
+                      if (errors.email) setErrors((prev) => ({ ...prev, email: false }));
+                    }}
                     placeholder="e.g., priya.sundar@gmail.com"
                     className="w-full min-h-[44px] px-3.5 py-2.5 rounded bg-surface border border-outline-strong text-on-surface font-body text-body-md focus:border-primary focus:ring-1 focus:ring-primary"
                   />
+                  {errors.email && (
+                    <span id="dr-email-err" className="font-body text-body-sm text-error">
+                      Please enter a valid email address or leave this field blank.
+                    </span>
+                  )}
                 </label>
 
                 <fieldset className="flex flex-col gap-2">
@@ -210,9 +249,10 @@ export default function DrapingStep1() {
                   </Link>
                   <button
                     type="submit"
-                    className="min-h-[44px] px-6 py-2.5 inline-flex items-center justify-center rounded bg-primary text-on-primary font-label text-label-lg hover:bg-secondary"
+                    disabled={Boolean(settings.pause_new_bookings)}
+                    className="min-h-[44px] px-6 py-2.5 inline-flex items-center justify-center rounded bg-primary text-on-primary font-label text-label-lg hover:bg-secondary disabled:opacity-50 disabled:cursor-not-allowed"
                   >
-                    Continue to Event Information
+                    {settings.pause_new_bookings ? 'Bookings Temporarily Paused' : 'Continue to Event Information'}
                   </button>
                 </div>
               </form>

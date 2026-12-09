@@ -4,6 +4,7 @@ import { useBooking } from '../../context/BookingContext';
 import { useSiteConfig } from '../../context/SiteConfigContext';
 import BookingSummarySidebar from '../../components/booking/BookingSummarySidebar';
 import SlotAvailabilityPreview from '../../components/booking/SlotAvailabilityPreview';
+import { getTodayIST, focusFieldById } from '../../lib/validation';
 
 export default function PrePleatingStep3() {
   const { ppDraft, savePrePleatingDraft } = useBooking();
@@ -14,7 +15,7 @@ export default function PrePleatingStep3() {
     return <Navigate to="/booking/pre-pleating/step-1" replace />;
   }
 
-  const today = new Date().toISOString().split('T')[0];
+  const today = getTodayIST();
   const [dropoffDate, setDropoffDate] = useState(ppDraft.dropoffDate || '');
   const [readyDate, setReadyDate] = useState(ppDraft.readyDate || '');
   const [eventDate, setEventDate] = useState(ppDraft.eventDate || '');
@@ -40,14 +41,41 @@ export default function PrePleatingStep3() {
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    if (dropoffDate && readyDate && readyDate < dropoffDate) {
+    if (!dropoffDate) {
+      setDateErr('Please choose your preferred customer drop-off date.');
+      focusFieldById('pp-dropoff-date');
+      return;
+    }
+    if (dropoffDate < today) {
+      setDateErr(`Drop-off date cannot be earlier than today (${today} IST).`);
+      focusFieldById('pp-dropoff-date');
+      return;
+    }
+    if (!readyDate) {
+      setDateErr('Please choose your required ready / handover date.');
+      focusFieldById('pp-ready-date');
+      return;
+    }
+    if (readyDate < today) {
+      setDateErr(`Required ready date cannot be earlier than today (${today} IST).`);
+      focusFieldById('pp-ready-date');
+      return;
+    }
+    if (readyDate < dropoffDate) {
       setDateErr('Required ready date cannot be earlier than the drop-off date.');
+      focusFieldById('pp-ready-date');
+      return;
+    }
+    if (eventDate && eventDate < today) {
+      setDateErr(`Optional event date cannot be in the past (${today} IST).`);
+      focusFieldById('pp-event-date');
       return;
     }
     if (availability?.is_blocked) {
       setDateErr(
         `Selected date (${checkTargetDate}) is unavailable: ${availability.block_reason || 'Fully booked / Studio closed'}. Please choose an alternate date.`
       );
+      focusFieldById('pp-ready-date');
       return;
     }
     setDateErr('');
@@ -63,6 +91,9 @@ export default function PrePleatingStep3() {
 
   return (
     <div className="min-h-screen flex flex-col bg-background text-on-surface overflow-x-clip">
+      <a href="#main-content" className="skip-to-content">
+        Skip to main content
+      </a>
       <header className="sticky top-0 z-40 bg-surface border-b border-antique-gold/30">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
           <Link to="/booking/pre-pleating/step-2" className="inline-flex items-center gap-1.5 min-h-[44px] font-label text-label-lg text-primary hover:text-secondary">
@@ -73,7 +104,7 @@ export default function PrePleatingStep3() {
         </div>
       </header>
 
-      <main className="flex-1 py-8 md:py-12 px-4 sm:px-6">
+      <main id="main-content" className="flex-1 py-8 md:py-12 px-4 sm:px-6">
         <div className="max-w-6xl mx-auto flex flex-col gap-8">
           <div>
             <p className="font-label text-label-md uppercase tracking-[0.2em] text-antique-gold-text mb-1">
@@ -113,7 +144,7 @@ export default function PrePleatingStep3() {
                 </ol>
               </nav>
 
-              <form onSubmit={handleSubmit} className="bg-surface border border-outline rounded-lg p-6 md:p-8 flex flex-col gap-6">
+              <form onSubmit={handleSubmit} noValidate className="bg-surface border border-outline rounded-lg p-6 md:p-8 flex flex-col gap-6">
                 <h2 className="font-headline text-headline-md text-on-surface border-b border-outline pb-3">
                   Dates &amp; Handover Method
                 </h2>
@@ -139,9 +170,12 @@ export default function PrePleatingStep3() {
                   <label className="flex flex-col gap-1.5">
                     <span className="font-label text-label-md text-on-surface">Customer Drop-off Date *</span>
                     <input
+                      id="pp-dropoff-date"
                       type="date"
                       required
                       min={today}
+                      aria-invalid={dateErr && (!dropoffDate || dropoffDate < today) ? 'true' : undefined}
+                      aria-describedby={dateErr ? 'pp-date-err' : undefined}
                       value={dropoffDate}
                       onChange={(e) => setDropoffDate(e.target.value)}
                       className="w-full min-h-[44px] px-3.5 py-2.5 rounded bg-surface border border-outline-strong text-on-surface font-mono text-mono-md focus:border-primary focus:ring-1 focus:ring-primary"
@@ -151,9 +185,12 @@ export default function PrePleatingStep3() {
                   <label className="flex flex-col gap-1.5">
                     <span className="font-label text-label-md text-on-surface">Required Ready / Handover Date *</span>
                     <input
+                      id="pp-ready-date"
                       type="date"
                       required
                       min={dropoffDate || today}
+                      aria-invalid={dateErr && (!readyDate || readyDate < today || (dropoffDate && readyDate < dropoffDate)) ? 'true' : undefined}
+                      aria-describedby={dateErr ? 'pp-date-err' : undefined}
                       value={readyDate}
                       onChange={(e) => setReadyDate(e.target.value)}
                       className="w-full min-h-[44px] px-3.5 py-2.5 rounded bg-surface border border-outline-strong text-on-surface font-mono text-mono-md focus:border-primary focus:ring-1 focus:ring-primary"
@@ -162,7 +199,7 @@ export default function PrePleatingStep3() {
                 </div>
 
                 {dateErr && (
-                  <p role="alert" className="font-body text-body-sm text-error bg-error-container border border-error rounded p-3">
+                  <p id="pp-date-err" role="alert" className="font-body text-body-sm text-error bg-error-container border border-error rounded p-3">
                     {dateErr}
                   </p>
                 )}
@@ -186,6 +223,7 @@ export default function PrePleatingStep3() {
                 <label className="flex flex-col gap-1.5">
                   <span className="font-label text-label-md text-on-surface">Event Date (optional)</span>
                   <input
+                    id="pp-event-date"
                     type="date"
                     min={today}
                     value={eventDate}

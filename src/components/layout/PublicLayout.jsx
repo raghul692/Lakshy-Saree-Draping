@@ -126,7 +126,6 @@ export default function PublicLayout({ children, showMobileCta = false }) {
             <Link
               to="/"
               className="flex items-center gap-2.5 min-w-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-md py-1"
-              aria-label="Lakshy Saree Draping Home"
             >
               <img
                 src="/assets/logo/lakshy-logo-transparent.webp"
@@ -144,6 +143,7 @@ export default function PublicLayout({ children, showMobileCta = false }) {
                   SAREE DRAPING
                 </span>
               </span>
+              <span className="sr-only">Home</span>
             </Link>
 
             <nav aria-label="Primary" className="hidden md:flex items-center gap-6">
@@ -210,8 +210,8 @@ export default function PublicLayout({ children, showMobileCta = false }) {
         />
         <div
           ref={drawerRef}
-          role="dialog"
-          aria-modal="true"
+          role={drawerOpen ? 'dialog' : undefined}
+          aria-modal={drawerOpen ? 'true' : undefined}
           aria-label="Mobile navigation"
           className={`absolute inset-y-0 right-0 w-[82vw] max-w-xs bg-surface border-l border-antique-gold/40 shadow-2xl flex flex-col justify-between transition-transform duration-300 ease-out ${
             drawerOpen ? 'translate-x-0' : 'translate-x-full'
@@ -229,7 +229,7 @@ export default function PublicLayout({ children, showMobileCta = false }) {
               type="button"
               onClick={() => setDrawerOpen(false)}
               aria-label="Close menu"
-              className="w-10 h-10 inline-flex items-center justify-center rounded border border-outline bg-surface text-on-surface hover:bg-surface-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+              className="w-11 h-11 inline-flex items-center justify-center rounded border border-outline bg-surface text-on-surface hover:bg-surface-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
             >
               <span className="material-symbols-outlined" aria-hidden="true">close</span>
             </button>

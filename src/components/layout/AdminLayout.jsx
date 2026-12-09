@@ -56,8 +56,8 @@ export default function AdminLayout({ title = 'Lakshy Saree Draping | Admin', ch
   }, []);
 
   const visibleItems = useMemo(() => {
-    const effectiveRole = role || 'owner';
-    return SIDEBAR_ITEMS.filter((item) => item.roles.includes(effectiveRole));
+    if (!role) return [];
+    return SIDEBAR_ITEMS.filter((item) => item.roles.includes(role));
   }, [role]);
 
   const mobileBottomItems = useMemo(() => {
@@ -73,13 +73,16 @@ export default function AdminLayout({ title = 'Lakshy Saree Draping | Admin', ch
         ['/admin/account', 'verified_user', 'Account'],
       ];
     }
-    return [
-      ['/admin/overview', 'dashboard', 'Overview'],
-      ['/admin/bookings', 'list_alt', 'Bookings'],
-      ['/admin/calendar-conflicts', 'calendar_month', 'Calendar'],
-      ['/admin/settings', 'tune', 'Config'],
-      ['/admin/account', 'verified_user', 'Account'],
-    ];
+    if (role === 'owner') {
+      return [
+        ['/admin/overview', 'dashboard', 'Overview'],
+        ['/admin/bookings', 'list_alt', 'Bookings'],
+        ['/admin/calendar-conflicts', 'calendar_month', 'Calendar'],
+        ['/admin/settings', 'tune', 'Config'],
+        ['/admin/account', 'verified_user', 'Account'],
+      ];
+    }
+    return [];
   }, [role]);
 
   const newCount = isOwner ? bookings.filter((b) => !b.archived && b.status === 'New').length : 0;
@@ -177,7 +180,7 @@ export default function AdminLayout({ title = 'Lakshy Saree Draping | Admin', ch
       <header className="no-print lg:hidden sticky top-0 z-40 bg-surface border-b border-outline px-4 h-16 flex items-center justify-between gap-3">
         <div className="flex items-center gap-2.5 min-w-0">
           <img
-            src="/assets/logo/lakshy-logo-mark.png"
+            src="/assets/logo/lakshy-logo-mark.webp"
             alt="Lakshy Saree Draping"
             className="w-9 h-9 rounded object-contain shrink-0 border border-antique-gold/40"
           />

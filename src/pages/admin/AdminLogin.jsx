@@ -67,7 +67,7 @@ export default function AdminLogin() {
         } else if (res.data?.error) {
           setAlert({ icon: 'error', text: res.data.error });
         }
-      }).catch(() => {});
+      }).catch(() => { });
     }
   }, [step, session, method, autoSentForSession, sendEmailOtp]);
 
@@ -145,7 +145,8 @@ export default function AdminLogin() {
     }
 
     if (res.status === 429) {
-      setLockoutSec(900);
+      const retrySec = Number(res.data?.retryAfterSeconds);
+      setLockoutSec(Number.isFinite(retrySec) && retrySec > 0 ? retrySec : 900);
     }
     setAlert({ icon: 'error', text: res.data?.error || 'Verification failed. Check your code and try again.' });
   };
@@ -159,8 +160,11 @@ export default function AdminLogin() {
   };
 
   return (
-    <main id="main-content" className="min-h-screen flex items-center justify-center p-4 bg-background text-on-surface overflow-x-clip">
-      <div className="w-full max-w-md bg-surface border border-outline rounded-lg p-6 sm:p-8 flex flex-col gap-6 shadow-xs">
+    <div className="min-h-screen flex items-center justify-center p-4 bg-background text-on-surface overflow-x-clip">
+      <a href="#main-content" className="skip-to-content">
+        Skip to main content
+      </a>
+      <main id="main-content" className="w-full max-w-md bg-surface border border-outline rounded-lg p-6 sm:p-8 flex flex-col gap-6 shadow-xs">
         <div className="border-b border-outline pb-4 text-center flex flex-col items-center gap-2">
           <img
             src="/assets/logo/lakshy-logo-transparent.webp"
@@ -184,11 +188,10 @@ export default function AdminLogin() {
         {alert && (
           <div
             role="alert"
-            className={`rounded p-3.5 text-body-sm flex items-start gap-2.5 border ${
-              alert.kind === 'info'
+            className={`rounded p-3.5 text-body-sm flex items-start gap-2.5 border ${alert.kind === 'info'
                 ? 'bg-info-container text-on-info-container border-info'
                 : 'bg-error-container text-on-error-container border-error'
-            }`}
+              }`}
           >
             <span className="material-symbols-outlined shrink-0 text-body-lg" aria-hidden="true">
               {alert.icon}
@@ -236,7 +239,7 @@ export default function AdminLogin() {
                   type="button"
                   onClick={() => setShowPass((v) => !v)}
                   aria-label="Show or hide password"
-                  className="absolute right-1 w-10 h-10 flex items-center justify-center text-on-surface-muted hover:text-primary"
+                  className="absolute right-0.5 w-11 h-11 flex items-center justify-center text-on-surface-muted hover:text-primary"
                 >
                   <span className="material-symbols-outlined" aria-hidden="true">
                     {showPass ? 'visibility_off' : 'visibility'}
@@ -258,10 +261,10 @@ export default function AdminLogin() {
 
             <button
               type="submit"
-              disabled={busy}
+              disabled={busy || lockoutSec > 0}
               className="min-h-[44px] w-full rounded bg-primary text-on-primary font-label text-label-lg hover:bg-secondary disabled:opacity-60"
             >
-              {busy ? 'Verifying Credentials...' : 'Continue to Step 2 Verification'}
+              {busy ? 'Verifying Credentials...' : lockoutSec > 0 ? `Locked (${lockoutSec}s)` : 'Continue to Step 2 Verification'}
             </button>
           </form>
         ) : (
@@ -315,8 +318,13 @@ export default function AdminLogin() {
               disabled={busy || lockoutSec > 0}
               className="min-h-[44px] w-full rounded bg-primary text-on-primary font-label text-label-lg hover:bg-secondary disabled:opacity-60"
             >
-              {busy ? 'Confirming Code...' : 'Verify & Unlock Dashboard'}
+              {busy ? 'Confirming Code...' : lockoutSec > 0 ? `Locked (${lockoutSec}s)` : 'Verify & Unlock Dashboard'}
             </button>
+            {lockoutSec > 0 && (
+              <p role="status" className="font-mono text-label-sm text-error text-center tabular-nums">
+                Too many attempts. Retry allowed in {lockoutSec}s ({Math.floor(lockoutSec / 60)}:{String(lockoutSec % 60).padStart(2, '0')}).
+              </p>
+            )}
 
             <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-outline text-body-sm">
               {method === 'email' ? (
@@ -347,7 +355,7 @@ export default function AdminLogin() {
             Return to Lakshy Studio Website
           </Link>
         </div>
-      </div>
-    </main>
+      </main>
+    </div>
   );
 }

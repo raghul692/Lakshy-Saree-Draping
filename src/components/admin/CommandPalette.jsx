@@ -45,22 +45,23 @@ export default function CommandPalette({ open, onClose }) {
 
   const results = useMemo(() => {
     const q = query.trim().toLowerCase();
-    const effectiveRole = role || 'owner';
-    const pages = ADMIN_PAGES.filter(
-      (p) =>
-        p.roles.includes(effectiveRole) &&
-        (!q || p.label.toLowerCase().includes(q) || p.hint.toLowerCase().includes(q))
-    ).map((p) => ({
-      id: `page:${p.path}`,
-      group: 'Navigation',
-      label: p.label,
-      sub: p.hint,
-      icon: p.icon,
-      run: () => {
-        navigate(p.path);
-        onClose();
-      },
-    }));
+    const pages = role
+      ? ADMIN_PAGES.filter(
+          (p) =>
+            p.roles.includes(role) &&
+            (!q || p.label.toLowerCase().includes(q) || p.hint.toLowerCase().includes(q))
+        ).map((p) => ({
+          id: `page:${p.path}`,
+          group: 'Navigation',
+          label: p.label,
+          sub: p.hint,
+          icon: p.icon,
+          run: () => {
+            navigate(p.path);
+            onClose();
+          },
+        }))
+      : [];
 
     const quickActions = isOwner
       ? [

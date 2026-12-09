@@ -4,6 +4,7 @@ import { useBooking } from '../../context/BookingContext';
 import { useSiteConfig } from '../../context/SiteConfigContext';
 import BookingSummarySidebar from '../../components/booking/BookingSummarySidebar';
 import SlotAvailabilityPreview from '../../components/booking/SlotAvailabilityPreview';
+import { getTodayIST, focusFieldById, isValidSareeQty } from '../../lib/validation';
 
 const DRAPE_STYLES = [
   { label: 'Bridal Muhurtham', note: 'Structured Kanjeevaram fold' },
@@ -21,7 +22,7 @@ export default function DrapingStep2() {
     return <Navigate to="/booking/draping/step-1" replace />;
   }
 
-  const today = new Date().toISOString().split('T')[0];
+  const today = getTodayIST();
   const [eventType, setEventType] = useState(drDraft.eventType || 'Wedding');
   const [drapeStyle, setDrapeStyle] = useState(drDraft.drapeStyle || 'Bridal Muhurtham');
   const [eventDate, setEventDate] = useState(drDraft.eventDate || '');
@@ -46,10 +47,31 @@ export default function DrapingStep2() {
 
   const handleSubmit = (e) => {
     e.preventDefault();
+    if (!eventDate) {
+      setBlockErr('Please select your ceremony or event date.');
+      focusFieldById('dr-event-date');
+      return;
+    }
+    if (eventDate < today) {
+      setBlockErr(`Event date cannot be earlier than today (${today} IST).`);
+      focusFieldById('dr-event-date');
+      return;
+    }
     if (availability?.is_blocked) {
       setBlockErr(
         `Event date ${eventDate} is unavailable: ${availability.block_reason || 'Fully booked / Studio blackout'}. Please select another date or message us on WhatsApp.`
       );
+      focusFieldById('dr-event-date');
+      return;
+    }
+    if (!preferredTime) {
+      setBlockErr('Please select your preferred draping start time.');
+      focusFieldById('dr-preferred-time');
+      return;
+    }
+    if (!isValidSareeQty(peopleCount, 30)) {
+      setBlockErr('Please enter a whole number of people requiring draping (1 to 30).');
+      focusFieldById('dr-people-count');
       return;
     }
     setBlockErr('');
@@ -59,7 +81,7 @@ export default function DrapingStep2() {
       eventDate,
       preferredTime,
       muhurthamTime,
-      peopleCount: peopleCount || '1',
+      peopleCount: String(Number(peopleCount)),
       notes: [drapeStyle ? `Style: ${drapeStyle}` : '', notes.trim()].filter(Boolean).join(' · '),
     });
     navigate('/booking/draping/step-3');
@@ -67,6 +89,9 @@ export default function DrapingStep2() {
 
   return (
     <div className="min-h-screen flex flex-col bg-background text-on-surface overflow-x-clip">
+      <a href="#main-content" className="skip-to-content">
+        Skip to main content
+      </a>
       <header className="sticky top-0 z-40 bg-surface border-b border-antique-gold/30">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
           <Link to="/booking/draping/step-1" className="inline-flex items-center gap-1.5 min-h-[44px] font-label text-label-lg text-primary hover:text-secondary">
@@ -77,7 +102,7 @@ export default function DrapingStep2() {
         </div>
       </header>
 
-      <main className="flex-1 py-8 md:py-12 px-4 sm:px-6">
+      <main id="main-content" className="flex-1 py-8 md:py-12 px-4 sm:px-6">
         <div className="max-w-6xl mx-auto flex flex-col gap-8">
           <div>
             <p className="font-label text-label-md uppercase tracking-[0.2em] text-antique-gold-text mb-1">
@@ -113,7 +138,7 @@ export default function DrapingStep2() {
                 </ol>
               </nav>
 
-              <form onSubmit={handleSubmit} className="bg-surface border border-outline rounded-lg p-6 md:p-8 flex flex-col gap-6">
+              <form onSubmit={handleSubmit} noValidate className="bg-surface border border-outline rounded-lg p-6 md:p-8 flex flex-col gap-6">
                 <h2 className="font-headline text-headline-md text-on-surface border-b border-outline pb-3">Occasion, Style &amp; Timing</h2>
 
                 <div className="flex flex-col gap-2">
@@ -160,9 +185,12 @@ export default function DrapingStep2() {
                   <label className="flex flex-col gap-1.5">
                     <span className="font-label text-label-md text-on-surface">Event Date *</span>
                     <input
+                      id="dr-event-date"
                       type="date"
                       required
                       min={today}
+                      aria-invalid={blockErr && (!eventDate || eventDate < today || availability?.is_blocked) ? 'true' : undefined}
+                      aria-describedby={blockErr ? 'dr-step2-err' : undefined}
                       value={eventDate}
                       onChange={(e) => setEventDate(e.target.value)}
                       className="w-full min-h-[44px] px-3.5 py-2.5 rounded bg-surface border border-outline-strong text-on-surface font-mono text-mono-md focus:border-primary focus:ring-1 focus:ring-primary"
@@ -170,7 +198,7 @@ export default function DrapingStep2() {
                   </label>
 
                   {blockErr && (
-                    <div role="alert" className="sm:col-span-2 bg-error-container border border-error rounded p-3.5 text-body-sm text-on-error-container">
+                    <div id="dr-step2-err" role="alert" className="sm:col-span-2 bg-error-container border border-error rounded p-3.5 text-body-sm text-on-error-container">
                       {blockErr}
                     </div>
                   )}
@@ -205,8 +233,11 @@ export default function DrapingStep2() {
                   <label className="flex flex-col gap-1.5">
                     <span className="font-label text-label-md text-on-surface">Preferred Draping Time *</span>
                     <input
+                      id="dr-preferred-time"
                       type="time"
                       required
+                      aria-invalid={blockErr && !preferredTime ? 'true' : undefined}
+                      aria-describedby={blockErr ? 'dr-step2-err' : undefined}
                       value={preferredTime}
                       onChange={(e) => setPreferredTime(e.target.value)}
                       className="w-full min-h-[44px] px-3.5 py-2.5 rounded bg-surface border border-outline-strong text-on-surface font-mono text-mono-md focus:border-primary focus:ring-1 focus:ring-primary"
@@ -227,10 +258,14 @@ export default function DrapingStep2() {
                 <label className="flex flex-col gap-1.5">
                   <span className="font-label text-label-md text-on-surface">Number of People Requiring Draping *</span>
                   <input
+                    id="dr-people-count"
                     type="number"
                     min="1"
                     max="30"
+                    step="1"
                     required
+                    aria-invalid={blockErr && !isValidSareeQty(peopleCount, 30) ? 'true' : undefined}
+                    aria-describedby={blockErr ? 'dr-step2-err' : undefined}
                     value={peopleCount}
                     onChange={(e) => setPeopleCount(e.target.value)}
                     placeholder="e.g., 2"

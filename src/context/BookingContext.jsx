@@ -218,7 +218,9 @@ export function BookingProvider({ children }) {
 
     if (isSupabaseConfigured) {
       const supabase = await getSupabase();
-      if (supabase) {
+        if (!supabase) {
+          throw new Error('Unable to connect to booking service right now. Please try again.');
+        }
         const edgePayload = {
           ref: record.ref,
           service: record.service || 'Saree Service',
@@ -241,78 +243,51 @@ export function BookingProvider({ children }) {
           details: cleanPayload,
         };
 
-        let savedViaEdge = false;
         try {
           const { data: fnData, error: fnErr } = await supabase.functions.invoke('booking-submit', {
             body: edgePayload,
           });
           if (!fnErr && fnData?.ok) {
-            savedViaEdge = true;
             if (fnData.ref) record.ref = fnData.ref;
-          } else if (fnErr) {
+          } else {
             let errBody = fnData;
-            if (!errBody && fnErr.context && typeof fnErr.context.json === 'function') {
+            if (!errBody && fnErr?.context && typeof fnErr.context.json === 'function') {
               errBody = await fnErr.context.json().catch(() => null);
             }
-            const httpStatus = fnErr?.context?.status;
-            if (errBody?.error || (httpStatus && httpStatus >= 400 && httpStatus < 600)) {
-              trackFirstPartyEvent('booking_failed', { mode: resolvedMode, source: 'edge_validation' }, resolvedMode);
-              throw new Error(errBody?.error || `Booking submission rejected (HTTP ${httpStatus}).`);
+            const httpStatus = fnErr?.context?.status || 0;
+            const errMsg =
+              errBody?.error ||
+              (httpStatus >= 500
+                ? 'Our booking server hit a temporary error. Your details are saved locally; please try again shortly.'
+                : httpStatus
+                ? `Booking submission could not be completed (HTTP ${httpStatus}).`
+                : 'Unable to reach our booking server. Check your connection and try again.');
+            const submitErr = new Error(errMsg);
+            submitErr.status = httpStatus;
+            submitErr.code =
+              errBody?.code ||
+              (httpStatus === 409 ? 'SLOT_CONFLICT' : httpStatus === 429 ? 'RATE_LIMITED' : 'SUBMIT_FAILED');
+            if (errBody?.retryAfterSeconds) {
+              submitErr.retryAfterSeconds = Number(errBody.retryAfterSeconds);
             }
+            trackFirstPartyEvent(
+              'booking_failed',
+              { mode: resolvedMode, source: httpStatus ? `http_${httpStatus}` : 'network_error' },
+              resolvedMode
+            );
+            throw submitErr;
           }
         } catch (err) {
-          const msg = String(err?.message || '');
-          if (msg && !msg.includes('FunctionsFetchError') && !msg.includes('Failed to send a request')) {
-            trackFirstPartyEvent('booking_failed', { mode: resolvedMode, source: 'edge_error' }, resolvedMode);
+          if (err?.status || err?.code) {
             throw err;
           }
-        }
-
-        if (!savedViaEdge) {
-          const dbPayload = {
-            ref: record.ref,
-            service: edgePayload.service,
-            service_mode: edgePayload.serviceMode,
-            name: edgePayload.name,
-            cc: edgePayload.cc,
-            phone: edgePayload.phone,
-            email: edgePayload.email,
-            contact_method: edgePayload.contactMethod,
-            date: edgePayload.date,
-            time: edgePayload.time,
-            qty_label: edgePayload.qtyLabel,
-            extra: edgePayload.extra,
-            submitted_at: submittedAt,
-            status: 'New',
-            payment_status: 'Unpaid',
-            archived: false,
-            timeline: initialTimeline,
-            source: 'website',
-            details: cleanPayload,
-          };
-          const { error } = await supabase.from('bookings').insert([dbPayload]);
-          if (error) {
-            trackFirstPartyEvent('booking_failed', { mode: resolvedMode, source: 'db_insert' }, resolvedMode);
-            throw new Error(error.message || 'Unable to submit booking right now.');
-          }
-          supabase.functions
-            .invoke('booking-notify', {
-              body: {
-                type: 'new_booking',
-                ref: record.ref,
-                name: record.name,
-                email: record.email,
-                phone: `${record.cc || '+91'} ${record.phone || ''}`.trim(),
-                service: record.service,
-                date: record.date,
-                extra: record.extra || record.qtyLabel,
-                idempotencyKey: `new_booking_${record.ref}`,
-              },
-            })
-            .catch(() => {});
+          trackFirstPartyEvent('booking_failed', { mode: resolvedMode, source: 'network_error' }, resolvedMode);
+          const netErr = new Error('Unable to reach our booking server right now. Your draft is saved locally.');
+          netErr.status = 0;
+          netErr.code = 'NETWORK_ERROR';
+          throw netErr;
         }
       }
-    }
 
     writeJson(KEYS.LAST_BOOKING, record);
     setLastBooking(record);

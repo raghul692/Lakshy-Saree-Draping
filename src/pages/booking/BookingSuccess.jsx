@@ -76,6 +76,9 @@ export default function BookingSuccess() {
 
   return (
     <div className="min-h-screen flex flex-col bg-background text-on-surface overflow-x-clip">
+      <a href="#main-content" className="skip-to-content">
+        Skip to main content
+      </a>
       <header className="bg-surface border-b border-outline print:hidden">
         <div className="max-w-3xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
           <Link to="/" className="min-h-[44px] inline-flex items-center gap-2.5 font-display text-headline-md text-primary">
@@ -93,12 +96,12 @@ export default function BookingSuccess() {
         </div>
       </header>
 
-      <main className="flex-1 py-10 md:py-16 px-4 sm:px-6 flex items-center justify-center">
+      <main id="main-content" className="flex-1 py-10 md:py-16 px-4 sm:px-6 flex items-center justify-center">
         <div className="max-w-xl w-full bg-surface border border-antique-gold/50 rounded-lg p-6 sm:p-10 flex flex-col gap-6">
           <div className="flex flex-col items-center text-center gap-3">
             <div className="inline-flex items-center justify-center rounded-md bg-[#310A1F] px-3 py-2 border border-antique-gold/45">
               <img
-                src="/assets/logo/lakshy-logo-full.png"
+                src="/assets/logo/lakshy-logo-full.webp"
                 alt="Lakshy Saree Draping"
                 className="h-16 w-auto object-contain"
               />
@@ -125,7 +128,7 @@ export default function BookingSuccess() {
                       type="button"
                       onClick={handleCopyRef}
                       aria-label="Copy booking reference"
-                      className="inline-flex items-center gap-1 px-2 py-1 rounded border border-outline-strong bg-surface text-primary font-label text-label-sm hover:bg-silk-warm"
+                      className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center gap-1 px-3 py-1.5 rounded border border-outline-strong bg-surface text-primary font-label text-label-sm hover:bg-silk-warm"
                     >
                       <span className="material-symbols-outlined text-[16px]" aria-hidden="true">content_copy</span>
                       <span>Copy</span>

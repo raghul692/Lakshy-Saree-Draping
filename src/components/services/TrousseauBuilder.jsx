@@ -195,7 +195,7 @@ export default function TrousseauBuilder() {
                     aria-label={`Decrease ${item.label}`}
                     onClick={() => adjust(item.id, -1)}
                     disabled={q === 0}
-                    className="w-9 h-9 rounded border border-outline-strong bg-surface text-primary font-mono flex items-center justify-center hover:bg-surface-container disabled:opacity-40"
+                    className="min-w-[44px] min-h-[44px] rounded border border-outline-strong bg-surface text-primary font-mono flex items-center justify-center hover:bg-surface-container disabled:opacity-40"
                   >
                     −
                   </button>
@@ -206,7 +206,7 @@ export default function TrousseauBuilder() {
                     type="button"
                     aria-label={`Increase ${item.label}`}
                     onClick={() => adjust(item.id, 1)}
-                    className="w-9 h-9 rounded border border-outline-strong bg-surface text-primary font-mono flex items-center justify-center hover:bg-surface-container"
+                    className="min-w-[44px] min-h-[44px] rounded border border-outline-strong bg-surface text-primary font-mono flex items-center justify-center hover:bg-surface-container"
                   >
                     +
                   </button>

@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import AdminLayout from '../../components/layout/AdminLayout';
 import { getSupabase, isSupabaseConfigured } from '../../lib/supabaseClient';
 import { useToast } from '../../context/ToastContext';
+import { sanitizeHttpUrl } from '../../lib/validation';
 
 const ARTIST_STATUS_FLOW = ['Confirmed', 'En Route', 'Arrived', 'In Progress', 'Completed'];
 
@@ -149,17 +150,20 @@ export default function ArtistSchedule() {
                       <p className="font-body text-on-surface">
                         {[sess.venue_name, sess.venue_address].filter(Boolean).join(' · ') || 'Venue TBD'}
                       </p>
-                      {sess.map_url && (
-                        <a
-                          href={sess.map_url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1 font-label text-label-sm text-primary underline mt-1"
-                        >
-                          <span className="material-symbols-outlined text-[16px]" aria-hidden="true">location_on</span>
-                          <span>Open Venue Map</span>
-                        </a>
-                      )}
+                      {(() => {
+                        const safeMapUrl = sanitizeHttpUrl(sess.map_url);
+                        return safeMapUrl ? (
+                          <a
+                            href={safeMapUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1 font-label text-label-sm text-primary underline mt-1"
+                          >
+                            <span className="material-symbols-outlined text-[16px]" aria-hidden="true">location_on</span>
+                            <span>Open Venue Map</span>
+                          </a>
+                        ) : null;
+                      })()}
                     </div>
                   </div>
 

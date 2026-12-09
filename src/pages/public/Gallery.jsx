@@ -160,7 +160,7 @@ export default function Gallery() {
               e.stopPropagation();
               toggleSave(item.lookKey, item.title);
             }}
-            className={`absolute top-1.5 right-1.5 w-10 h-10 rounded-full flex items-center justify-center backdrop-blur-xs border transition-transform active:scale-90 ${
+            className={`absolute top-1 right-1 min-w-[44px] min-h-[44px] rounded-full flex items-center justify-center backdrop-blur-xs border transition-transform active:scale-90 ${
               saved
                 ? 'bg-primary text-on-primary border-primary shadow-sm'
                 : 'bg-surface/85 text-primary border-antique-gold/40 hover:bg-surface'
@@ -219,7 +219,7 @@ export default function Gallery() {
               <button
                 type="button"
                 onClick={() => setShortlistOpen(true)}
-                className="min-h-[40px] px-4 rounded-full border border-antique-gold bg-silk-warm text-primary font-label text-label-sm inline-flex items-center gap-1.5 hover:bg-gold-container/60 transition-colors"
+                className="min-h-[44px] px-4 rounded-full border border-antique-gold bg-silk-warm text-primary font-label text-label-sm inline-flex items-center gap-1.5 hover:bg-gold-container/60 transition-colors"
               >
                 <span className="material-symbols-outlined text-[18px]" style={{ fontVariationSettings: savedCount > 0 ? "'FILL' 1" : "'FILL' 0" }} aria-hidden="true">
                   bookmark
@@ -245,7 +245,7 @@ export default function Gallery() {
                       setShortlistOpen(true);
                       setSharedKeysBanner([]);
                     }}
-                    className="min-h-[36px] px-3.5 rounded bg-primary text-on-primary font-label text-label-sm hover:bg-secondary"
+                    className="min-h-[44px] px-3.5 rounded bg-primary text-on-primary font-label text-label-sm hover:bg-secondary"
                   >
                     Open Shared Shortlist
                   </button>
@@ -253,9 +253,9 @@ export default function Gallery() {
                     type="button"
                     onClick={() => setSharedKeysBanner([])}
                     aria-label="Dismiss shared shortlist banner"
-                    className="w-8 h-8 rounded flex items-center justify-center text-on-gold-container hover:bg-surface/50"
+                    className="min-w-[44px] min-h-[44px] rounded flex items-center justify-center text-on-gold-container hover:bg-surface/50"
                   >
-                    <span className="material-symbols-outlined text-[18px]">close</span>
+                    <span className="material-symbols-outlined text-[18px]" aria-hidden="true">close</span>
                   </button>
                 </div>
               </div>
@@ -286,19 +286,34 @@ export default function Gallery() {
               role="tablist"
               aria-label="Saree collections"
             >
-              {LOOKBOOK_COLLECTIONS.map((col) => {
+              {LOOKBOOK_COLLECTIONS.map((col, colIdx) => {
                 const active = activeCollection === col;
                 return (
                   <button
                     key={col}
                     type="button"
                     role="tab"
+                    tabIndex={active ? 0 : -1}
                     aria-selected={active}
                     onClick={() => selectCollection(col)}
-                    className={`min-h-[38px] px-3.5 rounded-full font-label text-[12px] sm:text-label-sm whitespace-nowrap transition-colors tabular-nums ${
+                    onKeyDown={(e) => {
+                      const tabs = e.currentTarget.parentElement?.querySelectorAll('[role="tab"]');
+                      if (!tabs || tabs.length === 0) return;
+                      let nextIdx = null;
+                      if (e.key === 'ArrowRight') nextIdx = (colIdx + 1) % LOOKBOOK_COLLECTIONS.length;
+                      else if (e.key === 'ArrowLeft') nextIdx = (colIdx - 1 + LOOKBOOK_COLLECTIONS.length) % LOOKBOOK_COLLECTIONS.length;
+                      else if (e.key === 'Home') nextIdx = 0;
+                      else if (e.key === 'End') nextIdx = LOOKBOOK_COLLECTIONS.length - 1;
+                      if (nextIdx !== null) {
+                        e.preventDefault();
+                        selectCollection(LOOKBOOK_COLLECTIONS[nextIdx]);
+                        tabs[nextIdx]?.focus();
+                      }
+                    }}
+                    className={`min-h-[44px] px-3.5 rounded-full font-label text-[12px] sm:text-label-sm whitespace-nowrap transition-colors tabular-nums ${
                       active
                         ? 'bg-primary text-on-primary shadow-2xs'
-                        : 'bg-surface-container-low border border-outline text-on-surface-muted hover:border-antique-gold hover:text-primary'
+                        : 'bg-surface-container-low border border-outline-strong text-on-surface-muted hover:border-antique-gold hover:text-primary'
                     }`}
                   >
                     {col} ({collectionCounts[col] || 0})
@@ -317,10 +332,10 @@ export default function Gallery() {
                       key={sf.id}
                       type="button"
                       onClick={() => setServiceFilter(sf.id)}
-                      className={`min-h-[32px] px-3 rounded font-label text-[11px] sm:text-[12px] border transition-colors ${
+                      className={`min-h-[44px] px-3.5 rounded font-label text-[11px] sm:text-[12px] border transition-colors ${
                         active
                           ? 'bg-silk-warm border-antique-gold text-primary font-semibold'
-                          : 'bg-surface border-outline text-on-surface-muted hover:text-on-surface'
+                          : 'bg-surface border-outline-strong text-on-surface-muted hover:text-on-surface'
                       }`}
                     >
                       {sf.label}
@@ -330,10 +345,10 @@ export default function Gallery() {
                 <button
                   type="button"
                   onClick={() => setSavedOnly((v) => !v)}
-                  className={`min-h-[32px] px-3 rounded font-label text-[11px] sm:text-[12px] border inline-flex items-center gap-1 transition-colors tabular-nums ${
+                  className={`min-h-[44px] px-3.5 rounded font-label text-[11px] sm:text-[12px] border inline-flex items-center gap-1 transition-colors tabular-nums ${
                     savedOnly
                       ? 'bg-primary text-on-primary border-primary'
-                      : 'bg-surface border-outline text-on-surface-muted hover:text-primary'
+                      : 'bg-surface border-outline-strong text-on-surface-muted hover:text-primary'
                   }`}
                 >
                   <span className="material-symbols-outlined text-[14px]" aria-hidden="true">bookmark</span>
@@ -481,9 +496,9 @@ export default function Gallery() {
             type="button"
             onClick={closeQuickView}
             aria-label="Close quick view"
-            className="w-9 h-9 rounded border border-outline flex items-center justify-center text-on-surface-muted hover:text-primary"
+            className="min-w-[44px] min-h-[44px] rounded border border-outline-strong flex items-center justify-center text-on-surface-muted hover:text-primary"
           >
-            <span className="material-symbols-outlined">close</span>
+            <span className="material-symbols-outlined" aria-hidden="true">close</span>
           </button>
         </div>
 

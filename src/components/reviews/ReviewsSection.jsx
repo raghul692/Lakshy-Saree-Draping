@@ -4,7 +4,7 @@ import { useBooking } from '../../context/BookingContext';
 import { useToast } from '../../context/ToastContext';
 import SkeletonLoader from '../loaders/SkeletonLoader';
 import { trackEvent } from '../../lib/analytics';
-import { acquireBodyScrollLock } from '../../lib/scrollLock';
+import ModalDialog from '../common/ModalDialog';
 import LoadingButton from '../loaders/LoadingButton';
 
 const RATING_LABELS = {
@@ -32,7 +32,7 @@ function StarRow({ rating, size = 'text-[18px]' }) {
   return (
     <div
       role="img"
-      className="inline-flex items-center gap-0.5 text-antique-gold"
+      className="inline-flex items-center gap-0.5 text-[#9C7634]"
       aria-label={`${rating} out of 5 stars`}
     >
       {[1, 2, 3, 4, 5].map((n) => (
@@ -78,49 +78,6 @@ export default function ReviewsSection({ defaultService = 'All', compact = false
   useEffect(() => {
     setServiceFilter(defaultService);
   }, [defaultService]);
-
-  useEffect(() => {
-    if (!modalOpen) return undefined;
-    const releaseScrollLock = acquireBodyScrollLock();
-    const prevFocus = document.activeElement;
-    const dialog = document.querySelector('[role="dialog"][aria-labelledby="write-review-title"]');
-    const getFocusable = () =>
-      dialog
-        ? Array.from(
-            dialog.querySelectorAll(
-              'button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
-            )
-          )
-        : [];
-    const focusables = getFocusable();
-    if (focusables.length > 0) focusables[0].focus();
-
-    const onKeyDown = (e) => {
-      if (e.key === 'Escape') {
-        setModalOpen(false);
-        return;
-      }
-      if (e.key === 'Tab') {
-        const items = getFocusable();
-        if (items.length === 0) return;
-        const first = items[0];
-        const last = items[items.length - 1];
-        if (e.shiftKey && document.activeElement === first) {
-          e.preventDefault();
-          last.focus();
-        } else if (!e.shiftKey && document.activeElement === last) {
-          e.preventDefault();
-          first.focus();
-        }
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => {
-      releaseScrollLock();
-      window.removeEventListener('keydown', onKeyDown);
-      if (prevFocus && typeof prevFocus.focus === 'function') prevFocus.focus();
-    };
-  }, [modalOpen]);
 
   const normalizedRef = bookingRef.trim().toUpperCase();
   const isVerifiedRef = Boolean(normalizedRef && getBookingByRef(normalizedRef));
@@ -423,7 +380,7 @@ export default function ReviewsSection({ defaultService = 'All', compact = false
                     type="button"
                     onClick={() => scrollByCard(-1)}
                     aria-label="Previous review"
-                    className="w-10 h-10 rounded-full border border-antique-gold/60 bg-surface text-primary flex items-center justify-center hover:bg-silk-warm transition-colors"
+                    className="min-w-[44px] min-h-[44px] rounded-full border border-antique-gold/60 bg-surface text-primary flex items-center justify-center hover:bg-silk-warm transition-colors"
                   >
                     <span className="material-symbols-outlined text-title-md" aria-hidden="true">arrow_back</span>
                   </button>
@@ -431,7 +388,7 @@ export default function ReviewsSection({ defaultService = 'All', compact = false
                     type="button"
                     onClick={() => scrollByCard(1)}
                     aria-label="Next review"
-                    className="w-10 h-10 rounded-full border border-antique-gold/60 bg-surface text-primary flex items-center justify-center hover:bg-silk-warm transition-colors"
+                    className="min-w-[44px] min-h-[44px] rounded-full border border-antique-gold/60 bg-surface text-primary flex items-center justify-center hover:bg-silk-warm transition-colors"
                   >
                     <span className="material-symbols-outlined text-title-md" aria-hidden="true">arrow_forward</span>
                   </button>
@@ -460,7 +417,7 @@ export default function ReviewsSection({ defaultService = 'All', compact = false
                 onMouseLeave={() => {
                   dragRef.current.down = false;
                 }}
-                className="flex gap-5 overflow-x-auto snap-x snap-mandatory scroll-smooth no-scrollbar py-2 cursor-grab active:cursor-grabbing select-none"
+                className="flex gap-5 overflow-x-auto snap-x snap-mandatory scroll-smooth no-scrollbar py-2 cursor-grab active:cursor-grabbing"
               >
                 {filteredReviews.map((rev) => (
                   <div key={rev.id} className="snap-start shrink-0 flex">
@@ -470,81 +427,99 @@ export default function ReviewsSection({ defaultService = 'All', compact = false
               </div>
 
               {/* Dot Indicators */}
-              {filteredReviews.length > 1 && (
-                <div className="flex items-center justify-center gap-1.5 pt-1" role="tablist" aria-label="Review slides">
-                  {filteredReviews.slice(0, 12).map((rev, idx) => (
-                    <button
-                      key={rev.id}
-                      type="button"
-                      role="tab"
-                      aria-selected={activeSlide === idx}
-                      aria-label={`Go to review ${idx + 1}`}
-                      onClick={() => scrollToSlide(idx)}
-                      className={`h-2 rounded-full transition-all ${
-                        activeSlide === idx ? 'w-6 bg-primary' : 'w-2 bg-outline-strong hover:bg-antique-gold'
-                      }`}
-                    />
-                  ))}
-                </div>
-              )}
+              {filteredReviews.length > 1 && (() => {
+                const slides = filteredReviews.slice(0, 12);
+                return (
+                  <div className="flex items-center justify-center gap-1 pt-1" role="tablist" aria-label="Review slides">
+                    {slides.map((rev, idx) => (
+                      <button
+                        key={rev.id}
+                        type="button"
+                        role="tab"
+                        tabIndex={activeSlide === idx ? 0 : -1}
+                        aria-selected={activeSlide === idx}
+                        aria-label={`Go to review ${idx + 1}`}
+                        onClick={() => scrollToSlide(idx)}
+                        onKeyDown={(e) => {
+                          const tabs = e.currentTarget.parentElement?.querySelectorAll('[role="tab"]');
+                          if (!tabs || tabs.length === 0) return;
+                          let nextIdx = null;
+                          if (e.key === 'ArrowRight') nextIdx = (idx + 1) % slides.length;
+                          else if (e.key === 'ArrowLeft') nextIdx = (idx - 1 + slides.length) % slides.length;
+                          else if (e.key === 'Home') nextIdx = 0;
+                          else if (e.key === 'End') nextIdx = slides.length - 1;
+                          if (nextIdx !== null) {
+                            e.preventDefault();
+                            scrollToSlide(nextIdx);
+                            tabs[nextIdx]?.focus();
+                          }
+                        }}
+                        className="min-w-[44px] min-h-[44px] inline-flex items-center justify-center group"
+                      >
+                        <span
+                          aria-hidden="true"
+                          className={`h-2 rounded-full transition-all block ${
+                            activeSlide === idx ? 'w-6 bg-primary' : 'w-2 bg-outline-strong group-hover:bg-antique-gold'
+                          }`}
+                        />
+                      </button>
+                    ))}
+                  </div>
+                );
+              })()}
             </div>
           );
         })()}
       </div>
 
       {/* Write a Review Modal */}
-      {modalOpen && (
-        <div
-          className="fixed inset-0 z-50 bg-on-surface/60 backdrop-blur-xs flex items-center justify-center p-4"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="write-review-title"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setModalOpen(false);
-          }}
-        >
-          <div className="bg-surface border border-antique-gold/60 rounded-lg max-w-lg w-full max-h-[90dvh] overflow-y-auto p-6 sm:p-8 flex flex-col gap-5">
-            <div className="flex items-center justify-between gap-3 border-b border-outline pb-3">
-              <div>
-                <span className="font-label text-label-sm uppercase tracking-widest text-antique-gold-text block">
-                  Share Your Experience
-                </span>
-                <h3 id="write-review-title" className="font-headline text-headline-md text-on-surface">
-                  Write a Boutique Review
-                </h3>
-              </div>
-              <button
-                type="button"
-                onClick={() => setModalOpen(false)}
-                aria-label="Close review modal"
-                className="w-10 h-10 rounded border border-outline flex items-center justify-center text-on-surface-muted hover:text-primary"
-              >
-                <span className="material-symbols-outlined" aria-hidden="true">close</span>
-              </button>
-            </div>
+      <ModalDialog
+        open={modalOpen}
+        onClose={() => setModalOpen(false)}
+        titleId="write-review-title"
+        maxWidthClass="max-w-lg"
+      >
+        <div className="flex items-center justify-between gap-3 border-b border-outline pb-3">
+          <div>
+            <span className="font-label text-label-sm uppercase tracking-widest text-antique-gold-text block">
+              Share Your Experience
+            </span>
+            <h3 id="write-review-title" className="font-headline text-headline-md text-on-surface">
+              Write a Boutique Review
+            </h3>
+          </div>
+          <button
+            type="button"
+            onClick={() => setModalOpen(false)}
+            aria-label="Close review modal"
+            className="min-w-[44px] min-h-[44px] rounded border border-outline-strong flex items-center justify-center text-on-surface-muted hover:text-primary"
+          >
+            <span className="material-symbols-outlined" aria-hidden="true">close</span>
+          </button>
+        </div>
 
-            {formErr && (
-              <div role="alert" className="bg-error-container border border-error rounded p-3 text-body-sm text-on-error-container">
-                {formErr}
-              </div>
-            )}
+        {formErr && (
+          <div role="alert" className="bg-error-container border border-error rounded p-3 text-body-sm text-on-error-container">
+            {formErr}
+          </div>
+        )}
 
-            <form onSubmit={handleSubmit} className="flex flex-col gap-4" noValidate>
-              <div>
-                <span className="font-label text-label-md text-on-surface block mb-1.5">Your Rating *</span>
-                <div className="flex items-center gap-2">
-                  <div className="flex items-center gap-1" onMouseLeave={() => setHoverRating(0)}>
-                    {[1, 2, 3, 4, 5].map((star) => {
-                      const active = star <= (hoverRating || rating);
-                      return (
-                        <button
-                          key={star}
-                          type="button"
-                          onMouseEnter={() => setHoverRating(star)}
-                          onClick={() => setRating(star)}
-                          aria-label={`Rate ${star} stars`}
-                          className="p-1 text-antique-gold transition-transform hover:scale-110"
-                        >
+        <form onSubmit={handleSubmit} className="flex flex-col gap-4" noValidate>
+          <div>
+            <span className="font-label text-label-md text-on-surface block mb-1.5">Your Rating *</span>
+            <div className="flex items-center gap-2">
+              <div className="flex items-center gap-1" onMouseLeave={() => setHoverRating(0)}>
+                {[1, 2, 3, 4, 5].map((star) => {
+                  const active = star <= (hoverRating || rating);
+                  return (
+                    <button
+                      key={star}
+                      type="button"
+                      onMouseEnter={() => setHoverRating(star)}
+                      onClick={() => setRating(star)}
+                      aria-label={`Rate ${star} stars`}
+                      className="min-w-[44px] min-h-[44px] inline-flex items-center justify-center text-[#9C7634] transition-transform hover:scale-110"
+                    >
                           <span
                             className="material-symbols-outlined text-[28px]"
                             style={{ fontVariationSettings: active ? "'FILL' 1" : "'FILL' 0" }}
@@ -656,9 +631,7 @@ export default function ReviewsSection({ defaultService = 'All', compact = false
                 </LoadingButton>
               </div>
             </form>
-          </div>
-        </div>
-      )}
+      </ModalDialog>
     </section>
   );
 }

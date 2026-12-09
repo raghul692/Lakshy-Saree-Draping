@@ -5,6 +5,7 @@ import { useSiteConfig } from '../../context/SiteConfigContext';
 import BookingSummarySidebar from '../../components/booking/BookingSummarySidebar';
 import TopProgressBar from '../../components/loaders/TopProgressBar';
 import { trackFirstPartyEvent } from '../../lib/analytics';
+import { focusFieldById, isValidBookingPhone, isValidEmail } from '../../lib/validation';
 
 export default function PrePleatingStep1() {
   const { ppDraft, savePrePleatingDraft } = useBooking();
@@ -20,32 +21,38 @@ export default function PrePleatingStep1() {
   const [phone, setPhone] = useState(ppDraft.phone || '');
   const [email, setEmail] = useState(ppDraft.email || '');
   const [contactMethod, setContactMethod] = useState(ppDraft.contactMethod || 'WhatsApp');
-  const [errors, setErrors] = useState({ banner: false, name: false, phone: false });
+  const [errors, setErrors] = useState({ banner: false, name: false, phone: false, email: false });
 
   const handleSubmit = (e) => {
     e.preventDefault();
     if (settings.pause_new_bookings) return;
     const rawDigits = phone.replace(/\D/g, '');
     const digits = cc === '+91' && rawDigits.length === 12 && rawDigits.startsWith('91') ? rawDigits.slice(2) : rawDigits;
-    const phoneValid = cc === '+91' ? /^[6-9]\d{9}$/.test(digits) : digits.length >= 7 && digits.length <= 15;
+    const phoneValid = cc === '+91' ? /^[6-9]\d{9}$/.test(digits) : isValidBookingPhone(digits);
     const nameValid = Boolean(name.trim());
-    const valid = nameValid && phoneValid;
-    setErrors({ banner: !valid, name: !nameValid, phone: !phoneValid });
-    if (valid) {
-      trackFirstPartyEvent('booking_step_completed', { mode: 'pre-pleating', step: '1' }, 'pre-pleating');
-      savePrePleatingDraft({
-        name: name.trim(),
-        cc,
-        phone: digits,
-        email: email.trim(),
-        contactMethod,
-      });
-      navigate('/booking/pre-pleating/step-2');
+    const emailValid = isValidEmail(email, { required: false });
+    const valid = nameValid && phoneValid && emailValid;
+    setErrors({ banner: !valid, name: !nameValid, phone: !phoneValid, email: !emailValid });
+    if (!valid) {
+      focusFieldById(!nameValid ? 'pp-name' : !phoneValid ? 'pp-phone' : 'pp-email');
+      return;
     }
+    trackFirstPartyEvent('booking_step_completed', { mode: 'pre-pleating', step: '1' }, 'pre-pleating');
+    savePrePleatingDraft({
+      name: name.trim(),
+      cc,
+      phone: digits,
+      email: email.trim(),
+      contactMethod,
+    });
+    navigate('/booking/pre-pleating/step-2');
   };
 
   return (
     <div className="min-h-screen flex flex-col bg-background text-on-surface overflow-x-clip">
+      <a href="#main-content" className="skip-to-content">
+        Skip to main content
+      </a>
       <header className="sticky top-0 z-40 bg-surface border-b border-antique-gold/30">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
           <button
@@ -60,7 +67,7 @@ export default function PrePleatingStep1() {
         </div>
       </header>
 
-      <main className="flex-1 py-8 md:py-12 px-4 sm:px-6">
+      <main id="main-content" className="flex-1 py-8 md:py-12 px-4 sm:px-6">
         <div className="max-w-6xl mx-auto flex flex-col gap-8">
           <div>
             <p className="font-label text-label-md uppercase tracking-[0.2em] text-antique-gold-text mb-1">
@@ -115,7 +122,7 @@ export default function PrePleatingStep1() {
                 <div role="alert" className="bg-error-container border border-error rounded-lg p-4 flex items-start gap-3">
                   <span className="material-symbols-outlined text-error shrink-0" aria-hidden="true">error</span>
                   <p className="font-body text-body-sm text-on-error-container">
-                    Please enter your full name and a valid 10-digit Indian mobile number.
+                    Please enter your full name, a valid mobile number{errors.email ? ', and a valid email address' : ''}.
                   </p>
                 </div>
               )}
@@ -126,16 +133,25 @@ export default function PrePleatingStep1() {
                 <label className="flex flex-col gap-1.5">
                   <span className="font-label text-label-md text-on-surface">Full Name *</span>
                   <input
+                    id="pp-name"
                     type="text"
                     required
                     autoComplete="name"
                     aria-invalid={errors.name ? 'true' : undefined}
+                    aria-describedby={errors.name ? 'pp-name-err' : undefined}
                     value={name}
-                    onChange={(e) => setName(e.target.value)}
+                    onChange={(e) => {
+                      setName(e.target.value);
+                      if (errors.name) setErrors((prev) => ({ ...prev, name: false }));
+                    }}
                     placeholder="e.g., Meera Sundaram"
                     className="w-full min-h-[44px] px-3.5 py-2.5 rounded bg-surface border border-outline-strong text-on-surface font-body text-body-md focus:border-primary focus:ring-1 focus:ring-primary"
                   />
-                  {errors.name && <span className="font-body text-body-sm text-error">Please enter your full name.</span>}
+                  {errors.name && (
+                    <span id="pp-name-err" className="font-body text-body-sm text-error">
+                      Please enter your full name.
+                    </span>
+                  )}
                 </label>
 
                 <label className="flex flex-col gap-1.5">
@@ -154,34 +170,54 @@ export default function PrePleatingStep1() {
                       <option value="+971">+971 (AE)</option>
                     </select>
                     <input
+                      id="pp-phone"
                       type="tel"
                       inputMode="tel"
                       autoComplete="tel"
                       required
                       aria-invalid={errors.phone ? 'true' : undefined}
+                      aria-describedby={errors.phone ? 'pp-phone-hint pp-phone-err' : 'pp-phone-hint'}
                       value={phone}
-                      onChange={(e) => setPhone(e.target.value)}
+                      onChange={(e) => {
+                        setPhone(e.target.value);
+                        if (errors.phone) setErrors((prev) => ({ ...prev, phone: false }));
+                      }}
                       placeholder="e.g., 98765 43210"
                       className="flex-1 min-w-0 w-full min-h-[44px] px-3.5 py-2.5 rounded-r bg-surface border border-outline-strong text-on-surface font-mono text-mono-md focus:border-primary focus:ring-1 focus:ring-primary"
                     />
                   </div>
-                  <span className="font-body text-body-sm text-on-surface-muted">
-                    Default +91 requires a valid 10-digit Indian mobile number; international numbers accept 7–15 digits.
+                  <span id="pp-phone-hint" className="font-body text-body-sm text-on-surface-muted">
+                    Default +91 requires a valid 10-digit Indian mobile number; international numbers accept 8–15 digits.
                   </span>
-                  {errors.phone && <span className="font-body text-body-sm text-error">Please enter a valid mobile number.</span>}
+                  {errors.phone && (
+                    <span id="pp-phone-err" className="font-body text-body-sm text-error">
+                      Please enter a valid mobile number (10 digits for +91, or 8–15 digits for international).
+                    </span>
+                  )}
                 </label>
 
                 <label className="flex flex-col gap-1.5">
                   <span className="font-label text-label-md text-on-surface">Email Address (optional)</span>
                   <input
+                    id="pp-email"
                     type="email"
                     inputMode="email"
                     autoComplete="email"
+                    aria-invalid={errors.email ? 'true' : undefined}
+                    aria-describedby={errors.email ? 'pp-email-err' : undefined}
                     value={email}
-                    onChange={(e) => setEmail(e.target.value)}
+                    onChange={(e) => {
+                      setEmail(e.target.value);
+                      if (errors.email) setErrors((prev) => ({ ...prev, email: false }));
+                    }}
                     placeholder="e.g., priya.sundar@gmail.com"
                     className="w-full min-h-[44px] px-3.5 py-2.5 rounded bg-surface border border-outline-strong text-on-surface font-body text-body-md focus:border-primary focus:ring-1 focus:ring-primary"
                   />
+                  {errors.email && (
+                    <span id="pp-email-err" className="font-body text-body-sm text-error">
+                      Please enter a valid email address or leave this field blank.
+                    </span>
+                  )}
                 </label>
 
                 <fieldset className="flex flex-col gap-2">
@@ -219,9 +255,10 @@ export default function PrePleatingStep1() {
                   </Link>
                   <button
                     type="submit"
-                    className="min-h-[44px] px-6 py-2.5 inline-flex items-center justify-center rounded bg-primary text-on-primary font-label text-label-lg hover:bg-secondary"
+                    disabled={Boolean(settings.pause_new_bookings)}
+                    className="min-h-[44px] px-6 py-2.5 inline-flex items-center justify-center rounded bg-primary text-on-primary font-label text-label-lg hover:bg-secondary disabled:opacity-50 disabled:cursor-not-allowed"
                   >
-                    Continue to Saree Details
+                    {settings.pause_new_bookings ? 'Bookings Temporarily Paused' : 'Continue to Saree Details'}
                   </button>
                 </div>
               </form>

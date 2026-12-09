@@ -15,7 +15,7 @@ export default function FullScreenLoader({ isVisible = true, message = 'Lakshy S
           className="absolute -inset-1.5 rounded-full border border-antique-gold/30 animate-pulse motion-reduce:animate-none"
         />
         <img
-          src="/assets/logo/lakshy-logo-mark.png"
+          src="/assets/logo/lakshy-logo-mark.webp"
           alt=""
           className="w-full h-full object-contain rounded-full"
         />

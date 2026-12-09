@@ -70,7 +70,7 @@ export default function HeroHotspots() {
               onMouseEnter={() => {
                 if (window.matchMedia?.('(pointer: fine)').matches) setActiveId(spot.id);
               }}
-              className="group/pin relative w-8 h-8 rounded-full flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-antique-gold"
+              className="group/pin relative min-w-[44px] min-h-[44px] rounded-full flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-antique-gold"
             >
               <span
                 aria-hidden="true"
@@ -98,9 +98,9 @@ export default function HeroHotspots() {
                     type="button"
                     aria-label="Close hotspot detail"
                     onClick={() => setActiveId(null)}
-                    className="text-on-surface-muted hover:text-primary leading-none text-body-sm"
+                    className="min-w-[44px] min-h-[44px] -mt-2 -mr-2 inline-flex items-center justify-center text-on-surface-muted hover:text-primary"
                   >
-                    ✕
+                    <span className="material-symbols-outlined text-[18px]" aria-hidden="true">close</span>
                   </button>
                 </div>
                 <p className="font-body text-[12px] text-on-surface-muted leading-snug mb-2.5">

@@ -1,18 +1,32 @@
 import React, { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { useBooking } from '../../context/BookingContext';
 
 export default function ErrorRecovery() {
-  const [journey, setJourney] = useState('pre');
-  const [retried, setRetried] = useState(false);
+  const [searchParams] = useSearchParams();
+  const navigate = useNavigate();
+  const { ppDraft, drDraft } = useBooking();
+  const initialJourney = searchParams.get('journey') === 'drape' || (!ppDraft?.dropoffDate && drDraft?.eventDate) ? 'drape' : 'pre';
+  const [journey, setJourney] = useState(initialJourney);
 
   const isPre = journey === 'pre';
+  const activeDraft = isPre ? ppDraft : drDraft;
+  const hasSavedDraft = Boolean(activeDraft?.name && activeDraft?.phone);
   const reviewPath = isPre ? '/booking/pre-pleating/step-4' : '/booking/draping/step-4';
+  const fallbackStepPath = isPre ? '/booking/pre-pleating/step-1' : '/booking/draping/step-1';
+
+  const handleRetry = () => {
+    navigate(hasSavedDraft ? reviewPath : fallbackStepPath);
+  };
 
   return (
     <div className="min-h-screen flex flex-col bg-background text-on-surface overflow-x-clip">
+      <a href="#main-content" className="skip-to-content">
+        Skip to main content
+      </a>
       <header className="bg-surface border-b border-outline">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
-          <Link to={reviewPath} className="inline-flex items-center gap-1.5 min-h-[44px] font-label text-label-lg text-primary hover:text-secondary">
+          <Link to={hasSavedDraft ? reviewPath : fallbackStepPath} className="inline-flex items-center gap-1.5 min-h-[44px] font-label text-label-lg text-primary hover:text-secondary">
             <span className="material-symbols-outlined text-title-md" aria-hidden="true">arrow_back</span>
             <span>Back to Review</span>
           </Link>
@@ -20,7 +34,7 @@ export default function ErrorRecovery() {
         </div>
       </header>
 
-      <main className="flex-1 py-10 md:py-16 px-4 sm:px-6 flex items-center justify-center">
+      <main id="main-content" className="flex-1 py-10 md:py-16 px-4 sm:px-6 flex items-center justify-center">
         <div className="max-w-xl w-full flex flex-col gap-6">
           <div className="flex flex-wrap justify-center gap-2">
             <button
@@ -63,26 +77,26 @@ export default function ErrorRecovery() {
               </p>
             </div>
 
-            {retried && (
+            {hasSavedDraft && (
               <div className="bg-info-container border border-outline rounded p-4 text-body-sm text-on-info-container">
-                Retrying submission... Please return to Review to confirm your consent checkbox and submit, or message us directly on WhatsApp.
+                Saved draft detected for <strong>{activeDraft.name}</strong>. Click Retry Submission below to return directly to your Review screen and re-submit.
               </div>
             )}
 
             <div className="flex flex-col gap-3 pt-2">
               <button
                 type="button"
-                onClick={() => setRetried(true)}
+                onClick={handleRetry}
                 className="min-h-[44px] w-full inline-flex items-center justify-center gap-2 px-6 py-3 rounded bg-primary text-on-primary font-label text-label-lg hover:bg-secondary"
               >
                 <span className="material-symbols-outlined text-title-md" aria-hidden="true">refresh</span>
-                <span>Retry Submission</span>
+                <span>{hasSavedDraft ? 'Retry Submission' : 'Start New Request'}</span>
               </button>
               <Link
-                to={reviewPath}
+                to={hasSavedDraft ? reviewPath : fallbackStepPath}
                 className="min-h-[44px] w-full inline-flex items-center justify-center px-6 py-3 rounded border border-outline-strong bg-surface text-primary font-label text-label-lg hover:bg-surface-container"
               >
-                Return to Review
+                {hasSavedDraft ? 'Return to Review' : 'Open Booking Step 1'}
               </Link>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
                 <a

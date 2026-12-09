@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import ModalDialog from '../common/ModalDialog';
 import { getSupabase, isSupabaseConfigured } from '../../lib/supabaseClient';
 import { useToast } from '../../context/ToastContext';
+import { sanitizeHttpUrl } from '../../lib/validation';
 
 const SESSION_STATUSES = ['Scheduled', 'Confirmed', 'En Route', 'Arrived', 'In Progress', 'Completed', 'Cancelled'];
 
@@ -267,14 +268,17 @@ export default function BridalSessionsPanel({ bookingId, bookingRef, defaultDate
                     {(sess.venue_name || sess.venue_address) && (
                       <p className="font-body text-[12px] text-on-surface-muted">
                         {[sess.venue_name, sess.venue_address].filter(Boolean).join(' · ')}
-                        {sess.map_url && (
-                          <>
-                            {' · '}
-                            <a href={sess.map_url} target="_blank" rel="noopener noreferrer" className="text-primary underline">
-                              Map Link
-                            </a>
-                          </>
-                        )}
+                        {(() => {
+                          const safeMapUrl = sanitizeHttpUrl(sess.map_url);
+                          return safeMapUrl ? (
+                            <>
+                              {' · '}
+                              <a href={safeMapUrl} target="_blank" rel="noopener noreferrer" className="text-primary underline">
+                                Map Link
+                              </a>
+                            </>
+                          ) : null;
+                        })()}
                       </p>
                     )}
                     {sess.prep_notes && (

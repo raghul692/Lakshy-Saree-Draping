@@ -149,17 +149,19 @@ export default function JourneyScrollytelling({ steps = [] }) {
             {(steps || []).map((s, idx) => {
               const isActive = idx === activeIndex;
               return (
-                <div
+                <button
                   key={s.num}
+                  type="button"
                   data-journey-step={idx}
+                  aria-pressed={isActive}
                   onClick={() => setActiveIndex(idx)}
-                  className={`rounded-lg border p-6 flex flex-col gap-3 transition-all duration-300 cursor-pointer md:min-h-[180px] justify-center ${
+                  className={`w-full text-left rounded-lg border p-6 flex flex-col gap-3 transition-all duration-300 cursor-pointer md:min-h-[180px] justify-center ${
                     isActive
                       ? 'bg-silk-warm/50 border-antique-gold shadow-sm'
-                      : 'bg-background border-outline hover:border-antique-gold/60'
+                      : 'bg-background border-outline-strong hover:border-antique-gold/60'
                   }`}
                 >
-                  <div className="flex items-center justify-between">
+                  <div className="w-full flex items-center justify-between">
                     <span className="font-mono text-title-md text-antique-gold-text">{s.num}</span>
                     <span className="material-symbols-outlined text-primary" aria-hidden="true">
                       {s.icon}
@@ -168,7 +170,7 @@ export default function JourneyScrollytelling({ steps = [] }) {
                   <h3 className="font-headline text-headline-md text-on-surface">{s.title}</h3>
                   <span className="font-label text-label-sm text-antique-gold-text">{s.badge}</span>
                   <p className="font-body text-body-sm text-on-surface-muted">{s.desc}</p>
-                </div>
+                </button>
               );
             })}
           </div>

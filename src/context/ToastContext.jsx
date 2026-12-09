@@ -29,11 +29,19 @@ export function ToastProvider({ children }) {
             const styles =
               t.variant === 'error'
                 ? 'bg-error-container text-on-error-container border-error'
+                : t.variant === 'warning'
+                ? 'bg-warning-container text-on-warning-container border-warning'
                 : t.variant === 'info'
                 ? 'bg-info-container text-on-info-container border-info'
                 : 'bg-plum-deep text-on-primary border-antique-gold';
             const icon =
-              t.variant === 'error' ? 'error' : t.variant === 'info' ? 'info' : 'check_circle';
+              t.variant === 'error'
+                ? 'error'
+                : t.variant === 'warning'
+                ? 'warning'
+                : t.variant === 'info'
+                ? 'info'
+                : 'check_circle';
 
             return (
               <div
@@ -51,7 +59,7 @@ export function ToastProvider({ children }) {
                   type="button"
                   onClick={() => dismiss(t.id)}
                   aria-label="Dismiss notification"
-                  className="opacity-75 hover:opacity-100 shrink-0"
+                  className="min-w-[44px] min-h-[44px] -my-2 -mr-2 inline-flex items-center justify-center opacity-80 hover:opacity-100 shrink-0"
                 >
                   <span className="material-symbols-outlined text-[18px]" aria-hidden="true">close</span>
                 </button>

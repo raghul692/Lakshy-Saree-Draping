@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Link, useNavigate, Navigate } from 'react-router-dom';
 import { useBooking } from '../../context/BookingContext';
 import BookingSummarySidebar from '../../components/booking/BookingSummarySidebar';
+import { getTodayIST, focusFieldById } from '../../lib/validation';
 
 export default function DrapingStep3() {
   const { drDraft, saveDrapingDraft } = useBooking();
@@ -11,6 +12,7 @@ export default function DrapingStep3() {
     return <Navigate to="/booking/draping/step-1" replace />;
   }
 
+  const today = getTodayIST();
   const [venueName, setVenueName] = useState(drDraft.venueName || '');
   const [venueArea, setVenueArea] = useState(drDraft.venueArea || '');
   const [venueAddress, setVenueAddress] = useState(drDraft.venueAddress || '');
@@ -21,6 +23,7 @@ export default function DrapingStep3() {
       ? drDraft.extraSessions
       : [{ name: '', date: '', time: '', venue: '' }]
   );
+  const [formErr, setFormErr] = useState('');
 
   const addSession = () => setExtraSessions((prev) => [...prev, { name: '', date: '', time: '', venue: '' }]);
   const removeSession = (idx) => setExtraSessions((prev) => prev.filter((_, i) => i !== idx));
@@ -30,19 +33,62 @@ export default function DrapingStep3() {
 
   const handleSubmit = (e) => {
     e.preventDefault();
+    if (!venueName.trim()) {
+      setFormErr('Please enter your primary venue name.');
+      focusFieldById('dr-venue-name');
+      return;
+    }
+    if (!venueArea.trim()) {
+      setFormErr('Please enter your primary venue locality or city.');
+      focusFieldById('dr-venue-area');
+      return;
+    }
+    if (!venueAddress.trim()) {
+      setFormErr('Please enter the full primary venue address.');
+      focusFieldById('dr-venue-address');
+      return;
+    }
+
+    const completedExtras = [];
+    for (let i = 0; i < extraSessions.length; i += 1) {
+      const s = extraSessions[i];
+      const hasAny = Boolean(s.name.trim() || s.date.trim() || s.time.trim() || s.venue.trim());
+      if (!hasAny) continue;
+      if (!s.name.trim() || !s.date.trim() || !s.venue.trim()) {
+        setFormErr(`Additional Session ${i + 2} is partially filled. Please provide its event name, date, and venue, or click Remove.`);
+        focusFieldById(`dr-extra-name-${i}`);
+        return;
+      }
+      if (s.date < today) {
+        setFormErr(`Additional Session ${i + 2} date cannot be earlier than today (${today} IST).`);
+        focusFieldById(`dr-extra-date-${i}`);
+        return;
+      }
+      completedExtras.push({
+        name: s.name.trim(),
+        date: s.date.trim(),
+        time: s.time.trim(),
+        venue: s.venue.trim(),
+      });
+    }
+
+    setFormErr('');
     saveDrapingDraft({
       venueName: venueName.trim(),
       venueArea: venueArea.trim(),
       venueAddress: venueAddress.trim(),
       landmark: landmark.trim(),
       venueInstr: venueInstr.trim(),
-      extraSessions: extraSessions.filter((s) => s.name.trim() || s.venue.trim()),
+      extraSessions: completedExtras,
     });
     navigate('/booking/draping/step-4');
   };
 
   return (
     <div className="min-h-screen flex flex-col bg-background text-on-surface overflow-x-clip">
+      <a href="#main-content" className="skip-to-content">
+        Skip to main content
+      </a>
       <header className="sticky top-0 z-40 bg-surface border-b border-antique-gold/30">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
           <Link to="/booking/draping/step-2" className="inline-flex items-center gap-1.5 min-h-[44px] font-label text-label-lg text-primary hover:text-secondary">
@@ -53,7 +99,7 @@ export default function DrapingStep3() {
         </div>
       </header>
 
-      <main className="flex-1 py-8 md:py-12 px-4 sm:px-6">
+      <main id="main-content" className="flex-1 py-8 md:py-12 px-4 sm:px-6">
         <div className="max-w-6xl mx-auto flex flex-col gap-8">
           <div>
             <p className="font-label text-label-md uppercase tracking-[0.2em] text-antique-gold-text mb-1">
@@ -89,15 +135,24 @@ export default function DrapingStep3() {
                 </ol>
               </nav>
 
-              <form onSubmit={handleSubmit} className="bg-surface border border-outline rounded-lg p-6 md:p-8 flex flex-col gap-6">
+              <form onSubmit={handleSubmit} noValidate className="bg-surface border border-outline rounded-lg p-6 md:p-8 flex flex-col gap-6">
                 <h2 className="font-headline text-headline-md text-on-surface border-b border-outline pb-3">Primary Venue Details</h2>
+
+                {formErr && (
+                  <div id="dr-step3-err" role="alert" className="bg-error-container border border-error rounded p-3.5 text-body-sm text-on-error-container">
+                    {formErr}
+                  </div>
+                )}
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                   <label className="flex flex-col gap-1.5">
                     <span className="font-label text-label-md text-on-surface">Venue Name *</span>
                     <input
+                      id="dr-venue-name"
                       type="text"
                       required
+                      aria-invalid={formErr && !venueName.trim() ? 'true' : undefined}
+                      aria-describedby={formErr ? 'dr-step3-err' : undefined}
                       value={venueName}
                       onChange={(e) => setVenueName(e.target.value)}
                       placeholder="e.g., Kalyana Mandapam or Hotel Name"
@@ -107,8 +162,11 @@ export default function DrapingStep3() {
                   <label className="flex flex-col gap-1.5">
                     <span className="font-label text-label-md text-on-surface">Venue Area *</span>
                     <input
+                      id="dr-venue-area"
                       type="text"
                       required
+                      aria-invalid={formErr && !venueArea.trim() ? 'true' : undefined}
+                      aria-describedby={formErr ? 'dr-step3-err' : undefined}
                       value={venueArea}
                       onChange={(e) => setVenueArea(e.target.value)}
                       placeholder="e.g., Chengalpattu / Chennai / Kanchipuram"
@@ -120,8 +178,11 @@ export default function DrapingStep3() {
                 <label className="flex flex-col gap-1.5">
                   <span className="font-label text-label-md text-on-surface">Full Venue Address *</span>
                   <textarea
+                    id="dr-venue-address"
                     rows={2}
                     required
+                    aria-invalid={formErr && !venueAddress.trim() ? 'true' : undefined}
+                    aria-describedby={formErr ? 'dr-step3-err' : undefined}
                     value={venueAddress}
                     onChange={(e) => setVenueAddress(e.target.value)}
                     placeholder="e.g., Street address, area, city"
@@ -177,14 +238,19 @@ export default function DrapingStep3() {
                           <span className="font-label text-label-md text-primary">
                             Session {idx + 2} {idx === 0 ? '(Optional)' : ''}
                           </span>
-                          <button type="button" onClick={() => removeSession(idx)} className="font-label text-label-sm text-error hover:underline">
+                          <button
+                            type="button"
+                            onClick={() => removeSession(idx)}
+                            className="min-h-[44px] px-2 inline-flex items-center font-label text-label-sm text-error hover:underline"
+                          >
                             Remove
                           </button>
                         </div>
                         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                           <label className="flex flex-col gap-1">
-                            <span className="font-label text-label-sm text-on-surface-muted">Event Name *</span>
+                            <span className="font-label text-label-sm text-on-surface-muted">Event Name (if adding)</span>
                             <input
+                              id={`dr-extra-name-${idx}`}
                               type="text"
                               value={s.name}
                               onChange={(e) => updateSession(idx, 'name', e.target.value)}
@@ -193,16 +259,18 @@ export default function DrapingStep3() {
                             />
                           </label>
                           <label className="flex flex-col gap-1">
-                            <span className="font-label text-label-sm text-on-surface-muted">Event Date *</span>
+                            <span className="font-label text-label-sm text-on-surface-muted">Event Date</span>
                             <input
+                              id={`dr-extra-date-${idx}`}
                               type="date"
+                              min={today}
                               value={s.date}
                               onChange={(e) => updateSession(idx, 'date', e.target.value)}
                               className="min-h-[44px] px-3 rounded bg-surface border border-outline-strong font-mono text-mono-md"
                             />
                           </label>
                           <label className="flex flex-col gap-1">
-                            <span className="font-label text-label-sm text-on-surface-muted">Preferred Time *</span>
+                            <span className="font-label text-label-sm text-on-surface-muted">Preferred Time</span>
                             <input
                               type="time"
                               value={s.time}
@@ -211,7 +279,7 @@ export default function DrapingStep3() {
                             />
                           </label>
                           <label className="flex flex-col gap-1 sm:col-span-3">
-                            <span className="font-label text-label-sm text-on-surface-muted">Venue Information *</span>
+                            <span className="font-label text-label-sm text-on-surface-muted">Venue Information</span>
                             <input
                               type="text"
                               value={s.venue}

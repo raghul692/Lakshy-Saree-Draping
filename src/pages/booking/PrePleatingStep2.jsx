@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Link, useNavigate, Navigate } from 'react-router-dom';
 import { useBooking } from '../../context/BookingContext';
 import BookingSummarySidebar from '../../components/booking/BookingSummarySidebar';
+import { focusFieldById, isValidSareeQty } from '../../lib/validation';
 
 const FABRIC_PRESETS = [
   { label: 'Kanjeevaram Silk', note: 'Heavy zari border care' },
@@ -48,25 +49,31 @@ export default function PrePleatingStep2() {
 
   const handleSubmit = (e) => {
     e.preventDefault();
+    const qtyValid = isValidSareeQty(qty, 25);
     const firstFabric = (groups[0]?.fabric || '').trim();
-    const valid = Number(qty) >= 1 && Boolean(firstFabric);
+    const valid = qtyValid && Boolean(firstFabric);
     setErr(!valid);
-    if (valid) {
-      savePrePleatingDraft({
-        qty: Number(qty),
-        foldStyle,
-        fabrics: groups.filter((g) => g.fabric.trim()).map((g) => ({
-          fabric: g.fabric.trim(),
-          handling: g.handling.trim(),
-        })),
-        notes: [foldStyle ? `Finish: ${foldStyle}` : '', notes.trim()].filter(Boolean).join(' · '),
-      });
-      navigate('/booking/pre-pleating/step-3');
+    if (!valid) {
+      focusFieldById(!qtyValid ? 'pp-qty' : 'pp-fabric-0');
+      return;
     }
+    savePrePleatingDraft({
+      qty: Number(qty),
+      foldStyle,
+      fabrics: groups.filter((g) => g.fabric.trim()).map((g) => ({
+        fabric: g.fabric.trim(),
+        handling: g.handling.trim(),
+      })),
+      notes: [foldStyle ? `Finish: ${foldStyle}` : '', notes.trim()].filter(Boolean).join(' · '),
+    });
+    navigate('/booking/pre-pleating/step-3');
   };
 
   return (
     <div className="min-h-screen flex flex-col bg-background text-on-surface overflow-x-clip">
+      <a href="#main-content" className="skip-to-content">
+        Skip to main content
+      </a>
       <header className="sticky top-0 z-40 bg-surface border-b border-antique-gold/30">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
           <Link to="/booking/pre-pleating/step-1" className="inline-flex items-center gap-1.5 min-h-[44px] font-label text-label-lg text-primary hover:text-secondary">
@@ -77,7 +84,7 @@ export default function PrePleatingStep2() {
         </div>
       </header>
 
-      <main className="flex-1 py-8 md:py-12 px-4 sm:px-6">
+      <main id="main-content" className="flex-1 py-8 md:py-12 px-4 sm:px-6">
         <div className="max-w-6xl mx-auto flex flex-col gap-8">
           <div>
             <p className="font-label text-label-md uppercase tracking-[0.2em] text-antique-gold-text mb-1">
@@ -116,10 +123,10 @@ export default function PrePleatingStep2() {
               </nav>
 
               {err && (
-                <div role="alert" className="bg-error-container border border-error rounded-lg p-4 flex items-start gap-3">
+                <div role="alert" id="pp-qty-err" className="bg-error-container border border-error rounded-lg p-4 flex items-start gap-3">
                   <span className="material-symbols-outlined text-error shrink-0" aria-hidden="true">error</span>
                   <p className="font-body text-body-sm text-on-error-container">
-                    Please enter a valid saree quantity (at least 1) and select or enter a fabric type.
+                    Please enter a whole number of sarees between 1 and 25, and select or enter a primary fabric type.
                   </p>
                 </div>
               )}
@@ -130,14 +137,21 @@ export default function PrePleatingStep2() {
                 </h2>
 
                 <label className="flex flex-col gap-1.5">
-                  <span className="font-label text-label-md text-on-surface">Total Number of Sarees *</span>
+                  <span className="font-label text-label-md text-on-surface">Total Number of Sarees (1 to 25) *</span>
                   <input
+                    id="pp-qty"
                     type="number"
                     min="1"
-                    max="50"
+                    max="25"
+                    step="1"
                     required
+                    aria-invalid={err && !isValidSareeQty(qty, 25) ? 'true' : undefined}
+                    aria-describedby={err ? 'pp-qty-err' : undefined}
                     value={qty}
-                    onChange={(e) => setQty(e.target.value)}
+                    onChange={(e) => {
+                      setQty(e.target.value);
+                      if (err) setErr(false);
+                    }}
                     className="w-36 min-h-[44px] px-3.5 py-2.5 rounded bg-surface border border-outline-strong text-on-surface font-mono text-mono-md focus:border-primary focus:ring-1 focus:ring-primary"
                   />
                 </label>
@@ -178,8 +192,8 @@ export default function PrePleatingStep2() {
                         onClick={() => setFoldStyle(style)}
                         className={
                           foldStyle === style
-                            ? 'min-h-[40px] px-4 rounded-full bg-primary text-on-primary font-label text-label-sm'
-                            : 'min-h-[40px] px-4 rounded-full bg-surface border border-outline text-on-surface-muted font-label text-label-sm hover:border-antique-gold'
+                            ? 'min-h-[44px] px-4 rounded-full bg-primary text-on-primary font-label text-label-sm'
+                            : 'min-h-[44px] px-4 rounded-full bg-surface border border-outline-strong text-on-surface-muted font-label text-label-sm hover:border-antique-gold'
                         }
                       >
                         {style}
@@ -197,7 +211,7 @@ export default function PrePleatingStep2() {
                           <button
                             type="button"
                             onClick={() => removeGroup(idx)}
-                            className="font-label text-label-sm text-error hover:underline"
+                            className="min-h-[44px] px-2 inline-flex items-center font-label text-label-sm text-error hover:underline"
                           >
                             Remove
                           </button>
@@ -207,8 +221,11 @@ export default function PrePleatingStep2() {
                         <label className="flex flex-col gap-1">
                           <span className="font-label text-label-sm text-on-surface">Saree Fabric / Type *</span>
                           <input
+                            id={idx === 0 ? 'pp-fabric-0' : undefined}
                             type="text"
                             required={idx === 0}
+                            aria-invalid={err && idx === 0 && !g.fabric.trim() ? 'true' : undefined}
+                            aria-describedby={err && idx === 0 ? 'pp-qty-err' : undefined}
                             value={g.fabric}
                             onChange={(e) => updateGroup(idx, 'fabric', e.target.value)}
                             placeholder={idx === 0 ? 'e.g., Kanjeevaram Silk, Organza' : 'e.g., Tissue Silk, Georgette'}

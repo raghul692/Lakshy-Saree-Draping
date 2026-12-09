@@ -97,8 +97,11 @@ export default function ForgotPassword() {
   };
 
   return (
-    <main id="main-content" className="min-h-screen flex items-center justify-center p-4 bg-background text-on-surface overflow-x-clip">
-      <div className="w-full max-w-md flex flex-col gap-5">
+    <div className="min-h-screen flex items-center justify-center p-4 bg-background text-on-surface overflow-x-clip">
+      <a href="#main-content" className="skip-to-content">
+        Skip to main content
+      </a>
+      <main id="main-content" className="w-full max-w-md flex flex-col gap-5">
         <div className="bg-surface border border-outline rounded-lg p-6 sm:p-8 flex flex-col gap-6">
           <div className="border-b border-outline pb-4 text-center flex flex-col items-center gap-2">
             <img
@@ -186,7 +189,7 @@ export default function ForgotPassword() {
                     type="button"
                     onClick={() => setShowNew((v) => !v)}
                     aria-label="Toggle password"
-                    className="absolute right-1 w-10 h-10 flex items-center justify-center text-on-surface-muted"
+                    className="absolute right-0.5 w-11 h-11 flex items-center justify-center text-on-surface-muted"
                   >
                     <span className="material-symbols-outlined" aria-hidden="true">
                       {showNew ? 'visibility_off' : 'visibility'}
@@ -210,7 +213,7 @@ export default function ForgotPassword() {
                     type="button"
                     onClick={() => setShowConfirm((v) => !v)}
                     aria-label="Toggle confirm password"
-                    className="absolute right-1 w-10 h-10 flex items-center justify-center text-on-surface-muted"
+                    className="absolute right-0.5 w-11 h-11 flex items-center justify-center text-on-surface-muted"
                   >
                     <span className="material-symbols-outlined" aria-hidden="true">
                       {showConfirm ? 'visibility_off' : 'visibility'}
@@ -234,7 +237,7 @@ export default function ForgotPassword() {
             </form>
           )}
         </div>
-      </div>
-    </main>
+      </main>
+    </div>
   );
 }

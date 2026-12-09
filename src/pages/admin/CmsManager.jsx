@@ -561,7 +561,7 @@ export default function CmsManager() {
                         }}
                         aria-label={`Drag handle for ${row.title}: press Arrow Up or Down to reorder`}
                         title="Drag to reorder or press Arrow Up / Arrow Down"
-                        className="w-7 h-7 rounded border border-outline flex items-center justify-center cursor-grab text-on-surface-muted hover:text-primary"
+                        className="min-w-[44px] min-h-[44px] rounded border border-outline-strong flex items-center justify-center cursor-grab text-on-surface-muted hover:text-primary"
                       >
                         <span className="material-symbols-outlined text-[16px]" aria-hidden="true">drag_indicator</span>
                       </button>
@@ -570,7 +570,7 @@ export default function CmsManager() {
                         disabled={idx === 0}
                         onClick={() => moveGalleryItem(idx, -1)}
                         aria-label={`Move ${row.title} up`}
-                        className="w-7 h-7 rounded border border-outline flex items-center justify-center disabled:opacity-30"
+                        className="min-w-[44px] min-h-[44px] rounded border border-outline-strong flex items-center justify-center disabled:opacity-30"
                       >
                         <span className="material-symbols-outlined text-[16px]" aria-hidden="true">arrow_upward</span>
                       </button>
@@ -579,7 +579,7 @@ export default function CmsManager() {
                         disabled={idx === galleryRows.length - 1}
                         onClick={() => moveGalleryItem(idx, 1)}
                         aria-label={`Move ${row.title} down`}
-                        className="w-7 h-7 rounded border border-outline flex items-center justify-center disabled:opacity-30"
+                        className="min-w-[44px] min-h-[44px] rounded border border-outline-strong flex items-center justify-center disabled:opacity-30"
                       >
                         <span className="material-symbols-outlined text-[16px]" aria-hidden="true">arrow_downward</span>
                       </button>

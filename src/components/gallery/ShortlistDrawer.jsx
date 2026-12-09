@@ -99,7 +99,7 @@ export default function ShortlistDrawer({
             <button
               type="button"
               onClick={clearShortlist}
-              className="min-h-[36px] px-3 rounded border border-outline text-label-sm font-label text-on-surface-muted hover:text-error"
+              className="min-h-[44px] px-3 rounded border border-outline-strong text-label-sm font-label text-on-surface-muted hover:text-error"
             >
               Clear All
             </button>
@@ -108,9 +108,9 @@ export default function ShortlistDrawer({
             type="button"
             onClick={onClose}
             aria-label="Close Saved Looks"
-            className="w-9 h-9 rounded border border-outline flex items-center justify-center text-on-surface-muted hover:text-primary"
+            className="min-w-[44px] min-h-[44px] rounded border border-outline-strong flex items-center justify-center text-on-surface-muted hover:text-primary"
           >
-            <span className="material-symbols-outlined">close</span>
+            <span className="material-symbols-outlined" aria-hidden="true">close</span>
           </button>
         </div>
       </div>
@@ -170,9 +170,9 @@ export default function ShortlistDrawer({
                   type="button"
                   onClick={() => removeSaved(it.lookKey)}
                   aria-label={`Remove ${it.title} from shortlist`}
-                  className="w-9 h-9 rounded flex items-center justify-center text-on-surface-muted hover:text-error shrink-0"
+                  className="min-w-[44px] min-h-[44px] rounded flex items-center justify-center text-on-surface-muted hover:text-error shrink-0"
                 >
-                  <span className="material-symbols-outlined text-[18px]">close</span>
+                  <span className="material-symbols-outlined text-[18px]" aria-hidden="true">close</span>
                 </button>
               </div>
             ))}

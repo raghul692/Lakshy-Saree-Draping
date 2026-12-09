@@ -1,9 +1,18 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useBooking } from '../../context/BookingContext';
+import { useSiteConfig } from '../../context/SiteConfigContext';
 import { useToast } from '../../context/ToastContext';
 import BookingSummarySidebar from '../../components/booking/BookingSummarySidebar';
+import SlotAvailabilityPreview from '../../components/booking/SlotAvailabilityPreview';
 import TurnstileWidget from '../../components/common/TurnstileWidget';
+import {
+  focusFieldById,
+  getTodayIST,
+  isValidBookingPhone,
+  isValidEmail,
+  isValidSareeQty,
+} from '../../lib/validation';
 
 const DRAPE_STYLES = [
   { label: 'Bridal Muhurtham', note: 'Structured Kanjeevaram fold' },
@@ -13,33 +22,55 @@ const DRAPE_STYLES = [
 ];
 
 export default function DrapingForm() {
-  const { submitBooking } = useBooking();
+  const { drDraft, saveDrapingDraft, submitBooking, clearDrapingDraft } = useBooking();
+  const { settings, getPublicAvailability } = useSiteConfig();
   const { showToast } = useToast();
   const navigate = useNavigate();
 
+  const today = getTodayIST();
   const [step, setStep] = useState(1);
-  const [name, setName] = useState('');
-  const [phone, setPhone] = useState('');
-  const [email, setEmail] = useState('');
-  const [contactMethod, setContactMethod] = useState('WhatsApp');
-  const [eventType, setEventType] = useState('Wedding');
-  const [drapeStyle, setDrapeStyle] = useState('Bridal Muhurtham');
-  const [people, setPeople] = useState('1');
-  const [sarees, setSarees] = useState('1');
-  const [eventDate, setEventDate] = useState('');
-  const [preferredTime, setPreferredTime] = useState('');
-  const [muhurthamTime, setMuhurthamTime] = useState('');
-  const [venue, setVenue] = useState('');
-  const [area, setArea] = useState('');
-  const [address, setAddress] = useState('');
-  const [landmark, setLandmark] = useState('');
-  const [sessions, setSessions] = useState([]);
-  const [requirements, setRequirements] = useState('');
+  const [name, setName] = useState(drDraft?.name || '');
+  const [cc, setCc] = useState(drDraft?.cc || '+91');
+  const [phone, setPhone] = useState(drDraft?.phone || '');
+  const [email, setEmail] = useState(drDraft?.email || '');
+  const [contactMethod, setContactMethod] = useState(drDraft?.contactMethod || 'WhatsApp');
+  const [eventType, setEventType] = useState(drDraft?.eventType || 'Wedding');
+  const [drapeStyle, setDrapeStyle] = useState(drDraft?.drapeStyle || 'Bridal Muhurtham');
+  const [people, setPeople] = useState(String(drDraft?.peopleCount || '1'));
+  const [sarees, setSarees] = useState(String(drDraft?.sareesCount || '1'));
+  const [eventDate, setEventDate] = useState(drDraft?.eventDate || '');
+  const [preferredTime, setPreferredTime] = useState(drDraft?.preferredTime || '');
+  const [muhurthamTime, setMuhurthamTime] = useState(drDraft?.muhurthamTime || '');
+  const [venue, setVenue] = useState(drDraft?.venueName || '');
+  const [area, setArea] = useState(drDraft?.venueArea || '');
+  const [address, setAddress] = useState(drDraft?.venueAddress || '');
+  const [landmark, setLandmark] = useState(drDraft?.venueInstr || '');
+  const [sessions, setSessions] = useState(
+    Array.isArray(drDraft?.extraSessions) ? drDraft.extraSessions : []
+  );
+  const [requirements, setRequirements] = useState(drDraft?.notes || '');
+  const [consent, setConsent] = useState(false);
+  const [availability, setAvailability] = useState(null);
   const [submitting, setSubmitting] = useState(false);
   const [turnstileToken, setTurnstileToken] = useState('');
   const [honeypot, setHoneypot] = useState('');
   const [formError, setFormError] = useState('');
   const idempotencyKeyRef = useRef('');
+  const submittingRef = useRef(false);
+
+  useEffect(() => {
+    let active = true;
+    if (!eventDate) {
+      setAvailability(null);
+      return undefined;
+    }
+    getPublicAvailability(eventDate).then((res) => {
+      if (active) setAvailability(res);
+    });
+    return () => {
+      active = false;
+    };
+  }, [eventDate, getPublicAvailability]);
 
   const addSession = () => setSessions((prev) => [...prev, { name: '', date: '', time: '', venue: '' }]);
   const removeSession = (idx) => setSessions((prev) => prev.filter((_, i) => i !== idx));
@@ -47,21 +78,169 @@ export default function DrapingForm() {
     setSessions((prev) => prev.map((s, i) => (i === idx ? { ...s, [key]: val } : s)));
   };
 
+  const normalizePhoneDigits = () => {
+    const rawDigits = phone.replace(/\D/g, '');
+    return cc === '+91' && rawDigits.length === 12 && rawDigits.startsWith('91')
+      ? rawDigits.slice(2)
+      : rawDigits;
+  };
+
+  const validateAndPersistStep = (currentStep) => {
+    if (currentStep === 1) {
+      if (settings.pause_new_bookings) return false;
+      if (!name.trim()) {
+        setFormError('Please enter your full name.');
+        focusFieldById('df-name');
+        return false;
+      }
+      const digits = normalizePhoneDigits();
+      const phoneValid = cc === '+91' ? /^[6-9]\d{9}$/.test(digits) : isValidBookingPhone(digits);
+      if (!phoneValid) {
+        setFormError('Please enter a valid mobile number (10 digits for +91, or 8–15 digits for international).');
+        focusFieldById('df-phone');
+        return false;
+      }
+      if (!isValidEmail(email, { required: false })) {
+        setFormError('Please enter a valid email address or leave this field blank.');
+        focusFieldById('df-email');
+        return false;
+      }
+      saveDrapingDraft({
+        name: name.trim(),
+        cc,
+        phone: digits,
+        email: email.trim(),
+        contactMethod,
+      });
+    } else if (currentStep === 2) {
+      if (!isValidSareeQty(people, 30)) {
+        setFormError('Please enter a whole number of people requiring draping (1 to 30).');
+        focusFieldById('df-people');
+        return false;
+      }
+      if (!isValidSareeQty(sarees, 25)) {
+        setFormError('Please enter a whole number of sarees (1 to 25).');
+        focusFieldById('df-sarees');
+        return false;
+      }
+      if (!eventDate) {
+        setFormError('Please select your event date.');
+        focusFieldById('df-event-date');
+        return false;
+      }
+      if (eventDate < today) {
+        setFormError(`Event date cannot be earlier than today (${today} IST).`);
+        focusFieldById('df-event-date');
+        return false;
+      }
+      if (availability?.is_blocked) {
+        setFormError(`Event date ${eventDate} is unavailable: ${availability.block_reason || 'Studio blackout'}. Please choose another date.`);
+        focusFieldById('df-event-date');
+        return false;
+      }
+      if (!preferredTime) {
+        setFormError('Please enter your preferred draping time.');
+        focusFieldById('df-preferred-time');
+        return false;
+      }
+      saveDrapingDraft({
+        eventType,
+        drapeStyle,
+        peopleCount: String(Number(people)),
+        sareesCount: String(Number(sarees)),
+        eventDate,
+        preferredTime,
+        muhurthamTime,
+      });
+    } else if (currentStep === 3) {
+      if (!venue.trim()) {
+        setFormError('Please enter your venue name.');
+        focusFieldById('df-venue');
+        return false;
+      }
+      if (!area.trim()) {
+        setFormError('Please enter your venue locality or city.');
+        focusFieldById('df-area');
+        return false;
+      }
+      if (!address.trim()) {
+        setFormError('Please enter the full venue address.');
+        focusFieldById('df-address');
+        return false;
+      }
+      saveDrapingDraft({
+        venueName: venue.trim(),
+        venueArea: area.trim(),
+        venueAddress: address.trim(),
+        venueInstr: landmark.trim(),
+      });
+    } else if (currentStep === 4) {
+      const cleanedSessions = [];
+      for (let i = 0; i < sessions.length; i += 1) {
+        const s = sessions[i];
+        const hasAny = Boolean(s.name.trim() || s.date.trim() || s.time.trim() || s.venue.trim());
+        if (!hasAny) continue;
+        if (!s.name.trim() || !s.date.trim() || !s.venue.trim()) {
+          setFormError(`Session ${i + 2} is partially filled. Please provide its event name, date, and venue, or click Remove.`);
+          focusFieldById(`df-extra-name-${i}`);
+          return false;
+        }
+        if (s.date < today) {
+          setFormError(`Session ${i + 2} date cannot be earlier than today (${today} IST).`);
+          focusFieldById(`df-extra-date-${i}`);
+          return false;
+        }
+        cleanedSessions.push({
+          name: s.name.trim(),
+          date: s.date.trim(),
+          time: s.time.trim(),
+          venue: s.venue.trim(),
+        });
+      }
+      saveDrapingDraft({
+        extraSessions: cleanedSessions,
+        notes: requirements.trim(),
+      });
+    }
+    setFormError('');
+    return true;
+  };
+
   const goStep = (target) => {
+    if (target > step && !validateAndPersistStep(step)) {
+      return;
+    }
+    setFormError('');
     setStep(target);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (submitting) return;
-    const cleanPhoneDigits = phone.replace(/\D/g, '');
-    if (name.trim().length < 2 || cleanPhoneDigits.length < 8 || !eventDate) {
-      setFormError('Please provide your name, a valid mobile number, and an event date before submitting.');
-      showToast('Please complete required name, mobile, and event date fields.', 'error');
+    if (submitting || submittingRef.current || settings.pause_new_bookings) return;
+    const digits = normalizePhoneDigits();
+    const phoneValid = cc === '+91' ? /^[6-9]\d{9}$/.test(digits) : isValidBookingPhone(digits);
+    if (!name.trim() || !phoneValid || !eventDate || eventDate < today) {
+      setFormError('Please complete your name, valid mobile number, and future IST event date before submitting.');
+      showToast('Please complete required booking details.', 'error');
       return;
     }
+    if (!consent) {
+      setFormError('Please accept the Privacy Policy and Booking Policy before submitting your request.');
+      focusFieldById('df-consent');
+      return;
+    }
+    const validExtraSessions = sessions
+      .filter((s) => s.name.trim() && s.date.trim() && s.venue.trim())
+      .map((s) => ({
+        name: s.name.trim(),
+        date: s.date.trim(),
+        time: s.time.trim(),
+        venue: s.venue.trim(),
+      }));
+
     setFormError('');
+    submittingRef.current = true;
     setSubmitting(true);
     if (!idempotencyKeyRef.current) {
       idempotencyKeyRef.current =
@@ -75,8 +254,8 @@ export default function DrapingForm() {
         serviceMode: 'draping',
         serviceShort: `${eventType} Draping`,
         name: name.trim(),
-        cc: '+91',
-        phone: phone.trim(),
+        cc,
+        phone: digits,
         email: email.trim(),
         contactMethod,
         eventType,
@@ -91,8 +270,8 @@ export default function DrapingForm() {
         venueArea: area.trim(),
         venueAddress: address.trim(),
         venueInstr: landmark.trim(),
-        extraSessions: sessions,
-        notes: requirements.trim(),
+        extraSessions: validExtraSessions,
+        notes: [drapeStyle ? `Style: ${drapeStyle}` : '', requirements.trim()].filter(Boolean).join(' · '),
         qtyLabel: `${people || 1} ${Number(people) === 1 ? 'person' : 'people'}`,
         extra: `${eventType} (${drapeStyle}) · ${[venue.trim(), area.trim()].filter(Boolean).join(', ') || 'Venue TBD'}`,
         turnstileToken,
@@ -101,7 +280,9 @@ export default function DrapingForm() {
       });
       showToast(`Booking request ${rec.ref} submitted!`, 'success');
       navigate(`/booking/success?service=draping&ref=${encodeURIComponent(rec.ref)}`);
+      clearDrapingDraft();
     } catch (err) {
+      submittingRef.current = false;
       setSubmitting(false);
       const msg = err?.message || 'Unable to submit draping request. Please check your details.';
       setFormError(msg);
@@ -111,6 +292,9 @@ export default function DrapingForm() {
 
   return (
     <div className="min-h-screen flex flex-col bg-background text-on-surface overflow-x-clip">
+      <a href="#main-content" className="skip-to-content">
+        Skip to main content
+      </a>
       <header className="sticky top-0 z-40 bg-surface border-b border-antique-gold/30">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
           <Link to="/services" className="inline-flex items-center gap-1.5 min-h-[44px] font-label text-label-lg text-primary hover:text-secondary">
@@ -121,7 +305,7 @@ export default function DrapingForm() {
         </div>
       </header>
 
-      <main className="flex-1 py-8 md:py-12 px-4 sm:px-6">
+      <main id="main-content" className="flex-1 py-8 md:py-12 px-4 sm:px-6">
         <div className="max-w-6xl mx-auto flex flex-col gap-8">
           <div>
             <p className="font-label text-label-md uppercase tracking-[0.2em] text-antique-gold-text mb-1">
@@ -166,6 +350,23 @@ export default function DrapingForm() {
                 </ol>
               </nav>
 
+              {settings.pause_new_bookings && (
+                <div role="alert" className="bg-warning-container border border-warning rounded-lg p-4 flex items-start gap-3">
+                  <span className="material-symbols-outlined text-warning shrink-0" aria-hidden="true">pause_circle</span>
+                  <p className="font-body text-body-sm text-on-warning-container">
+                    <strong>Online Booking Intake Temporarily Paused:</strong>{' '}
+                    {settings.maintenance_banner_text || 'Mrs. Poonguzhali is currently handling peak Muhurtham orders. Please message on WhatsApp to enquire about urgent availability.'}
+                  </p>
+                </div>
+              )}
+
+              {formError && step < 5 && (
+                <div id="df-step-err" role="alert" className="bg-error-container border border-error rounded-lg p-4 flex items-start gap-3">
+                  <span className="material-symbols-outlined text-error shrink-0" aria-hidden="true">error</span>
+                  <p className="font-body text-body-sm text-on-error-container">{formError}</p>
+                </div>
+              )}
+
               <form onSubmit={handleSubmit} noValidate className="bg-surface border border-outline rounded-lg p-4 sm:p-6 md:p-8">
                 {step === 1 && (
                   <div className="flex flex-col gap-6">
@@ -175,8 +376,12 @@ export default function DrapingForm() {
                     <label className="flex flex-col gap-1.5">
                       <span className="font-label text-label-md text-on-surface">Full Name *</span>
                       <input
+                        id="df-name"
                         type="text"
                         required
+                        autoComplete="name"
+                        aria-invalid={formError && !name.trim() ? 'true' : undefined}
+                        aria-describedby={formError ? 'df-step-err' : undefined}
                         value={name}
                         onChange={(e) => setName(e.target.value)}
                         placeholder="e.g., Ananya Krishnan"
@@ -186,14 +391,26 @@ export default function DrapingForm() {
                     <label className="flex flex-col gap-1.5">
                       <span className="font-label text-label-md text-on-surface">Mobile Number *</span>
                       <div className="flex items-center">
-                        <span className="inline-flex items-center min-h-[44px] px-3 shrink-0 rounded-l border border-r-0 border-outline-strong bg-surface-container text-on-surface font-mono text-mono-md">
-                          +91
-                        </span>
+                        <select
+                          aria-label="Country code"
+                          value={cc}
+                          onChange={(e) => setCc(e.target.value)}
+                          className="min-h-[44px] pl-2.5 pr-8 shrink-0 rounded-l border border-r-0 border-outline-strong bg-surface-container text-on-surface font-mono text-mono-md focus:border-primary focus:ring-1 focus:ring-primary"
+                        >
+                          <option value="+91">+91 (IN)</option>
+                          <option value="+1">+1 (US)</option>
+                          <option value="+44">+44 (UK)</option>
+                          <option value="+65">+65 (SG)</option>
+                          <option value="+971">+971 (AE)</option>
+                        </select>
                         <input
+                          id="df-phone"
                           type="tel"
                           inputMode="tel"
                           autoComplete="tel"
                           required
+                          aria-invalid={formError ? 'true' : undefined}
+                          aria-describedby={formError ? 'df-step-err' : undefined}
                           value={phone}
                           onChange={(e) => setPhone(e.target.value)}
                           placeholder="e.g., 98450 12345"
@@ -204,9 +421,12 @@ export default function DrapingForm() {
                     <label className="flex flex-col gap-1.5">
                       <span className="font-label text-label-md text-on-surface">Email Address (optional)</span>
                       <input
+                        id="df-email"
                         type="email"
                         inputMode="email"
                         autoComplete="email"
+                        aria-invalid={formError && !isValidEmail(email, { required: false }) ? 'true' : undefined}
+                        aria-describedby={formError ? 'df-step-err' : undefined}
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
                         placeholder="e.g., priya.sundar@gmail.com"
@@ -219,7 +439,7 @@ export default function DrapingForm() {
                         {['WhatsApp', 'Phone Call'].map((m) => (
                           <label
                             key={m}
-                            className={`flex items-center gap-3 p-3.5 rounded border cursor-pointer ${
+                            className={`flex items-center gap-3 p-3.5 rounded border cursor-pointer min-h-[44px] ${
                               contactMethod === m
                                 ? 'border-primary bg-primary-container/30'
                                 : 'border-outline-strong bg-surface-container-low'
@@ -241,10 +461,11 @@ export default function DrapingForm() {
                     <div className="pt-4 border-t border-outline flex justify-end">
                       <button
                         type="button"
+                        disabled={Boolean(settings.pause_new_bookings)}
                         onClick={() => goStep(2)}
-                        className="min-h-[44px] px-6 py-2.5 rounded bg-primary text-on-primary font-label text-label-lg hover:bg-secondary"
+                        className="min-h-[44px] px-6 py-2.5 rounded bg-primary text-on-primary font-label text-label-lg hover:bg-secondary disabled:opacity-50 disabled:cursor-not-allowed"
                       >
-                        Continue to Event Info
+                        {settings.pause_new_bookings ? 'Bookings Temporarily Paused' : 'Continue to Event Info'}
                       </button>
                     </div>
                   </div>
@@ -264,7 +485,7 @@ export default function DrapingForm() {
                             key={st.label}
                             type="button"
                             onClick={() => setDrapeStyle(st.label)}
-                            className={`p-3 rounded-lg border text-left transition-all ${
+                            className={`p-3 min-h-[44px] rounded-lg border text-left transition-all ${
                               drapeStyle === st.label
                                 ? 'border-primary bg-primary-container/35'
                                 : 'border-outline bg-silk-warm/40 hover:border-antique-gold'
@@ -295,20 +516,24 @@ export default function DrapingForm() {
                       <label className="flex flex-col gap-1.5">
                         <span className="font-label text-label-md text-on-surface">Number of People Requiring Draping *</span>
                         <input
+                          id="df-people"
                           type="number"
                           min="1"
                           max="30"
+                          step="1"
                           value={people}
                           onChange={(e) => setPeople(e.target.value)}
                           className="w-full min-h-[44px] px-3.5 py-2.5 rounded bg-surface border border-outline-strong text-on-surface font-mono text-mono-md focus:border-primary focus:ring-1 focus:ring-primary"
                         />
                       </label>
                       <label className="flex flex-col gap-1.5">
-                        <span className="font-label text-label-md text-on-surface">Number of Sarees (optional)</span>
+                        <span className="font-label text-label-md text-on-surface">Number of Sarees (1 to 25)</span>
                         <input
+                          id="df-sarees"
                           type="number"
                           min="1"
-                          max="40"
+                          max="25"
+                          step="1"
                           value={sarees}
                           onChange={(e) => setSarees(e.target.value)}
                           className="w-full min-h-[44px] px-3.5 py-2.5 rounded bg-surface border border-outline-strong text-on-surface font-mono text-mono-md focus:border-primary focus:ring-1 focus:ring-primary"
@@ -317,15 +542,28 @@ export default function DrapingForm() {
                       <label className="flex flex-col gap-1.5">
                         <span className="font-label text-label-md text-on-surface">Event Date *</span>
                         <input
+                          id="df-event-date"
                           type="date"
+                          min={today}
                           value={eventDate}
                           onChange={(e) => setEventDate(e.target.value)}
                           className="w-full min-h-[44px] px-3.5 py-2.5 rounded bg-surface border border-outline-strong text-on-surface font-mono text-mono-md focus:border-primary focus:ring-1 focus:ring-primary"
                         />
                       </label>
+
+                      <div className="sm:col-span-2">
+                        <SlotAvailabilityPreview
+                          selectedDate={eventDate}
+                          onSelectDate={(iso) => setEventDate(iso)}
+                          daysCount={21}
+                          compact
+                        />
+                      </div>
+
                       <label className="flex flex-col gap-1.5">
                         <span className="font-label text-label-md text-on-surface">Preferred Draping Time *</span>
                         <input
+                          id="df-preferred-time"
                           type="time"
                           value={preferredTime}
                           onChange={(e) => setPreferredTime(e.target.value)}
@@ -362,6 +600,7 @@ export default function DrapingForm() {
                       <label className="flex flex-col gap-1.5">
                         <span className="font-label text-label-md text-on-surface">Venue Name *</span>
                         <input
+                          id="df-venue"
                           type="text"
                           value={venue}
                           onChange={(e) => setVenue(e.target.value)}
@@ -372,6 +611,7 @@ export default function DrapingForm() {
                       <label className="flex flex-col gap-1.5">
                         <span className="font-label text-label-md text-on-surface">Venue Area / Locality *</span>
                         <input
+                          id="df-area"
                           type="text"
                           value={area}
                           onChange={(e) => setArea(e.target.value)}
@@ -383,6 +623,7 @@ export default function DrapingForm() {
                     <label className="flex flex-col gap-1.5">
                       <span className="font-label text-label-md text-on-surface">Full Venue Address *</span>
                       <textarea
+                        id="df-address"
                         rows={2}
                         value={address}
                         onChange={(e) => setAddress(e.target.value)}
@@ -436,14 +677,19 @@ export default function DrapingForm() {
                           <div key={idx} className="bg-surface-container-low border border-outline rounded-lg p-5 flex flex-col gap-4">
                             <div className="flex items-center justify-between">
                               <span className="font-label text-label-md text-primary">Session {idx + 2}</span>
-                              <button type="button" onClick={() => removeSession(idx)} className="font-label text-label-sm text-error hover:underline">
+                              <button
+                                type="button"
+                                onClick={() => removeSession(idx)}
+                                className="min-h-[44px] px-2 inline-flex items-center font-label text-label-sm text-error hover:underline"
+                              >
                                 Remove
                               </button>
                             </div>
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                               <label className="flex flex-col gap-1">
-                                <span className="font-label text-label-sm text-on-surface-muted">Event Name</span>
+                                <span className="font-label text-label-sm text-on-surface-muted">Event Name (if adding)</span>
                                 <input
+                                  id={`df-extra-name-${idx}`}
                                   type="text"
                                   value={s.name}
                                   onChange={(e) => updateSession(idx, 'name', e.target.value)}
@@ -452,17 +698,27 @@ export default function DrapingForm() {
                                 />
                               </label>
                               <label className="flex flex-col gap-1">
-                                <span className="font-label text-label-sm text-on-surface-muted">Date &amp; Preferred Time</span>
+                                <span className="font-label text-label-sm text-on-surface-muted">Event Date</span>
                                 <input
-                                  type="text"
-                                  value={s.dateTime}
-                                  onChange={(e) => updateSession(idx, 'dateTime', e.target.value)}
-                                  placeholder="e.g., YYYY-MM-DD · 05:30 PM"
+                                  id={`df-extra-date-${idx}`}
+                                  type="date"
+                                  min={today}
+                                  value={s.date}
+                                  onChange={(e) => updateSession(idx, 'date', e.target.value)}
                                   className="min-h-[44px] px-3 rounded bg-surface border border-outline-strong font-mono text-mono-md"
                                 />
                               </label>
-                              <label className="flex flex-col gap-1 sm:col-span-2">
-                                <span className="font-label text-label-sm text-on-surface-muted">Venue</span>
+                              <label className="flex flex-col gap-1">
+                                <span className="font-label text-label-sm text-on-surface-muted">Preferred Time</span>
+                                <input
+                                  type="time"
+                                  value={s.time}
+                                  onChange={(e) => updateSession(idx, 'time', e.target.value)}
+                                  className="min-h-[44px] px-3 rounded bg-surface border border-outline-strong font-mono text-mono-md"
+                                />
+                              </label>
+                              <label className="flex flex-col gap-1 sm:col-span-3">
+                                <span className="font-label text-label-sm text-on-surface-muted">Venue Information</span>
                                 <input
                                   type="text"
                                   value={s.venue}
@@ -508,7 +764,7 @@ export default function DrapingForm() {
                       <div>
                         <span className="font-label uppercase text-on-surface-muted block">Customer</span>
                         <span className="font-body text-body-md text-on-surface">
-                          {name.trim() || 'Not entered'} (+91 {phone.trim() || 'Not entered'})
+                          {name.trim() || 'Not entered'} ({cc} {phone.trim() || 'Not entered'})
                         </span>
                       </div>
                       <div>
@@ -538,6 +794,21 @@ export default function DrapingForm() {
                       </p>
                     </div>
 
+                    <label className="flex items-start gap-3 p-3.5 rounded border border-outline-strong bg-surface-container-low cursor-pointer min-h-[44px]">
+                      <input
+                        id="df-consent"
+                        type="checkbox"
+                        checked={consent}
+                        onChange={(e) => setConsent(e.target.checked)}
+                        className="mt-0.5 w-5 h-5 rounded text-primary focus:ring-primary"
+                      />
+                      <span className="font-body text-body-sm text-on-surface">
+                        I agree to the{' '}
+                        <Link to="/legal/privacy-policy" className="text-primary underline">Privacy Policy</Link> and{' '}
+                        <Link to="/legal/terms-conditions" className="text-primary underline">Booking Policy</Link> for processing this booking request. *
+                      </span>
+                    </label>
+
                     <TurnstileWidget
                       onToken={setTurnstileToken}
                       honeypot={honeypot}
@@ -545,8 +816,14 @@ export default function DrapingForm() {
                     />
 
                     {formError && (
-                      <div role="alert" className="rounded border border-error bg-error-container p-3 text-body-sm text-on-error-container">
-                        {formError}
+                      <div role="alert" className="rounded border border-error bg-error-container p-3.5 text-body-sm text-on-error-container flex flex-col gap-2">
+                        <span>{formError}</span>
+                        <Link
+                          to="/booking/error-recovery?journey=drape"
+                          className="font-label text-label-sm text-primary underline min-h-[44px] inline-flex items-center"
+                        >
+                          Need help? Open Backup Submission Options
+                        </Link>
                       </div>
                     )}
 
@@ -556,8 +833,8 @@ export default function DrapingForm() {
                       </button>
                       <button
                         type="submit"
-                        disabled={submitting}
-                        className="min-h-[44px] px-7 py-2.5 rounded bg-primary text-on-primary font-label text-label-lg hover:bg-secondary"
+                        disabled={submitting || Boolean(settings.pause_new_bookings)}
+                        className="min-h-[44px] px-7 py-2.5 rounded bg-primary text-on-primary font-label text-label-lg hover:bg-secondary disabled:opacity-50"
                       >
                         {submitting ? 'Confirming your slot...' : 'Submit Draping Request'}
                       </button>
@@ -571,7 +848,7 @@ export default function DrapingForm() {
               mode="draping"
               liveOverrides={{
                 name,
-                cc: '+91',
+                cc,
                 phone,
                 contactMethod,
                 eventType,

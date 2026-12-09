@@ -363,7 +363,7 @@ export default function Home() {
               className="md:col-span-5 group relative rounded-lg overflow-hidden border border-outline bg-surface-container hover:border-antique-gold transition-colors block focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
             >
               <div className="aspect-[4/5] w-full overflow-hidden">
-                <img
+                <BoutiqueImage
                   src="/assets/images/bridal-kanjeevaram-pallu.webp"
                   srcSet="/assets/images/bridal-kanjeevaram-pallu-480w.webp 480w, /assets/images/bridal-kanjeevaram-pallu-800w.webp 800w"
                   sizes="(max-width: 767px) 92vw, 500px"
@@ -387,7 +387,7 @@ export default function Home() {
                 className="group rounded-lg overflow-hidden border border-outline bg-surface hover:border-antique-gold transition-colors flex flex-col focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
               >
                 <div className="aspect-[4/3] w-full overflow-hidden bg-surface-container">
-                  <img
+                  <BoutiqueImage
                     src="/assets/images/pre-pleating-box-folded.webp"
                     srcSet="/assets/images/pre-pleating-box-folded-480w.webp 480w, /assets/images/pre-pleating-box-folded-800w.webp 800w"
                     sizes="(max-width: 767px) 92vw, 360px"
@@ -410,7 +410,7 @@ export default function Home() {
                 className="group rounded-lg overflow-hidden border border-outline bg-surface hover:border-antique-gold transition-colors flex flex-col focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
               >
                 <div className="aspect-[4/3] w-full overflow-hidden bg-surface-container">
-                  <img
+                  <BoutiqueImage
                     src="/assets/images/wedding-guest-silk-collection.webp"
                     srcSet="/assets/images/wedding-guest-silk-collection-480w.webp 480w, /assets/images/wedding-guest-silk-collection-800w.webp 800w"
                     sizes="(max-width: 767px) 92vw, 360px"
@@ -433,7 +433,7 @@ export default function Home() {
                 className="sm:col-span-2 group rounded-lg overflow-hidden border border-outline bg-surface hover:border-antique-gold transition-colors grid grid-cols-1 sm:grid-cols-12 items-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
               >
                 <div className="sm:col-span-6 aspect-[16/10] w-full overflow-hidden bg-surface-container">
-                  <img
+                  <BoutiqueImage
                     src="/assets/images/traditional-temple-drape.webp"
                     srcSet="/assets/images/traditional-temple-drape-480w.webp 480w, /assets/images/traditional-temple-drape-800w.webp 800w"
                     sizes="(max-width: 767px) 92vw, 360px"

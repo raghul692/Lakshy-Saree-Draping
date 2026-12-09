@@ -6,6 +6,7 @@ import { getSupabase, isSupabaseConfigured } from '../../lib/supabaseClient';
 import { useBooking } from '../../context/BookingContext';
 import { useSiteConfig } from '../../context/SiteConfigContext';
 import { useToast } from '../../context/ToastContext';
+import { safeDecodeURIComponent } from '../../lib/validation';
 import usePageMeta from '../../hooks/usePageMeta';
 
 const PREP_CHECKLIST = [
@@ -17,7 +18,8 @@ const PREP_CHECKLIST = [
 
 export default function ShareBookingPass() {
   const { ref } = useParams();
-  const cleanRef = decodeURIComponent(String(ref || '')).trim().toUpperCase();
+  const decodedRef = safeDecodeURIComponent(ref);
+  const cleanRef = decodedRef === null ? '' : decodedRef.trim().toUpperCase();
 
   usePageMeta({
     title: `Bridal Pass ${cleanRef || ''} | Lakshy Saree Draping`,

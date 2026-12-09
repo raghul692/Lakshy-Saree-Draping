@@ -2,10 +2,18 @@ import React from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import PublicLayout from '../../components/layout/PublicLayout';
 
+const ENQUIRY_ERROR_MESSAGES = {
+  validation: 'Please check your contact details and enquiry message, then try again.',
+  rate_limit: 'Too many enquiry requests were submitted in a short window. Please wait a minute and retry.',
+  network: 'A temporary connection issue prevented your enquiry from reaching us. Please retry, or reach out directly via WhatsApp or phone.',
+  server: 'Our enquiry service encountered a temporary issue. Please retry or contact us via WhatsApp or phone.',
+};
+
 export default function EnquiryResult() {
   const [searchParams] = useSearchParams();
   const isOk = searchParams.get('status') !== 'error';
-  const errMsg = searchParams.get('msg') || '';
+  const errCode = String(searchParams.get('code') || 'network').toLowerCase();
+  const errMsg = ENQUIRY_ERROR_MESSAGES[errCode] || ENQUIRY_ERROR_MESSAGES.network;
 
   return (
     <PublicLayout>
@@ -65,7 +73,7 @@ export default function EnquiryResult() {
                 </h1>
               </div>
               <p className="font-body text-body-md text-on-surface-muted">
-                {errMsg || 'A temporary connection issue prevented your enquiry from reaching us. Please retry, or reach out directly via WhatsApp or phone.'}
+                {errMsg}
               </p>
               <div className="flex flex-col gap-3 w-full pt-2">
                 <Link

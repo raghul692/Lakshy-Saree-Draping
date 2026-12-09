@@ -5,6 +5,7 @@ import PullToRefresh from '../../components/motion/PullToRefresh';
 import TiltCard from '../../components/motion/TiltCard';
 import { trackEvent } from '../../lib/analytics';
 import { publicRestSelect } from '../../lib/supabaseClient';
+import { getTodayIST, sanitizeInternalRoute } from '../../lib/validation';
 import usePageMeta from '../../hooks/usePageMeta';
 
 export default function Offers() {
@@ -15,7 +16,7 @@ export default function Offers() {
   const [cmsOffers, setCmsOffers] = useState([]);
 
   useEffect(() => {
-    const today = new Date().toISOString().split('T')[0];
+    const today = getTodayIST();
     publicRestSelect('seasonal_offers', 'select=*&is_active=eq.true&order=created_at.desc')
       .then(({ data, error }) => {
         if (!error && Array.isArray(data)) {
@@ -71,7 +72,7 @@ export default function Offers() {
                     <p className="font-body text-body-md text-on-surface-muted">{offer.description}</p>
                   </div>
                   <Link
-                    to={offer.cta_route || '/services'}
+                    to={sanitizeInternalRoute(offer.cta_route, '/services')}
                     className="min-h-[44px] px-5 py-2 inline-flex items-center justify-center rounded bg-primary text-on-primary font-label text-label-md hover:bg-secondary self-start"
                   >
                     Book With Offer

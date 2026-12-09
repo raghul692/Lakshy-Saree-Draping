@@ -33,7 +33,7 @@ export default {
         'silk-warm': '#EFE8DC',
         'plum-deep': '#380820',
         'outline': '#E8E0D6',
-        'outline-strong': '#C9C6C1',
+        'outline-strong': '#8F8880',
         'success': '#2E6B4E',
         'on-success': '#FFFFFF',
         'success-container': '#E6F2EC',

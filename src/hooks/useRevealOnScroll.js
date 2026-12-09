@@ -11,10 +11,15 @@ export default function useRevealOnScroll(threshold = 0.12) {
       return;
     }
 
+    const safetyTimer = setTimeout(() => {
+      setVisible(true);
+    }, 750);
+
     const observer = new IntersectionObserver(
       ([entry]) => {
         if (entry.isIntersecting) {
           setVisible(true);
+          clearTimeout(safetyTimer);
           observer.unobserve(el);
         }
       },
@@ -22,7 +27,10 @@ export default function useRevealOnScroll(threshold = 0.12) {
     );
 
     observer.observe(el);
-    return () => observer.disconnect();
+    return () => {
+      clearTimeout(safetyTimer);
+      observer.disconnect();
+    };
   }, [threshold]);
 
   return [ref, visible];

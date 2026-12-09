@@ -4,6 +4,9 @@ import { Link } from 'react-router-dom';
 export default function SessionExpired() {
   return (
     <div className="min-h-screen flex flex-col bg-background text-on-surface">
+      <a href="#main-content" className="skip-to-content">
+        Skip to main content
+      </a>
       <header className="bg-surface border-b border-outline">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
           <Link to="/" className="font-display text-headline-md text-primary">
@@ -15,7 +18,7 @@ export default function SessionExpired() {
         </div>
       </header>
 
-      <main className="flex-1 flex items-center justify-center px-4 py-16">
+      <main id="main-content" className="flex-1 flex items-center justify-center px-4 py-16">
         <div className="max-w-md w-full bg-surface border border-outline rounded-lg p-8 text-center flex flex-col items-center gap-5">
           <div className="w-14 h-14 rounded-full bg-warning-container text-warning flex items-center justify-center">
             <span className="material-symbols-outlined text-headline-lg" aria-hidden="true">lock_clock</span>
