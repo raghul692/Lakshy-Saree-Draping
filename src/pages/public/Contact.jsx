@@ -72,7 +72,7 @@ export default function Contact() {
       setSubmitting(false);
       const msg = err?.message || 'Could not send enquiry right now.';
       showToast(msg, 'error');
-      navigate(`/enquiry-result?status=error&msg=${encodeURIComponent(msg)}`);
+      navigate('/enquiry-result?status=error&code=network');
     }
   };
 
@@ -93,31 +93,50 @@ export default function Contact() {
             </div>
 
             <div className="bg-surface border border-outline rounded-lg p-6 flex flex-col gap-5">
-              <div className="flex items-start gap-3">
-                <span className="material-symbols-outlined text-primary mt-0.5" aria-hidden="true">call</span>
-                <div>
-                  <h2 className="font-label text-label-md uppercase text-on-surface-muted">Phone &amp; WhatsApp</h2>
-                  <p className="font-mono text-mono-md text-on-surface tabular-nums">{settings.studio_phone || '8946092718'}</p>
+              <div className="flex flex-col divide-y divide-outline/60">
+                <div className="flex items-start gap-3.5 pb-4">
+                  <div className="w-10 h-10 shrink-0 rounded-xl bg-plum-deep/[0.06] border border-antique-gold/30 flex items-center justify-center text-plum-deep">
+                    <span className="material-symbols-outlined w-5 h-5 shrink-0 flex items-center justify-center text-[20px] leading-none" aria-hidden="true">call</span>
+                  </div>
+                  <div className="min-w-0 flex-1 break-words">
+                    <h2 className="font-label text-label-md uppercase text-on-surface-muted">Phone &amp; WhatsApp</h2>
+                    <p className="font-mono text-mono-md text-on-surface tabular-nums mt-0.5">
+                      <a href={`tel:+91${String(settings.studio_phone || '8946092718').replace(/\D/g, '')}`} className="hover:text-primary hover:underline">
+                        {settings.studio_phone || '8946092718'}
+                      </a>
+                    </p>
+                  </div>
                 </div>
-              </div>
-              <div className="flex items-start gap-3">
-                <span className="material-symbols-outlined text-primary mt-0.5" aria-hidden="true">location_on</span>
-                <div>
-                  <h2 className="font-label text-label-md uppercase text-on-surface-muted">Studio Address &amp; Map</h2>
-                  <p className="font-body text-body-md text-on-surface">
-                    {settings.studio_address || 'No. 38, 7th Street, West Anna Nagar, Narayanapuram, Pallikaranai, Chennai - 600100'}
-                  </p>
-                  <p className="font-mono text-body-sm text-on-surface-muted mt-1">Pallikaranai, Chennai - 600100 (By Appointment)</p>
+                <div className="flex items-start gap-3.5 py-4">
+                  <div className="w-10 h-10 shrink-0 rounded-xl bg-plum-deep/[0.06] border border-antique-gold/30 flex items-center justify-center text-plum-deep">
+                    <span className="material-symbols-outlined w-5 h-5 shrink-0 flex items-center justify-center text-[20px] leading-none" aria-hidden="true">location_on</span>
+                  </div>
+                  <div className="min-w-0 flex-1 break-words">
+                    <h2 className="font-label text-label-md uppercase text-on-surface-muted">Studio Address &amp; Map</h2>
+                    <p className="font-body text-body-md text-on-surface mt-0.5">
+                      {settings.studio_address || 'No. 38, 7th Street, West Anna Nagar, Narayanapuram, Pallikaranai, Chennai - 600100'}
+                    </p>
+                    <a
+                      href="https://www.google.com/maps/search/?api=1&query=No.+38,+7th+Street,+West+Anna+Nagar,+Narayanapuram,+Pallikaranai,+Chennai+600100"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center min-h-[44px] font-label text-label-sm text-primary hover:underline mt-0.5"
+                    >
+                      By Appointment • Open in Google Maps ↗
+                    </a>
+                  </div>
                 </div>
-              </div>
-              <div className="flex items-start gap-3">
-                <span className="material-symbols-outlined text-primary mt-0.5" aria-hidden="true">schedule</span>
-                <div>
-                  <h2 className="font-label text-label-md uppercase text-on-surface-muted">Working Hours</h2>
-                  <p className="font-body text-body-md text-on-surface">{settings.working_hours || '9:00 AM – 6:00 PM IST'}</p>
-                  <p className="font-body text-body-sm text-on-surface-muted mt-1">
-                    Early-morning bridal Muhurtham appointments are available by prior arrangement outside regular studio hours. Open all week by appointment.
-                  </p>
+                <div className="flex items-start gap-3.5 pt-4">
+                  <div className="w-10 h-10 shrink-0 rounded-xl bg-plum-deep/[0.06] border border-antique-gold/30 flex items-center justify-center text-plum-deep">
+                    <span className="material-symbols-outlined w-5 h-5 shrink-0 flex items-center justify-center text-[20px] leading-none" aria-hidden="true">schedule</span>
+                  </div>
+                  <div className="min-w-0 flex-1 break-words">
+                    <h2 className="font-label text-label-md uppercase text-on-surface-muted">Working Hours</h2>
+                    <p className="font-body text-body-md text-on-surface mt-0.5">{settings.working_hours || '9:00 AM – 6:00 PM IST'}</p>
+                    <p className="font-body text-body-sm text-on-surface-muted mt-1">
+                      Early-morning bridal Muhurtham appointments are available by prior arrangement outside regular studio hours. Open all week by appointment.
+                    </p>
+                  </div>
                 </div>
               </div>
 
@@ -150,14 +169,14 @@ export default function Contact() {
                   onClick={() => trackEvent('whatsapp_cta_click', { source_page: 'contact' })}
                   className="min-h-[44px] w-full inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded bg-success text-on-success font-label text-label-lg hover:opacity-90"
                 >
-                  <span className="material-symbols-outlined text-title-md" aria-hidden="true">chat</span>
+                  <span className="material-symbols-outlined text-title-md shrink-0" aria-hidden="true">chat</span>
                   <span>Message on WhatsApp</span>
                 </a>
                 <a
                   href="tel:+918946092718"
                   className="min-h-[44px] w-full inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded border border-outline-strong bg-surface text-primary font-label text-label-lg hover:bg-surface-container"
                 >
-                  <span className="material-symbols-outlined text-title-md" aria-hidden="true">call</span>
+                  <span className="material-symbols-outlined text-title-md shrink-0" aria-hidden="true">call</span>
                   <span>Call 8946092718</span>
                 </a>
               </div>
@@ -223,7 +242,7 @@ export default function Contact() {
               </label>
 
               <p className="font-body text-body-sm text-on-surface-muted flex items-center gap-1.5">
-                <span className="material-symbols-outlined text-antique-gold-text text-body-lg" aria-hidden="true">lock</span>
+                <span className="material-symbols-outlined text-antique-gold-text text-body-lg shrink-0" aria-hidden="true">lock</span>
                 <span>Your contact details are used solely to respond to your enquiry.</span>
               </p>
 

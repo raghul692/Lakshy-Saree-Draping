@@ -168,7 +168,7 @@ export default function PublicLayout({ children, showMobileCta = false }) {
                 className="hidden sm:inline-flex items-center justify-center gap-2 min-h-[44px] px-6 py-2.5 rounded bg-primary text-on-primary font-label text-label-lg transition-all duration-state-change hover:bg-secondary border border-antique-gold/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
               >
                 <span>Book Your Slot</span>
-                <span className="material-symbols-outlined text-body-lg" aria-hidden="true">arrow_forward</span>
+                <span className="material-symbols-outlined text-body-lg shrink-0" aria-hidden="true">arrow_forward</span>
               </Link>
               <button
                 ref={menuBtnRef}
@@ -247,7 +247,7 @@ export default function PublicLayout({ children, showMobileCta = false }) {
                     : 'min-h-[44px] flex items-center gap-3 px-3.5 rounded-md font-label text-label-lg text-on-surface hover:bg-surface-container'
                 }
               >
-                <span className="material-symbols-outlined text-[20px] text-antique-gold-text" aria-hidden="true">
+                <span className="material-symbols-outlined text-[20px] text-antique-gold-text shrink-0" aria-hidden="true">
                   {item.icon}
                 </span>
                 <span>{item.label}</span>
@@ -348,7 +348,7 @@ export default function PublicLayout({ children, showMobileCta = false }) {
                 onClick={() => trackEvent('whatsapp_cta_click', { source_page: 'footer' })}
                 className="inline-flex items-center justify-center gap-2 min-h-[44px] px-4 py-2 rounded bg-success text-on-success font-label text-label-md hover:opacity-90 w-fit"
               >
-                <span className="material-symbols-outlined text-body-lg" aria-hidden="true">chat</span>
+                <span className="material-symbols-outlined text-body-lg shrink-0" aria-hidden="true">chat</span>
                 <span>Message on WhatsApp</span>
               </a>
             </div>
@@ -387,7 +387,7 @@ export default function PublicLayout({ children, showMobileCta = false }) {
             aria-label="Contact via WhatsApp"
             className="min-h-[44px] px-4 inline-flex items-center justify-center rounded bg-success text-on-success font-label text-label-md gap-1.5"
           >
-            <span className="material-symbols-outlined text-title-md" aria-hidden="true">chat</span>
+            <span className="material-symbols-outlined text-title-md shrink-0" aria-hidden="true">chat</span>
             <span>WhatsApp</span>
           </a>
         </div>

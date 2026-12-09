@@ -128,7 +128,7 @@ export default function Home() {
                 }
                 badgeSlot={
                   <div className="mt-3 sm:mt-0 sm:absolute sm:bottom-5 sm:-left-6 bg-surface/95 backdrop-blur-sm border border-antique-gold/60 rounded-lg px-4 py-3 flex items-center gap-3 shadow-sm">
-                    <span className="material-symbols-outlined text-primary" aria-hidden="true">verified_user</span>
+                    <span className="material-symbols-outlined text-primary shrink-0" aria-hidden="true">verified_user</span>
                     <div>
                       <p className="font-label text-label-md text-on-surface">{heroCopy.badgeTitle}</p>
                       <p className="font-body text-body-sm text-on-surface-muted">{heroCopy.badgeSubtitle}</p>
@@ -217,7 +217,7 @@ export default function Home() {
             </div>
             <Link to="/services" className="font-label text-label-lg text-primary hover:underline inline-flex items-center gap-1.5">
               <span>Compare All Services</span>
-              <span className="material-symbols-outlined text-title-md" aria-hidden="true">arrow_forward</span>
+              <span className="material-symbols-outlined text-title-md shrink-0" aria-hidden="true">arrow_forward</span>
             </Link>
           </div>
 
@@ -353,7 +353,7 @@ export default function Home() {
             </div>
             <Link to="/gallery" className="inline-flex items-center gap-1.5 font-label text-label-lg text-primary hover:text-secondary">
               <span>Explore Full Gallery</span>
-              <span className="material-symbols-outlined text-title-md" aria-hidden="true">arrow_forward</span>
+              <span className="material-symbols-outlined text-title-md shrink-0" aria-hidden="true">arrow_forward</span>
             </Link>
           </div>
 
@@ -474,9 +474,9 @@ export default function Home() {
           <div className="divide-y divide-outline border-y border-outline">
             {homeFaqs.map((item, idx) => (
               <details key={item.id || item.question} className="group py-4" open={idx === 0}>
-                <summary className="flex items-center justify-between cursor-pointer list-none font-title text-title-md text-on-surface min-h-[44px]">
-                  <span>{item.question}</span>
-                  <span className="material-symbols-outlined text-primary transition-transform group-open:rotate-180" aria-hidden="true">
+                <summary className="flex items-center justify-between gap-3 cursor-pointer list-none font-title text-title-md text-on-surface min-h-[44px]">
+                  <span className="min-w-0 flex-1">{item.question}</span>
+                  <span className="material-symbols-outlined text-primary shrink-0 transition-transform group-open:rotate-180" aria-hidden="true">
                     expand_more
                   </span>
                 </summary>

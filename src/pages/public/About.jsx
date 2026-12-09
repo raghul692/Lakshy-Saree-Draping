@@ -85,7 +85,7 @@ export default function About() {
 
               <div className="md:col-span-7 flex flex-col gap-4">
                 <span className="self-start inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-primary text-on-primary font-label text-label-sm uppercase tracking-wider">
-                  <span className="material-symbols-outlined text-[16px]" aria-hidden="true">auto_awesome</span>
+                  <span className="material-symbols-outlined text-[16px] shrink-0" aria-hidden="true">auto_awesome</span>
                   <span>{founderRole}</span>
                 </span>
 
@@ -144,7 +144,7 @@ export default function About() {
                     rel="noopener noreferrer"
                     className="min-h-[44px] px-4 py-2.5 inline-flex items-center justify-center gap-1.5 rounded border border-outline-strong bg-surface text-primary font-label text-label-md hover:bg-silk-warm transition-colors"
                   >
-                    <span className="material-symbols-outlined text-[18px]" aria-hidden="true">open_in_new</span>
+                    <span className="material-symbols-outlined text-[18px] shrink-0" aria-hidden="true">open_in_new</span>
                     <span>Studio Map</span>
                   </a>
                 </div>
