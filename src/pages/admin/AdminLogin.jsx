@@ -213,7 +213,7 @@ export default function AdminLogin() {
                 inputMode="email"
                 required
                 autoComplete="email"
-                placeholder="e.g., admin@lakshysareedraping.com"
+                placeholder="Enter Admin Email..."
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 className="w-full min-h-[44px] px-3.5 py-2.5 rounded bg-surface border border-outline-strong text-on-surface font-body text-body-md focus:border-primary focus:ring-1 focus:ring-primary"
@@ -227,6 +227,7 @@ export default function AdminLogin() {
                   type={showPass ? 'text' : 'password'}
                   required
                   autoComplete="current-password"
+                  placeholder="Enter Admin Password..."
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   className="w-full min-h-[44px] pl-3.5 pr-12 py-2.5 rounded bg-surface border border-outline-strong text-on-surface font-body text-body-md focus:border-primary focus:ring-1 focus:ring-primary"
