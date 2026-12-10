@@ -2,11 +2,7 @@ import React, { useEffect, useState } from 'react';
 import ModalDialog from '../common/ModalDialog';
 import { useSiteConfig } from '../../context/SiteConfigContext';
 import { getSupabase, isSupabaseConfigured } from '../../lib/supabaseClient';
-
-function parseNum(val) {
-  const digits = String(val ?? '').replace(/[^0-9]/g, '');
-  return digits ? Number(digits) : 0;
-}
+import { parseInrAmount } from '../../lib/validation';
 
 function formatPaise(paise) {
   return `₹${Math.round(Number(paise || 0) / 100).toLocaleString('en-IN')}`;
@@ -53,14 +49,14 @@ export default function PrintableInvoiceModal({ open, onClose, record }) {
 
   if (!record) return null;
 
-  const quoted = quote ? Math.round(Number(quote.total_payable_paise || 0) / 100) : parseNum(record.quotedAmount);
+  const quoted = quote ? Math.round(Number(quote.total_payable_paise || 0) / 100) : parseInrAmount(record.quotedAmount);
   const verifiedPaid = payments.length
     ? Math.round(
         payments
           .filter((p) => p.entry_type === 'advance' || p.entry_type === 'payment')
           .reduce((s, p) => s + Number(p.amount_paise || 0), 0) / 100
       )
-    : parseNum(record.advanceAmount);
+    : parseInrAmount(record.advanceAmount);
   const verifiedRefunds = Math.round(
     payments
       .filter((p) => p.entry_type === 'refund')

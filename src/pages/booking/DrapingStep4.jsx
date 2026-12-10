@@ -37,8 +37,8 @@ export default function DrapingStep4() {
   }
 
   const venueLine = [drDraft.venueName, drDraft.venueArea].filter(Boolean).join(', ');
-  const drapeRate = Number(settings?.bridal_draping_rate || 5500);
-  const guestRate = Number(settings?.guest_draping_rate || 1500);
+  const drapeRate = Number(settings?.bridal_draping_rate ?? settings?.bridal_draping_base_rate ?? 3500);
+  const guestRate = Number(settings?.additional_drape_rate ?? 1200);
   const peopleQty = Math.max(1, Number(drDraft.peopleCount || 1));
   const extraSessionsCount = Array.isArray(drDraft.extraSessions) ? drDraft.extraSessions.length : 0;
   const estTotal = drapeRate + Math.max(0, peopleQty - 1) * guestRate;

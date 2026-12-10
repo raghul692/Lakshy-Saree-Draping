@@ -1,5 +1,5 @@
 import { useEffect, useState, useMemo, useCallback } from 'react';
-import { GALLERY_ITEMS } from '../data/galleryItems';
+import { buildGallerySrcSet, GALLERY_ITEMS } from '../data/galleryItems';
 import { isSupabaseConfigured, publicRestSelect } from '../lib/supabaseClient';
 
 export const LOOKBOOK_COLLECTIONS = [
@@ -193,6 +193,7 @@ export default function usePortfolioLookbook() {
       fabric: r.fabric || 'Pure Silk',
       caption: r.caption || 'Custom curated showcase from Lakshy Saree Draping Studio.',
       image: r.image_url,
+      srcSet: buildGallerySrcSet(r.image_url),
       serviceRoute: r.service_route || '/services/bridal-draping',
       isFeatured: Boolean(r.is_featured),
       priceInr: r.price_inr,

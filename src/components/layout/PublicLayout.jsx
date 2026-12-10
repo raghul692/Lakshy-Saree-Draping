@@ -318,27 +318,27 @@ export default function PublicLayout({ children, showMobileCta = false }) {
               </p>
             </div>
 
-            <div className="flex flex-col gap-2.5">
-              <h3 className="font-label text-label-md uppercase tracking-wider text-antique-gold mb-1">Navigation</h3>
-              <Link to="/" className="font-body text-body-sm text-on-primary/80 hover:text-gold-container">Home</Link>
-              <Link to="/services" className="font-body text-body-sm text-on-primary/80 hover:text-gold-container">Services</Link>
-              <Link to="/gallery" className="font-body text-body-sm text-on-primary/80 hover:text-gold-container">Gallery</Link>
-              <Link to="/about" className="font-body text-body-sm text-on-primary/80 hover:text-gold-container">About</Link>
-              <Link to="/contact" className="font-body text-body-sm text-on-primary/80 hover:text-gold-container">Contact</Link>
+            <div className="flex flex-col gap-0.5">
+              <h3 className="font-label text-label-md uppercase tracking-wider text-antique-gold mb-1.5">Navigation</h3>
+              <Link to="/" className="min-h-[44px] inline-flex items-center font-body text-body-sm text-on-primary/80 hover:text-gold-container">Home</Link>
+              <Link to="/services" className="min-h-[44px] inline-flex items-center font-body text-body-sm text-on-primary/80 hover:text-gold-container">Services</Link>
+              <Link to="/gallery" className="min-h-[44px] inline-flex items-center font-body text-body-sm text-on-primary/80 hover:text-gold-container">Gallery</Link>
+              <Link to="/about" className="min-h-[44px] inline-flex items-center font-body text-body-sm text-on-primary/80 hover:text-gold-container">About</Link>
+              <Link to="/contact" className="min-h-[44px] inline-flex items-center font-body text-body-sm text-on-primary/80 hover:text-gold-container">Contact</Link>
             </div>
 
-            <div className="flex flex-col gap-2.5">
-              <h3 className="font-label text-label-md uppercase tracking-wider text-antique-gold mb-1">Booking</h3>
-              <Link to="/booking/pre-pleating/step-1" className="font-body text-body-sm text-on-primary/80 hover:text-gold-container">
+            <div className="flex flex-col gap-0.5">
+              <h3 className="font-label text-label-md uppercase tracking-wider text-antique-gold mb-1.5">Booking</h3>
+              <Link to="/booking/pre-pleating/step-1" className="min-h-[44px] inline-flex items-center font-body text-body-sm text-on-primary/80 hover:text-gold-container">
                 Book Saree Pre-Pleating
               </Link>
-              <Link to="/booking/draping/step-1" className="font-body text-body-sm text-on-primary/80 hover:text-gold-container">
+              <Link to="/booking/draping/step-1" className="min-h-[44px] inline-flex items-center font-body text-body-sm text-on-primary/80 hover:text-gold-container">
                 Book Bridal &amp; Event Draping
               </Link>
-              <Link to="/track-booking" className="font-body text-body-sm text-on-primary/80 hover:text-gold-container">
+              <Link to="/track-booking" className="min-h-[44px] inline-flex items-center font-body text-body-sm text-on-primary/80 hover:text-gold-container">
                 Track Your Booking
               </Link>
-              <Link to="/booking-help" className="font-body text-body-sm text-on-primary/80 hover:text-gold-container">
+              <Link to="/booking-help" className="min-h-[44px] inline-flex items-center font-body text-body-sm text-on-primary/80 hover:text-gold-container">
                 Booking Help
               </Link>
             </div>
@@ -364,14 +364,14 @@ export default function PublicLayout({ children, showMobileCta = false }) {
 
           <div className="pt-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 font-body text-body-sm text-on-primary/70">
             <p>© 2026 Lakshy Saree Draping. All rights reserved.</p>
-            <div className="flex flex-wrap items-center gap-5">
-              <Link to="/guides" className="hover:text-gold-container">Bridal Guides</Link>
-              <Link to="/partners" className="hover:text-gold-container">Partners &amp; MUA Kit</Link>
-              <Link to="/faq" className="hover:text-gold-container">FAQ</Link>
-              <Link to="/legal/privacy-policy" className="hover:text-gold-container">Privacy Policy</Link>
-              <Link to="/legal/terms-conditions" className="hover:text-gold-container">Terms &amp; Conditions</Link>
-              <Link to="/legal/cancellation-policy" className="hover:text-gold-container">Cancellation Policy</Link>
-              <Link to="/admin/login" className="hover:text-gold-container">Admin</Link>
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-1">
+              <Link to="/guides" className="min-h-[44px] inline-flex items-center hover:text-gold-container">Bridal Guides</Link>
+              <Link to="/partners" className="min-h-[44px] inline-flex items-center hover:text-gold-container">Partners &amp; MUA Kit</Link>
+              <Link to="/faq" className="min-h-[44px] inline-flex items-center hover:text-gold-container">FAQ</Link>
+              <Link to="/legal/privacy-policy" className="min-h-[44px] inline-flex items-center hover:text-gold-container">Privacy Policy</Link>
+              <Link to="/legal/terms-conditions" className="min-h-[44px] inline-flex items-center hover:text-gold-container">Terms &amp; Conditions</Link>
+              <Link to="/legal/cancellation-policy" className="min-h-[44px] inline-flex items-center hover:text-gold-container">Cancellation Policy</Link>
+              <Link to="/admin/login" className="min-h-[44px] inline-flex items-center hover:text-gold-container">Admin</Link>
             </div>
           </div>
         </div>

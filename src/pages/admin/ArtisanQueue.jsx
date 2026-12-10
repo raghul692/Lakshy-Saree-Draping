@@ -2,11 +2,13 @@ import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import AdminLayout from '../../components/layout/AdminLayout';
 import { getSupabase, isSupabaseConfigured } from '../../lib/supabaseClient';
 import { useToast } from '../../context/ToastContext';
+import { useAdminAuth } from '../../context/AdminAuthContext';
 
 const FILTER_TABS = ['All Active', 'Express Priority', 'In Progress', 'Rework', 'Awaiting QC'];
 
 export default function ArtisanQueue() {
   const { showToast } = useToast();
+  const { isOwner } = useAdminAuth();
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [tab, setTab] = useState('All Active');
@@ -66,6 +68,30 @@ export default function ArtisanQueue() {
     await loadQueue();
   };
 
+  const handleSaveNotes = async (item) => {
+    if (item.work_state === 'Quality Check') return;
+    const supabase = await getSupabase();
+    if (!supabase) return;
+    setBusyId(item.id);
+    const workNotes = notesDraft[item.id] !== undefined ? notesDraft[item.id] : (item.work_notes || '');
+    const targetState = item.work_state === 'Assigned' && !isOwner ? 'In Progress' : item.work_state;
+    const { error } = await supabase.rpc('update_saree_item_stage', {
+      p_item_id: item.id,
+      p_next_state: targetState,
+      p_work_notes: workNotes,
+      p_rework_reason: null,
+      p_assigned_artisan_id: null,
+      p_handover_recipient: null,
+    });
+    setBusyId(null);
+    if (error) {
+      showToast(error.message || 'Could not save workshop notes', 'error');
+      return;
+    }
+    showToast(`Workshop notes saved for ${item.item_serial}.`, 'success');
+    await loadQueue();
+  };
+
   return (
     <AdminLayout title="Artisan Saree Queue">
       <div className="flex flex-col gap-6">
@@ -81,7 +107,7 @@ export default function ArtisanQueue() {
           <button
             type="button"
             onClick={loadQueue}
-            className="min-h-[40px] px-4 rounded border border-outline-strong bg-surface font-label text-label-sm text-primary hover:bg-surface-container"
+            className="min-h-[44px] px-4 rounded border border-outline-strong bg-surface font-label text-label-sm text-primary hover:bg-surface-container"
           >
             Refresh Queue
           </button>
@@ -92,8 +118,9 @@ export default function ArtisanQueue() {
             <button
               key={t}
               type="button"
+              aria-pressed={tab === t}
               onClick={() => setTab(t)}
-              className={`min-h-[40px] px-3.5 rounded-full font-label text-label-sm ${
+              className={`min-h-[44px] px-3.5 rounded-full font-label text-label-sm ${
                 tab === t ? 'bg-primary text-on-primary' : 'bg-surface border border-outline text-on-surface-muted'
               }`}
             >
@@ -153,6 +180,18 @@ export default function ArtisanQueue() {
                   </div>
                 </div>
 
+                {item.intake_condition && (
+                  <div className="rounded bg-warning-container border border-warning/50 px-3 py-2 flex items-start gap-2 text-body-sm text-on-warning-container">
+                    <span className="material-symbols-outlined text-[18px] text-warning shrink-0 mt-0.5" aria-hidden="true">
+                      search
+                    </span>
+                    <span>
+                      <strong className="font-label uppercase text-[11px] tracking-wider mr-1.5">Intake Inspection:</strong>
+                      {item.intake_condition}
+                    </span>
+                  </div>
+                )}
+
                 {item.customer_instructions && (
                   <div className="rounded bg-silk-warm/60 border border-antique-gold/40 p-3 text-body-sm">
                     <span className="font-label text-[11px] uppercase text-antique-gold-text block">Approved Instructions</span>
@@ -170,39 +209,50 @@ export default function ArtisanQueue() {
                   <span className="font-label text-label-sm text-on-surface-muted">Workshop Notes</span>
                   <input
                     type="text"
+                    disabled={item.work_state === 'Quality Check' || busyId === item.id}
                     value={notesDraft[item.id] !== undefined ? notesDraft[item.id] : (item.work_notes || '')}
                     onChange={(e) => setNotesDraft((prev) => ({ ...prev, [item.id]: e.target.value }))}
                     placeholder="e.g., Steam-pressed pallu, safety pins bagged"
-                    className="min-h-[44px] px-3 rounded border border-outline-strong bg-surface text-body-sm"
+                    className="min-h-[44px] px-3 rounded border border-outline-strong bg-surface text-body-sm disabled:opacity-60 disabled:bg-surface-container-low"
                   />
                 </label>
 
-                <div className="flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-outline">
-                  {item.work_state === 'Assigned' && (
-                    <button
-                      type="button"
-                      disabled={busyId === item.id}
-                      onClick={() => handleStage(item, 'In Progress')}
-                      className="min-h-[44px] px-4 rounded bg-primary text-on-primary font-label text-label-md hover:bg-secondary disabled:opacity-60"
-                    >
-                      Start Work
-                    </button>
-                  )}
-                  {item.work_state === 'In Progress' && (
-                    <button
-                      type="button"
-                      disabled={busyId === item.id}
-                      onClick={() => handleStage(item, 'Quality Check')}
-                      className="min-h-[44px] px-4 rounded bg-success text-on-success font-label text-label-md hover:opacity-90 disabled:opacity-60"
-                    >
-                      Submit for Quality Check
-                    </button>
-                  )}
-                  {item.work_state === 'Quality Check' && (
-                    <span className="font-label text-label-sm text-warning">
-                      Submitted · Awaiting Owner Quality Check Approval
-                    </span>
-                  )}
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-outline">
+                  <button
+                    type="button"
+                    disabled={busyId === item.id || item.work_state === 'Quality Check'}
+                    onClick={() => handleSaveNotes(item)}
+                    className="min-h-[44px] px-3.5 rounded border border-outline-strong bg-surface text-primary font-label text-label-sm hover:bg-surface-container disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    Save Notes
+                  </button>
+                  <div className="flex flex-wrap items-center gap-2">
+                    {item.work_state === 'Assigned' && (
+                      <button
+                        type="button"
+                        disabled={busyId === item.id}
+                        onClick={() => handleStage(item, 'In Progress')}
+                        className="min-h-[44px] px-4 rounded bg-primary text-on-primary font-label text-label-md hover:bg-secondary disabled:opacity-60"
+                      >
+                        Start Work
+                      </button>
+                    )}
+                    {item.work_state === 'In Progress' && (
+                      <button
+                        type="button"
+                        disabled={busyId === item.id}
+                        onClick={() => handleStage(item, 'Quality Check')}
+                        className="min-h-[44px] px-4 rounded bg-success text-on-success font-label text-label-md hover:opacity-90 disabled:opacity-60"
+                      >
+                        Submit for Quality Check
+                      </button>
+                    )}
+                    {item.work_state === 'Quality Check' && (
+                      <span className="font-label text-label-sm text-warning">
+                        Submitted · Awaiting Owner Quality Check Approval
+                      </span>
+                    )}
+                  </div>
                 </div>
               </article>
             ))}

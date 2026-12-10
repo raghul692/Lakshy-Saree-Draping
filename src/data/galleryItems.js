@@ -208,8 +208,17 @@ const RAW_ITEMS = [
   },
 ];
 
+export function buildGallerySrcSet(imagePath) {
+  if (!imagePath || typeof imagePath !== 'string') return '';
+  if (!imagePath.startsWith('/assets/images/') || !imagePath.endsWith('.webp')) return '';
+  if (/-(?:480|600|800)w\.webp$/i.test(imagePath)) return '';
+  const base = imagePath.replace(/\.webp$/i, '');
+  return `${base}-480w.webp 480w, ${base}-800w.webp 800w`;
+}
+
 export const GALLERY_ITEMS = RAW_ITEMS.map((item, index) => ({
   ...item,
+  srcSet: buildGallerySrcSet(item.image),
   viewerIndex: index,
   alt: `${item.title} — ${item.fabric} (${item.category})`,
 }));

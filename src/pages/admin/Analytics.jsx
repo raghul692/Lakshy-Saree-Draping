@@ -3,11 +3,7 @@ import AdminLayout from '../../components/layout/AdminLayout';
 import { useBooking } from '../../context/BookingContext';
 import { buildCsvString, triggerFileDownload } from '../../lib/csvExport';
 import { getSupabase, isSupabaseConfigured } from '../../lib/supabaseClient';
-
-function parseDigits(v) {
-  const s = String(v ?? '').replace(/[^0-9]/g, '');
-  return s ? Number(s) : 0;
-}
+import { parseInrAmount } from '../../lib/validation';
 
 const VISITOR_RANGES = [
   { id: 'today', label: 'Today' },
@@ -113,8 +109,8 @@ export default function Analytics() {
     const byStatus = {};
 
     valid.forEach((b) => {
-      const q = parseDigits(b.quotedAmount);
-      const a = parseDigits(b.advanceAmount);
+      const q = parseInrAmount(b.quotedAmount);
+      const a = parseInrAmount(b.advanceAmount);
       const bal = typeof b.balanceDue === 'number' ? b.balanceDue : Math.max(0, q - a);
       quoted += q;
       collected += a;

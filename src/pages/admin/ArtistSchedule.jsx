@@ -2,7 +2,8 @@ import React, { useState, useEffect, useCallback } from 'react';
 import AdminLayout from '../../components/layout/AdminLayout';
 import { getSupabase, isSupabaseConfigured } from '../../lib/supabaseClient';
 import { useToast } from '../../context/ToastContext';
-import { sanitizeHttpUrl } from '../../lib/validation';
+import { buildMapsSearchUrl, sanitizeHttpUrl } from '../../lib/validation';
+import ModalDialog from '../../components/common/ModalDialog';
 
 const ARTIST_STATUS_FLOW = ['Confirmed', 'En Route', 'Arrived', 'In Progress', 'Completed'];
 
@@ -11,6 +12,7 @@ export default function ArtistSchedule() {
   const [sessions, setSessions] = useState([]);
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState(null);
+  const [confirmCompleteSess, setConfirmCompleteSess] = useState(null);
 
   const loadSchedule = useCallback(async () => {
     if (!isSupabaseConfigured) {
@@ -52,6 +54,25 @@ export default function ArtistSchedule() {
     await loadSchedule();
   };
 
+  const requestStatusChange = (sess, nextStatus) => {
+    if (!nextStatus || nextStatus === sess.session_status) return;
+    if (nextStatus === 'Completed') {
+      setConfirmCompleteSess(sess);
+      return;
+    }
+    handleStatusToggle(sess, nextStatus);
+  };
+
+  const handleCopyAddress = async (address) => {
+    if (!address) return;
+    try {
+      await navigator.clipboard.writeText(address);
+      showToast('Venue address copied to clipboard', 'success');
+    } catch {
+      showToast('Copy failed — select and copy address manually.', 'info');
+    }
+  };
+
   const handleChecklistToggle = async (sess, itemIdx) => {
     const supabase = await getSupabase();
     if (!supabase) return;
@@ -87,7 +108,7 @@ export default function ArtistSchedule() {
           <button
             type="button"
             onClick={loadSchedule}
-            className="min-h-[40px] px-4 rounded border border-outline-strong bg-surface font-label text-label-sm text-primary hover:bg-surface-container"
+            className="min-h-[44px] px-4 rounded border border-outline-strong bg-surface font-label text-label-sm text-primary hover:bg-surface-container"
           >
             Refresh Schedule
           </button>
@@ -151,18 +172,33 @@ export default function ArtistSchedule() {
                         {[sess.venue_name, sess.venue_address].filter(Boolean).join(' · ') || 'Venue TBD'}
                       </p>
                       {(() => {
-                        const safeMapUrl = sanitizeHttpUrl(sess.map_url);
-                        return safeMapUrl ? (
-                          <a
-                            href={safeMapUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1 font-label text-label-sm text-primary underline mt-1"
-                          >
-                            <span className="material-symbols-outlined text-[16px]" aria-hidden="true">location_on</span>
-                            <span>Open Venue Map</span>
-                          </a>
-                        ) : null;
+                        const venueQuery = [sess.venue_name, sess.venue_address].filter(Boolean).join(', ');
+                        const mapHref = sanitizeHttpUrl(sess.map_url) || (venueQuery ? buildMapsSearchUrl(venueQuery) : '');
+                        return (
+                          <div className="flex flex-wrap items-center gap-3 mt-1">
+                            {mapHref && (
+                              <a
+                                href={mapHref}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="min-h-[44px] inline-flex items-center gap-1 font-label text-label-sm text-primary underline"
+                              >
+                                <span className="material-symbols-outlined text-[16px]" aria-hidden="true">location_on</span>
+                                <span>Open Venue Map</span>
+                              </a>
+                            )}
+                            {venueQuery && (
+                              <button
+                                type="button"
+                                onClick={() => handleCopyAddress(venueQuery)}
+                                className="min-h-[44px] px-2.5 rounded border border-outline bg-surface text-on-surface-muted hover:text-primary font-label text-label-sm inline-flex items-center gap-1"
+                              >
+                                <span className="material-symbols-outlined text-[15px]" aria-hidden="true">content_copy</span>
+                                <span>Copy Address</span>
+                              </button>
+                            )}
+                          </div>
+                        );
                       })()}
                     </div>
                   </div>
@@ -201,24 +237,55 @@ export default function ArtistSchedule() {
                     </div>
                   )}
 
-                  <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-outline">
-                    <span className="font-label text-label-sm text-on-surface-muted mr-1">Update Progress:</span>
-                    {ARTIST_STATUS_FLOW.map((st) => (
-                      <button
-                        key={st}
-                        type="button"
-                        aria-pressed={sess.session_status === st}
-                        disabled={busyId === sess.session_id}
-                        onClick={() => handleStatusToggle(sess, st)}
-                        className={`min-h-[44px] px-3.5 rounded font-label text-label-sm border transition-colors disabled:opacity-60 ${
-                          sess.session_status === st
-                            ? 'bg-primary text-on-primary border-primary'
-                            : 'bg-surface border-outline-strong text-on-surface hover:border-antique-gold'
-                        }`}
-                      >
-                        {st}
-                      </button>
-                    ))}
+                  <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-outline">
+                    {(() => {
+                      const currentIdx = ARTIST_STATUS_FLOW.indexOf(sess.session_status);
+                      const nextStep =
+                        currentIdx === -1
+                          ? 'Confirmed'
+                          : currentIdx < ARTIST_STATUS_FLOW.length - 1
+                          ? ARTIST_STATUS_FLOW[currentIdx + 1]
+                          : null;
+                      return (
+                        <>
+                          <div className="flex flex-wrap items-center gap-2">
+                            {nextStep ? (
+                              <button
+                                type="button"
+                                disabled={busyId === sess.session_id}
+                                onClick={() => requestStatusChange(sess, nextStep)}
+                                className="min-h-[44px] px-4 rounded bg-primary text-on-primary font-label text-label-md hover:bg-secondary disabled:opacity-60 inline-flex items-center gap-1.5"
+                              >
+                                <span>Advance to {nextStep}</span>
+                                <span className="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_forward</span>
+                              </button>
+                            ) : (
+                              <span className="inline-flex items-center gap-1.5 px-3 py-2 rounded bg-success-container text-on-success-container font-label text-label-sm">
+                                <span className="material-symbols-outlined text-[16px]" aria-hidden="true">check_circle</span>
+                                <span>Session Completed</span>
+                              </span>
+                            )}
+                          </div>
+                          <label className="flex items-center gap-2">
+                            <span className="font-label text-label-sm text-on-surface-muted">Adjust Stage:</span>
+                            <select
+                              aria-label={`Adjust status for ${sess.session_label}`}
+                              value={ARTIST_STATUS_FLOW.includes(sess.session_status) ? sess.session_status : ''}
+                              disabled={busyId === sess.session_id}
+                              onChange={(e) => requestStatusChange(sess, e.target.value)}
+                              className="min-h-[44px] px-3 rounded border border-outline-strong bg-surface font-label text-label-sm text-on-surface"
+                            >
+                              {!ARTIST_STATUS_FLOW.includes(sess.session_status) && (
+                                <option value="">{sess.session_status || 'Scheduled'}</option>
+                              )}
+                              {ARTIST_STATUS_FLOW.map((st) => (
+                                <option key={st} value={st}>{st}</option>
+                              ))}
+                            </select>
+                          </label>
+                        </>
+                      );
+                    })()}
                   </div>
                 </article>
               );
@@ -226,6 +293,41 @@ export default function ArtistSchedule() {
           </div>
         )}
       </div>
+
+      <ModalDialog
+        open={Boolean(confirmCompleteSess)}
+        onClose={() => setConfirmCompleteSess(null)}
+        titleId="complete-session-title"
+        maxWidthClass="max-w-md"
+      >
+        <h2 id="complete-session-title" className="font-headline text-headline-md text-on-surface">
+          Mark Session Completed?
+        </h2>
+        <p className="font-body text-body-sm text-on-surface-muted">
+          Confirm that draping for <strong>{confirmCompleteSess?.session_label}</strong> ({confirmCompleteSess?.booking_ref}) is finished.
+        </p>
+        <div className="flex items-center justify-end gap-2 pt-2">
+          <button
+            type="button"
+            onClick={() => setConfirmCompleteSess(null)}
+            className="min-h-[44px] px-4 rounded border border-outline-strong bg-surface font-label text-label-md text-on-surface"
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            disabled={busyId === confirmCompleteSess?.session_id}
+            onClick={async () => {
+              const target = confirmCompleteSess;
+              setConfirmCompleteSess(null);
+              if (target) await handleStatusToggle(target, 'Completed');
+            }}
+            className="min-h-[44px] px-5 rounded bg-success text-on-success font-label text-label-md hover:opacity-90 disabled:opacity-60"
+          >
+            Confirm Completed
+          </button>
+        </div>
+      </ModalDialog>
     </AdminLayout>
   );
 }

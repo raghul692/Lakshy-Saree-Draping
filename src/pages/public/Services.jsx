@@ -90,7 +90,7 @@ export default function Services() {
             <div className="lg:col-span-7 flex flex-col gap-5">
               <div>
                 <h2 className="font-headline text-headline-lg text-on-surface mb-2">
-                  <Link to="/services/pre-pleating" className="hover:text-primary">Saree Pre-Pleating</Link>
+                  <Link to="/services/pre-pleating" className="min-h-[44px] inline-flex items-center hover:text-primary">Saree Pre-Pleating</Link>
                 </h2>
                 <p className="font-body text-body-md text-on-surface-muted">
                   {svcCopy.prePleatingSummary}
@@ -146,7 +146,7 @@ export default function Services() {
             <div className="lg:col-span-7 flex flex-col gap-5 lg:order-1">
               <div>
                 <h2 className="font-headline text-headline-lg text-on-surface mb-2">
-                  <Link to="/services/bridal-draping" className="hover:text-primary">Bridal Saree Draping</Link>
+                  <Link to="/services/bridal-draping" className="min-h-[44px] inline-flex items-center hover:text-primary">Bridal Saree Draping</Link>
                 </h2>
                 <p className="font-body text-body-md text-on-surface-muted">
                   {svcCopy.bridalSummary}
@@ -202,7 +202,7 @@ export default function Services() {
             <div className="lg:col-span-7 flex flex-col gap-5">
               <div>
                 <h2 className="font-headline text-headline-lg text-on-surface mb-2">
-                  <Link to="/services/wedding-event-draping" className="hover:text-primary">Event / Wedding Guest Draping</Link>
+                  <Link to="/services/wedding-event-draping" className="min-h-[44px] inline-flex items-center hover:text-primary">Event / Wedding Guest Draping</Link>
                 </h2>
                 <p className="font-body text-body-md text-on-surface-muted">
                   {svcCopy.eventSummary}

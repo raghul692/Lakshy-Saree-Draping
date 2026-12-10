@@ -139,9 +139,14 @@ export default function Gallery() {
           >
             <BoutiqueImage
               src={item.image}
+              srcSet={item.srcSet}
+              sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
+              width={480}
+              height={640}
               alt={item.alt || item.title}
               loading={idx < 8 ? 'eager' : 'lazy'}
-              decoding="async"
+              fetchPriority={idx === 0 ? 'high' : undefined}
+              decoding={idx === 0 ? 'sync' : 'async'}
               className="w-full h-full object-cover object-top transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.04]"
             />
           </button>

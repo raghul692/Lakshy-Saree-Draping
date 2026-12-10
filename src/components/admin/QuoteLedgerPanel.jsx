@@ -3,6 +3,7 @@ import { getSupabase, isSupabaseConfigured } from '../../lib/supabaseClient';
 import { useSiteConfig } from '../../context/SiteConfigContext';
 import { useToast } from '../../context/ToastContext';
 import { logAdminAction } from '../../lib/auditLogger';
+import { parseInrAmount } from '../../lib/validation';
 
 function formatInrFromPaise(paise) {
   return `₹${Math.round(Number(paise || 0) / 100).toLocaleString('en-IN')}`;
@@ -92,7 +93,7 @@ export default function QuoteLedgerPanel({ booking, onFinancialSync }) {
       null;
     const payablePaise = activeQuote
       ? Number(activeQuote.total_payable_paise || 0)
-      : Number(String(booking?.quotedAmount || '').replace(/[^0-9]/g, '') || 0) * 100;
+      : parseInrAmount(booking?.quotedAmount) * 100;
 
     let paidPaise = 0;
     let refundPaise = 0;

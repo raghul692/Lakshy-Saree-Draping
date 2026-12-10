@@ -5,6 +5,7 @@ import { useBooking } from '../../context/BookingContext';
 import { useSiteConfig } from '../../context/SiteConfigContext';
 import PulseBadge from '../../components/loaders/PulseBadge';
 import { getSupabase, isSupabaseConfigured } from '../../lib/supabaseClient';
+import { parseInrAmount } from '../../lib/validation';
 
 const AdminAnalyticsCharts = lazy(() => import('../../components/admin/AdminAnalyticsCharts'));
 
@@ -29,11 +30,6 @@ const PIPELINE_LIST = [
   ['Cancelled', 'Closed', 'text-error'],
   ['Rejected', 'Declined', 'text-on-surface-muted'],
 ];
-
-function parseDigits(v) {
-  const s = String(v ?? '').replace(/[^0-9]/g, '');
-  return s ? Number(s) : 0;
-}
 
 export default function Overview() {
   const { bookings } = useBooking();
@@ -80,8 +76,8 @@ export default function Overview() {
     activeBookings
       .filter((b) => b.status !== 'Cancelled' && b.status !== 'Rejected')
       .forEach((b) => {
-        const q = parseDigits(b.quotedAmount);
-        const a = parseDigits(b.advanceAmount);
+        const q = parseInrAmount(b.quotedAmount);
+        const a = parseInrAmount(b.advanceAmount);
         const bal = typeof b.balanceDue === 'number' ? b.balanceDue : Math.max(0, q - a);
         quoted += q;
         advance += a;

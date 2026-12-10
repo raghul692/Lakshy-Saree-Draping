@@ -36,8 +36,8 @@ export default function PrePleatingStep4() {
     return <Navigate to="/booking/pre-pleating/step-1" replace />;
   }
 
-  const preRate = Number(settings?.pre_pleating_rate || 350);
-  const expressAddOn = Number(settings?.express_rate_addon || 150);
+  const preRate = Number(settings?.pre_pleating_rate ?? settings?.pre_pleating_base_rate ?? 350);
+  const expressAddOn = Number(settings?.express_pre_pleating_fee ?? 150);
   const isExpress = String(ppDraft.turnaround || '').toLowerCase().includes('express');
   const sareeQty = Math.max(1, Number(ppDraft.qty || 1));
   const estPerSaree = preRate + (isExpress ? expressAddOn : 0);

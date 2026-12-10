@@ -13,10 +13,10 @@ export default function BookingSummarySidebar({
   const [mobileOpen, setMobileOpen] = useState(!collapsibleMobile);
   const data = mode === 'pre-pleating' ? { ...ppDraft, ...liveOverrides } : { ...drDraft, ...liveOverrides };
 
-  const preRate = Number(settings?.pre_pleating_rate || 350);
-  const expressAddOn = Number(settings?.express_rate_addon || 150);
-  const drapeRate = Number(settings?.bridal_draping_rate || 5500);
-  const guestRate = Number(settings?.guest_draping_rate || 1500);
+  const preRate = Number(settings?.pre_pleating_rate ?? settings?.pre_pleating_base_rate ?? 350);
+  const expressAddOn = Number(settings?.express_pre_pleating_fee ?? 150);
+  const drapeRate = Number(settings?.bridal_draping_rate ?? settings?.bridal_draping_base_rate ?? 3500);
+  const guestRate = Number(settings?.additional_drape_rate ?? 1200);
 
   const isExpress = String(data.turnaround || '').toLowerCase().includes('express');
   const sareeQty = Math.max(1, Number(data.qty || 1));

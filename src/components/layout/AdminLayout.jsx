@@ -135,7 +135,7 @@ export default function AdminLayout({ title = 'Lakshy Saree Draping | Admin', ch
           <button
             type="button"
             onClick={() => setCmdOpen(true)}
-            className="min-h-[40px] w-full flex items-center justify-between gap-2 px-3 rounded border border-outline-strong bg-surface-container-low text-on-surface-muted hover:border-antique-gold hover:text-primary font-label text-[12px]"
+            className="min-h-[44px] w-full flex items-center justify-between gap-2 px-3 rounded border border-outline-strong bg-surface-container-low text-on-surface-muted hover:border-antique-gold hover:text-primary font-label text-[12px]"
           >
             <span className="inline-flex items-center gap-2">
               <span className="material-symbols-outlined text-[16px]" aria-hidden="true">search</span>
@@ -189,7 +189,7 @@ export default function AdminLayout({ title = 'Lakshy Saree Draping | Admin', ch
           <img
             src="/assets/logo/lakshy-logo-mark.webp"
             alt="Lakshy Saree Draping"
-            className="w-9 h-9 rounded object-contain shrink-0 border border-antique-gold/40"
+            className="w-9 h-9 object-contain shrink-0"
           />
           <div className="min-w-0">
             <span className="font-display text-title-md text-primary font-semibold truncate block">{title}</span>

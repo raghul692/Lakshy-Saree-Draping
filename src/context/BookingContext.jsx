@@ -4,6 +4,7 @@ import { getSupabase, isSupabaseConfigured } from '../lib/supabaseClient';
 import { useAdminAuth } from './AdminAuthContext';
 import { useSiteConfig } from './SiteConfigContext';
 import { logAdminAction } from '../lib/auditLogger';
+import { parseInrAmount } from '../lib/validation';
 import { buildWaUrl, DEFAULT_WHATSAPP_TEMPLATES, formatWaTemplate } from '../lib/whatsappTemplates';
 
 const KEYS = {
@@ -29,15 +30,10 @@ function writeJson(key, val) {
   }
 }
 
-function parseIntDigits(val) {
-  const digits = String(val ?? '').replace(/[^0-9]/g, '');
-  return digits ? Number(digits) : 0;
-}
-
 function mapDbRowToBooking(row) {
   if (!row) return null;
-  const quotedNum = parseIntDigits(row.quoted_amount);
-  const advanceNum = parseIntDigits(row.advance_amount);
+  const quotedNum = parseInrAmount(row.quoted_amount);
+  const advanceNum = parseInrAmount(row.advance_amount);
   return {
     ...(row.details || {}),
     id: row.id,
@@ -541,8 +537,8 @@ export function BookingProvider({ children }) {
   const updatePaymentStatus = useCallback(
     async (ref, paymentStatus, quotedAmount = '', advanceAmount = '') => {
       const target = bookings.find((b) => b.ref === ref);
-      const quotedNum = parseIntDigits(quotedAmount);
-      const advanceNum = parseIntDigits(advanceAmount);
+      const quotedNum = parseInrAmount(quotedAmount);
+      const advanceNum = parseInrAmount(advanceAmount);
       const balanceDue = Math.max(0, quotedNum - advanceNum);
       const time = formatNowLabel();
 
