@@ -253,7 +253,7 @@ export default function AdminLogin() {
               <button
                 type="button"
                 onClick={() => navigate('/admin/forgot-password')}
-                className="font-label text-label-md text-primary hover:underline min-h-[44px]"
+                className="font-label text-label-md text-primary hover:underline min-h-[44px] px-2 -mr-2 inline-flex items-center"
               >
                 Forgot password?
               </button>
@@ -283,14 +283,16 @@ export default function AdminLogin() {
                 <button
                   type="button"
                   onClick={() => { setMethod('email'); setOtpCode(''); setAlert(null); }}
-                  className={`min-h-[38px] rounded font-label text-label-sm ${method === 'email' ? 'bg-primary text-on-primary' : 'text-on-surface-muted'}`}
+                  aria-pressed={method === 'email'}
+                  className={`min-h-[44px] rounded font-label text-label-sm ${method === 'email' ? 'bg-primary text-on-primary' : 'text-on-surface-muted'}`}
                 >
                   Email OTP
                 </button>
                 <button
                   type="button"
                   onClick={() => { setMethod('totp'); setOtpCode(''); setAlert(null); }}
-                  className={`min-h-[38px] rounded font-label text-label-sm ${method === 'totp' ? 'bg-primary text-on-primary' : 'text-on-surface-muted'}`}
+                  aria-pressed={method === 'totp'}
+                  className={`min-h-[44px] rounded font-label text-label-sm ${method === 'totp' ? 'bg-primary text-on-primary' : 'text-on-surface-muted'}`}
                 >
                   Authenticator App
                 </button>
@@ -332,7 +334,7 @@ export default function AdminLogin() {
                   type="button"
                   disabled={busy || cooldown > 0 || lockoutSec > 0}
                   onClick={handleResendOtp}
-                  className="font-label text-label-md text-primary hover:underline disabled:text-on-surface-muted disabled:no-underline min-h-[40px]"
+                  className="font-label text-label-md text-primary hover:underline disabled:text-on-surface-muted disabled:no-underline min-h-[44px]"
                 >
                   {cooldown > 0 ? `Resend code in ${cooldown}s` : 'Resend 6-digit code'}
                 </button>
@@ -342,7 +344,7 @@ export default function AdminLogin() {
               <button
                 type="button"
                 onClick={handleSwitchAccount}
-                className="font-label text-label-md text-on-surface-muted hover:text-error min-h-[40px]"
+                className="font-label text-label-md text-on-surface-muted hover:text-error min-h-[44px]"
               >
                 Cancel / Switch Account
               </button>
@@ -351,7 +353,7 @@ export default function AdminLogin() {
         )}
 
         <div className="pt-3 border-t border-outline text-center">
-          <Link to="/" className="font-label text-label-sm text-on-surface-muted hover:text-primary">
+          <Link to="/" className="min-h-[44px] inline-flex items-center justify-center font-label text-label-sm text-on-surface-muted hover:text-primary">
             Return to Lakshy Studio Website
           </Link>
         </div>

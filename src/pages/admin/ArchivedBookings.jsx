@@ -29,7 +29,7 @@ export default function ArchivedBookings() {
   return (
     <AdminLayout title="Archived Records">
       <div>
-        <Link to="/admin/bookings" className="inline-flex items-center gap-1.5 font-label text-label-md text-primary hover:underline mb-2">
+        <Link to="/admin/bookings" className="min-h-[44px] inline-flex items-center gap-1.5 font-label text-label-md text-primary hover:underline mb-2">
           <span className="material-symbols-outlined text-title-md" aria-hidden="true">arrow_back</span>
           <span>Back to Active Bookings</span>
         </Link>
@@ -81,14 +81,14 @@ export default function ArchivedBookings() {
                     <td className="px-4 py-3.5 flex items-center gap-3">
                       <Link
                         to={`/admin/booking-details?ref=${encodeURIComponent(row.ref)}`}
-                        className="font-label text-label-md text-primary hover:underline"
+                        className="min-h-[44px] px-2 inline-flex items-center font-label text-label-md text-primary hover:underline"
                       >
                         View
                       </Link>
                       <button
                         type="button"
                         onClick={() => setRestoreTarget(row)}
-                        className="min-h-[36px] px-3 rounded border border-outline-strong bg-surface text-primary font-label text-label-sm hover:bg-surface-container"
+                        className="min-h-[44px] px-3.5 rounded border border-outline-strong bg-surface text-primary font-label text-label-sm hover:bg-surface-container"
                       >
                         Restore
                       </button>

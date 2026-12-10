@@ -45,29 +45,46 @@ export default function FAQ() {
           </div>
 
           <div className="flex flex-wrap gap-2">
-            {FAQ_TABS.map((t) => (
-              <button
-                key={t.id}
-                type="button"
-                onClick={() => setActiveCat(t.id)}
-                className={
-                  activeCat === t.id
-                    ? 'min-h-[40px] px-4 rounded-full bg-primary text-on-primary font-label text-label-sm'
-                    : 'min-h-[40px] px-4 rounded-full bg-surface border border-outline text-on-surface-muted font-label text-label-sm'
-                }
-              >
-                {t.label}
-              </button>
-            ))}
+            {FAQ_TABS.map((t) => {
+              const active = activeCat === t.id;
+              return (
+                <button
+                  key={t.id}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => setActiveCat(t.id)}
+                  className={
+                    active
+                      ? 'min-h-[44px] px-4 rounded-full bg-primary text-on-primary font-label text-label-sm'
+                      : 'min-h-[44px] px-4 rounded-full bg-surface border border-outline-strong text-on-surface-muted font-label text-label-sm hover:border-antique-gold hover:text-primary'
+                  }
+                >
+                  {t.label}
+                </button>
+              );
+            })}
           </div>
 
-          <div className="flex flex-col gap-3">
-            {visible.map((item) => (
-              <AnimatedAccordion key={item.q} title={item.q} defaultOpen={Boolean(item.open)}>
-                {item.a}
-              </AnimatedAccordion>
-            ))}
-          </div>
+          {visible.length === 0 ? (
+            <div className="bg-surface border border-outline rounded-lg p-8 text-center flex flex-col items-center gap-3">
+              <p className="font-headline text-headline-sm text-on-surface">No published questions in this topic yet.</p>
+              <button
+                type="button"
+                onClick={() => setActiveCat('all')}
+                className="min-h-[44px] px-5 rounded bg-primary text-on-primary font-label text-label-md hover:bg-secondary"
+              >
+                Show All Topics
+              </button>
+            </div>
+          ) : (
+            <div className="flex flex-col gap-3">
+              {visible.map((item) => (
+                <AnimatedAccordion key={item.q} title={item.q} defaultOpen={Boolean(item.open)}>
+                  {item.a}
+                </AnimatedAccordion>
+              ))}
+            </div>
+          )}
 
           <section className="bg-surface-container-low border border-outline rounded-lg p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>

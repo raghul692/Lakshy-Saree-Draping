@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 
 function toAvifUrl(url) {
   if (!url || typeof url !== 'string') return '';
@@ -32,7 +32,15 @@ export default function BoutiqueImage({
   decoding = 'async',
   ...rest
 }) {
-  const [loaded, setLoaded] = useState(false);
+  const imgRef = useRef(null);
+  const [loaded, setLoaded] = useState(loading === 'eager');
+
+  useEffect(() => {
+    const el = imgRef.current;
+    if (el && el.complete && el.naturalWidth > 0) {
+      setLoaded(true);
+    }
+  }, [src]);
 
   const avifSrcSet = toAvifSrcSet(srcSet) || toAvifUrl(src);
   const webpSrcSet = srcSet || (src?.startsWith('/assets/images/') && src?.endsWith('.webp') ? src : '');
@@ -43,6 +51,7 @@ export default function BoutiqueImage({
         {avifSrcSet && <source type="image/avif" srcSet={avifSrcSet} sizes={sizes} />}
         {webpSrcSet && <source type="image/webp" srcSet={webpSrcSet} sizes={sizes} />}
         <img
+          ref={imgRef}
           src={src}
           srcSet={srcSet}
           sizes={sizes}
@@ -50,7 +59,8 @@ export default function BoutiqueImage({
           loading={loading}
           decoding={decoding}
           onLoad={() => setLoaded(true)}
-          className={`${className} transition-opacity duration-300 ease-out ${
+          onError={() => setLoaded(true)}
+          className={`${className} transition-opacity duration-300 ease-out motion-reduce:transition-none ${
             loaded ? 'opacity-100' : 'opacity-0'
           }`}
           {...rest}

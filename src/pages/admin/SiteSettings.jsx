@@ -224,7 +224,7 @@ export default function SiteSettings() {
             Site Notice Banner &amp; Booking Intake Control
           </h2>
           <div className="flex flex-col sm:flex-row gap-4">
-            <label className="inline-flex items-center gap-2.5 cursor-pointer min-h-[40px]">
+            <label className="inline-flex items-center gap-2.5 cursor-pointer min-h-[44px]">
               <input
                 type="checkbox"
                 checked={Boolean(form.maintenance_banner_enabled)}
@@ -233,7 +233,7 @@ export default function SiteSettings() {
               />
               <span className="font-label text-label-md text-on-surface">Show Site-Wide Notice Banner</span>
             </label>
-            <label className="inline-flex items-center gap-2.5 cursor-pointer min-h-[40px]">
+            <label className="inline-flex items-center gap-2.5 cursor-pointer min-h-[44px]">
               <input
                 type="checkbox"
                 checked={Boolean(form.pause_new_bookings)}
@@ -308,7 +308,7 @@ export default function SiteSettings() {
                   <p className="font-body text-body-sm text-on-surface-muted">{artist.role}</p>
                 </div>
                 <div className="flex items-center gap-3">
-                  <label className="inline-flex items-center gap-1.5 text-label-sm font-label cursor-pointer">
+                  <label className="min-h-[44px] inline-flex items-center gap-1.5 text-label-sm font-label cursor-pointer">
                     <input
                       type="checkbox"
                       checked={artist.active !== false}
@@ -325,7 +325,7 @@ export default function SiteSettings() {
                     <button
                       type="button"
                       onClick={() => setTeamArtists((prev) => prev.filter((_, i) => i !== idx))}
-                      className="text-label-sm font-label text-error hover:underline"
+                      className="min-h-[44px] px-2 text-label-sm font-label text-error hover:underline"
                     >
                       Remove
                     </button>
@@ -334,21 +334,27 @@ export default function SiteSettings() {
               </div>
             ))}
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2">
-            <input
-              type="text"
-              value={newArtistName}
-              onChange={(e) => setNewArtistName(e.target.value)}
-              placeholder="Artist name (e.g., Kavitha S.)"
-              className="min-h-[42px] px-3 rounded border border-outline-strong bg-surface text-body-sm"
-            />
-            <input
-              type="text"
-              value={newArtistRole}
-              onChange={(e) => setNewArtistRole(e.target.value)}
-              placeholder="Role (e.g., Senior Saree Drapist)"
-              className="min-h-[42px] px-3 rounded border border-outline-strong bg-surface text-body-sm"
-            />
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 items-end">
+            <label className="flex flex-col gap-1">
+              <span className="font-label text-label-sm text-on-surface-muted">Artist Name</span>
+              <input
+                type="text"
+                value={newArtistName}
+                onChange={(e) => setNewArtistName(e.target.value)}
+                placeholder="e.g., Kavitha S."
+                className="min-h-[44px] px-3 rounded border border-outline-strong bg-surface text-body-sm"
+              />
+            </label>
+            <label className="flex flex-col gap-1">
+              <span className="font-label text-label-sm text-on-surface-muted">Role</span>
+              <input
+                type="text"
+                value={newArtistRole}
+                onChange={(e) => setNewArtistRole(e.target.value)}
+                placeholder="e.g., Senior Saree Drapist"
+                className="min-h-[44px] px-3 rounded border border-outline-strong bg-surface text-body-sm"
+              />
+            </label>
             <button
               type="button"
               onClick={() => {
@@ -357,9 +363,9 @@ export default function SiteSettings() {
                 setTeamArtists((prev) => [...prev, { name: nm, role: newArtistRole.trim() || 'Saree Drapist', active: true }]);
                 setNewArtistName('');
               }}
-              className="min-h-[42px] px-4 rounded border border-antique-gold bg-silk-warm text-primary font-label text-label-md hover:bg-gold-container/50"
+              className="min-h-[44px] px-4 rounded border border-antique-gold bg-silk-warm text-primary font-label text-label-md hover:bg-gold-container/50"
             >
-              + Add Artist
+              Add Artist
             </button>
           </div>
         </section>

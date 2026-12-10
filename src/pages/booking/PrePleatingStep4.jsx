@@ -1,14 +1,17 @@
 import React, { useState, useRef } from 'react';
 import { Link, useNavigate, Navigate } from 'react-router-dom';
 import { useBooking } from '../../context/BookingContext';
+import { useSiteConfig } from '../../context/SiteConfigContext';
 import { useToast } from '../../context/ToastContext';
 import BookingSummarySidebar from '../../components/booking/BookingSummarySidebar';
+import TopProgressBar from '../../components/loaders/TopProgressBar';
 import LoadingButton from '../../components/loaders/LoadingButton';
 import TurnstileWidget from '../../components/common/TurnstileWidget';
-import { isValidBookingPhone } from '../../lib/validation';
+import { focusFieldById, formatDisplayDateIST, isValidBookingPhone } from '../../lib/validation';
 
 export default function PrePleatingStep4() {
   const { ppDraft, submitBooking, clearPrePleatingDraft } = useBooking();
+  const { settings } = useSiteConfig();
   const { showToast } = useToast();
   const navigate = useNavigate();
 
@@ -32,16 +35,26 @@ export default function PrePleatingStep4() {
   if (!hasDraft && !submittedRef.current) {
     return <Navigate to="/booking/pre-pleating/step-1" replace />;
   }
+
+  const preRate = Number(settings?.pre_pleating_rate || 350);
+  const expressAddOn = Number(settings?.express_rate_addon || 150);
+  const isExpress = String(ppDraft.turnaround || '').toLowerCase().includes('express');
+  const sareeQty = Math.max(1, Number(ppDraft.qty || 1));
+  const estPerSaree = preRate + (isExpress ? expressAddOn : 0);
+  const estimatedTotal = sareeQty * estPerSaree;
+
   const fabricsText =
     ppDraft.fabrics && ppDraft.fabrics.length
       ? ppDraft.fabrics.map((f) => (f.handling ? `${f.fabric} (${f.handling})` : f.fabric)).join('; ')
-      : `${ppDraft.qty || 1} Saree(s) — Standard Studio Handling`;
-  const notesText =
-    [ppDraft.notes, ppDraft.handoverNotes].filter(Boolean).join(' · ') || 'No additional notes provided.';
+      : `${ppDraft.qty || 1} Saree(s) - Standard Studio Handling`;
+  const cleanUserNotes = [ppDraft.notes, ppDraft.handoverNotes].filter(Boolean).join(' · ') || 'No additional notes provided.';
 
-  const handleSubmit = async () => {
+  const handleSubmit = async (e) => {
+    if (e?.preventDefault) e.preventDefault();
+    if (settings?.pause_new_bookings) return;
     if (!consent) {
       setConsentErr(true);
+      focusFieldById('pp-consent-check');
       return;
     }
     setConsentErr(false);
@@ -56,9 +69,19 @@ export default function PrePleatingStep4() {
           : `pp-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
     }
 
+    const compiledNotes = [
+      ppDraft.foldStyle ? `Finish: ${ppDraft.foldStyle}` : '',
+      ppDraft.turnaround ? `Turnaround: ${ppDraft.turnaround}` : '',
+      ppDraft.notes,
+      ppDraft.handoverNotes,
+    ]
+      .filter(Boolean)
+      .join(' · ');
+
     try {
       const rec = await submitBooking({
         ...ppDraft,
+        notes: compiledNotes,
         service: 'Saree Pre-Pleating',
         serviceMode: 'pre-pleating',
         serviceShort: 'Pre-Pleating',
@@ -67,8 +90,8 @@ export default function PrePleatingStep4() {
         phone: String(ppDraft.phone).trim(),
         email: ppDraft.email || '',
         date: ppDraft.readyDate || ppDraft.dropoffDate,
-        qtyLabel: `${ppDraft.qty || 1} ${(Number(ppDraft.qty) || 1) === 1 ? 'saree' : 'sarees'}`,
-        extra: `${ppDraft.qty || 1} ${(Number(ppDraft.qty) || 1) === 1 ? 'Saree' : 'Sarees'} · ${ppDraft.handoverMethod || 'Customer drop-off and collection'}`,
+        qtyLabel: `${sareeQty} ${sareeQty === 1 ? 'saree' : 'sarees'}`,
+        extra: `${sareeQty} ${sareeQty === 1 ? 'Saree' : 'Sarees'} · ${ppDraft.foldStyle || 'Travel Box-Fold'} · ${ppDraft.handoverMethod || 'Customer drop-off and collection'}`,
         mktConsent,
         turnstileToken,
         honeypot,
@@ -92,9 +115,16 @@ export default function PrePleatingStep4() {
       <a href="#main-content" className="skip-to-content">
         Skip to main content
       </a>
+      <TopProgressBar progress={100} />
       <header className="sticky top-0 z-40 bg-surface border-b border-antique-gold/30">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
-          <Link to="/booking/pre-pleating/step-3" className="inline-flex items-center gap-1.5 min-h-[44px] font-label text-label-lg text-primary hover:text-secondary">
+          <Link
+            to="/booking/pre-pleating/step-3"
+            aria-disabled={submitting ? 'true' : undefined}
+            className={`inline-flex items-center gap-1.5 min-h-[44px] font-label text-label-lg text-primary hover:text-secondary ${
+              submitting ? 'pointer-events-none opacity-50' : ''
+            }`}
+          >
             <span className="material-symbols-outlined text-title-md" aria-hidden="true">arrow_back</span>
             <span>Back</span>
           </Link>
@@ -121,59 +151,91 @@ export default function PrePleatingStep4() {
               <nav aria-label="Booking progress" className="bg-surface border border-outline rounded-lg p-4">
                 <ol className="grid grid-cols-4 gap-2 text-center">
                   {[
-                    ['1', 'Customer'],
-                    ['2', 'Sarees'],
-                    ['3', 'Schedule'],
-                    ['4', 'Review'],
-                  ].map(([num, label]) => (
+                    ['1', 'Customer', '/booking/pre-pleating/step-1'],
+                    ['2', 'Sarees', '/booking/pre-pleating/step-2'],
+                    ['3', 'Schedule', '/booking/pre-pleating/step-3'],
+                  ].map(([num, label, path]) => (
                     <li key={num} className="flex flex-col items-center gap-1">
-                      <span className="w-8 h-8 rounded-full bg-primary text-on-primary font-mono text-mono-md flex items-center justify-center">
+                      <Link
+                        to={path}
+                        aria-disabled={submitting ? 'true' : undefined}
+                        className={`w-8 h-8 rounded-full bg-primary text-on-primary font-mono text-mono-md flex items-center justify-center hover:bg-secondary ${
+                          submitting ? 'pointer-events-none opacity-60' : ''
+                        }`}
+                        aria-label={`Edit Step ${num} ${label}`}
+                      >
                         {num}
-                      </span>
+                      </Link>
                       <span className="font-label text-label-sm text-primary hidden sm:inline">{label}</span>
                     </li>
                   ))}
+                  <li aria-current="step" className="flex flex-col items-center gap-1">
+                    <span className="w-8 h-8 rounded-full bg-primary text-on-primary font-mono text-mono-md flex items-center justify-center ring-2 ring-antique-gold/50">
+                      4
+                    </span>
+                    <span className="font-label text-label-sm text-primary font-semibold hidden sm:inline">Review</span>
+                  </li>
                 </ol>
               </nav>
 
-              <div className="bg-surface border border-outline rounded-lg p-6 md:p-8 flex flex-col gap-6">
-                <div className="flex items-center justify-between border-b border-outline pb-3">
+              <form onSubmit={handleSubmit} noValidate className="bg-surface border border-outline rounded-lg p-6 md:p-8 flex flex-col gap-6">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-outline pb-3">
                   <div>
                     <h2 className="font-headline text-headline-md text-on-surface">Booking Summary</h2>
                     <p className="font-body text-body-sm text-on-surface-muted">
                       Review your entered details before submission.
                     </p>
                   </div>
-                  <Link
-                    to="/booking/pre-pleating/step-1"
-                    className="min-h-[44px] px-3 inline-flex items-center font-label text-label-md text-primary hover:underline"
-                  >
-                    Edit Details
-                  </Link>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Link
+                      to="/booking/pre-pleating/step-1"
+                      className="min-h-[44px] px-2.5 inline-flex items-center font-label text-label-sm text-primary hover:underline"
+                    >
+                      Edit Contact
+                    </Link>
+                    <Link
+                      to="/booking/pre-pleating/step-2"
+                      className="min-h-[44px] px-2.5 inline-flex items-center font-label text-label-sm text-primary hover:underline"
+                    >
+                      Edit Sarees
+                    </Link>
+                    <Link
+                      to="/booking/pre-pleating/step-3"
+                      className="min-h-[44px] px-2.5 inline-flex items-center font-label text-label-sm text-primary hover:underline"
+                    >
+                      Edit Dates
+                    </Link>
+                  </div>
                 </div>
 
                 <div className="bg-surface-container-low border border-outline rounded-lg p-5 grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
                     <span className="font-label text-label-sm uppercase text-on-surface-muted block">Customer Details</span>
                     <p className="font-body text-body-md text-on-surface font-medium">{ppDraft.name}</p>
-                    <p className="font-mono text-body-sm text-on-surface-muted">
+                    <p className="font-mono text-body-sm text-on-surface-muted tabular-nums">
                       {`${ppDraft.cc || '+91'} ${ppDraft.phone} · Prefers ${ppDraft.contactMethod || 'WhatsApp'}`}
                     </p>
                   </div>
                   <div>
-                    <span className="font-label text-label-sm uppercase text-on-surface-muted block">Service &amp; Quantity</span>
-                    <p className="font-body text-body-md text-on-surface font-medium">Saree Pre-Pleating</p>
-                    <p className="font-mono text-body-sm text-on-surface-muted">
-                      {`${ppDraft.qty || 1} ${Number(ppDraft.qty) === 1 ? 'Saree' : 'Sarees'}`}
+                    <span className="font-label text-label-sm uppercase text-on-surface-muted block">Service &amp; Finish</span>
+                    <p className="font-body text-body-md text-on-surface font-medium">
+                      Saree Pre-Pleating ({ppDraft.foldStyle || 'Travel Box-Fold'})
+                    </p>
+                    <p className="font-mono text-body-sm text-on-surface-muted tabular-nums">
+                      {`${sareeQty} ${sareeQty === 1 ? 'Saree' : 'Sarees'} · ${ppDraft.turnaround || 'Standard 24-48h'}`}
                     </p>
                   </div>
                   <div>
                     <span className="font-label text-label-sm uppercase text-on-surface-muted block">Customer Drop-off Date</span>
-                    <p className="font-mono text-mono-md text-on-surface">{ppDraft.dropoffDate}</p>
+                    <p className="font-mono text-mono-md text-on-surface tabular-nums">
+                      {formatDisplayDateIST(ppDraft.dropoffDate)}
+                    </p>
                   </div>
                   <div>
                     <span className="font-label text-label-sm uppercase text-on-surface-muted block">Required Ready Date</span>
-                    <p className="font-mono text-mono-md text-on-surface">{ppDraft.readyDate || 'Standard Turnaround'}</p>
+                    <p className="font-mono text-mono-md text-on-surface tabular-nums">
+                      {formatDisplayDateIST(ppDraft.readyDate, 'Standard Turnaround')}
+                    </p>
                   </div>
                   <div className="sm:col-span-2">
                     <span className="font-label text-label-sm uppercase text-on-surface-muted block">Handover Method</span>
@@ -187,44 +249,64 @@ export default function PrePleatingStep4() {
                   </div>
                   <div className="sm:col-span-2">
                     <span className="font-label text-label-sm uppercase text-on-surface-muted block">Additional Instructions</span>
-                    <p className="font-body text-body-sm text-on-surface-muted">{notesText}</p>
+                    <p className="font-body text-body-sm text-on-surface-muted">{cleanUserNotes}</p>
+                  </div>
+                  <div className="sm:col-span-2 pt-3 border-t border-outline flex flex-wrap items-baseline justify-between gap-2">
+                    <div>
+                      <span className="font-label text-label-sm uppercase text-on-surface-muted block">
+                        Indicative Studio Estimate
+                      </span>
+                      <span className="font-body text-body-sm text-on-surface-muted">
+                        {sareeQty} x ₹{estPerSaree.toLocaleString('en-IN')} ({isExpress ? '12h Express' : 'Standard'}) · ₹0 charged online
+                      </span>
+                    </div>
+                    <span className="font-mono text-title-lg font-semibold text-primary tabular-nums">
+                      From ₹{estimatedTotal.toLocaleString('en-IN')}+
+                    </span>
                   </div>
                 </div>
 
                 <div className="bg-warning-container border border-outline rounded p-4 flex items-start gap-3">
                   <span className="material-symbols-outlined text-warning shrink-0" aria-hidden="true">schedule</span>
                   <p className="font-body text-body-sm text-on-warning-container">
-                    Submitting this form creates a booking request. Your booking is confirmed only after the business owner checks availability and contacts you directly.
+                    Submitting this form creates a booking request. Your slot and exact silk-work quote are confirmed personally by Mrs. Poonguzhali before you arrange drop-off.
                   </p>
                 </div>
 
                 <fieldset className="flex flex-col gap-3 pt-2 border-t border-outline">
                   <legend className="font-label text-label-md text-on-surface mb-1">Consent &amp; Policies</legend>
-                  <label className="flex items-start gap-3 p-3.5 rounded border border-outline-strong bg-surface-container-low cursor-pointer">
+                  <label className="min-h-[44px] flex items-start gap-3 p-3.5 rounded border border-outline-strong bg-surface-container-low cursor-pointer">
                     <input
+                      id="pp-consent-check"
                       type="checkbox"
                       checked={consent}
-                      onChange={(e) => setConsent(e.target.checked)}
-                      className="mt-0.5 w-5 h-5 rounded text-primary focus:ring-primary"
+                      aria-invalid={consentErr ? 'true' : undefined}
+                      aria-describedby={consentErr ? 'pp-consent-err' : undefined}
+                      onChange={(e) => {
+                        setConsent(e.target.checked);
+                        if (e.target.checked && consentErr) setConsentErr(false);
+                      }}
+                      className="mt-0.5 w-5 h-5 rounded text-primary focus:ring-primary shrink-0"
                     />
                     <span className="font-body text-body-sm text-on-surface">
                       I agree to the{' '}
-                      <Link to="/legal/privacy-policy" className="text-primary underline">Privacy Policy</Link> and{' '}
-                      <Link to="/legal/terms-conditions" className="text-primary underline">Booking Policy</Link> for processing this booking request. *
+                      <Link to="/legal/privacy-policy" className="text-primary underline">Privacy Policy</Link>,{' '}
+                      <Link to="/legal/terms-conditions" className="text-primary underline">Booking Terms</Link>, and{' '}
+                      <Link to="/legal/cancellation-policy" className="text-primary underline">Cancellation Policy</Link> for processing this booking request. *
                     </span>
                   </label>
                   {consentErr && (
-                    <span className="font-body text-body-sm text-error" role="alert">
-                      Please accept the Privacy Policy and Booking Policy before submitting your request.
+                    <span id="pp-consent-err" className="font-body text-body-sm text-error" role="alert">
+                      Please accept the Privacy Policy, Booking Terms, and Cancellation Policy before submitting your request.
                     </span>
                   )}
 
-                  <label className="flex items-start gap-3 p-3.5 rounded border border-outline bg-surface cursor-pointer">
+                  <label className="min-h-[44px] flex items-start gap-3 p-3.5 rounded border border-outline bg-surface cursor-pointer">
                     <input
                       type="checkbox"
                       checked={mktConsent}
                       onChange={(e) => setMktConsent(e.target.checked)}
-                      className="mt-0.5 w-5 h-5 rounded text-primary focus:ring-primary"
+                      className="mt-0.5 w-5 h-5 rounded text-primary focus:ring-primary shrink-0"
                     />
                     <span className="font-body text-body-sm text-on-surface-muted">
                       Optional: I would like to receive seasonal offers and updates from Lakshy Saree Draping. (Unchecked by default)
@@ -258,23 +340,30 @@ export default function PrePleatingStep4() {
                 <div className="pt-4 border-t border-outline flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-between gap-3">
                   <Link
                     to="/booking/pre-pleating/step-3"
-                    className="min-h-[44px] px-5 py-2.5 inline-flex items-center justify-center rounded border border-outline-strong bg-surface text-primary font-label text-label-lg hover:bg-surface-container"
+                    aria-disabled={submitting ? 'true' : undefined}
+                    className={`min-h-[44px] px-5 py-2.5 inline-flex items-center justify-center rounded border border-outline-strong bg-surface text-primary font-label text-label-lg hover:bg-surface-container ${
+                      submitting ? 'pointer-events-none opacity-50' : ''
+                    }`}
                   >
                     Back
                   </Link>
                   <LoadingButton
-                    type="button"
+                    type="submit"
                     loading={submitting}
-                    loadingText="Confirming Your Slot..."
-                    onClick={handleSubmit}
+                    disabled={Boolean(settings?.pause_new_bookings)}
+                    loadingText="Submitting Your Request..."
                   >
-                    Submit Booking Request
+                    {settings?.pause_new_bookings ? 'Bookings Temporarily Paused' : 'Submit Booking Request'}
                   </LoadingButton>
                 </div>
-              </div>
+              </form>
             </div>
 
-            <BookingSummarySidebar mode="pre-pleating" />
+            <BookingSummarySidebar
+              mode="pre-pleating"
+              collapsibleMobile
+              liveOverrides={{ turnaround: ppDraft.turnaround || 'Standard 24-48h' }}
+            />
           </div>
         </div>
       </main>

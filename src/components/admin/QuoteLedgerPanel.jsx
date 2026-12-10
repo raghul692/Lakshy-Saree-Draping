@@ -298,7 +298,7 @@ export default function QuoteLedgerPanel({ booking, onFinancialSync }) {
             Integer-paise precision (B = A − P + R − C) · Append-only receipts &amp; refund tracking
           </p>
         </div>
-        <div className="inline-flex rounded border border-outline-strong bg-surface-container-low p-0.5">
+        <div className="inline-flex rounded border border-outline-strong bg-surface-container-low p-0.5" role="tablist" aria-label="Ledger tabs">
           {[
             ['quotes', `Quotes (${quotes.length})`],
             ['payments', `Payments & Refunds (${payments.length})`],
@@ -306,8 +306,10 @@ export default function QuoteLedgerPanel({ booking, onFinancialSync }) {
             <button
               key={id}
               type="button"
+              role="tab"
+              aria-selected={tab === id}
               onClick={() => setTab(id)}
-              className={`min-h-[38px] px-3.5 rounded font-label text-label-sm ${
+              className={`min-h-[44px] px-3.5 rounded font-label text-label-sm ${
                 tab === id ? 'bg-primary text-on-primary' : 'text-on-surface-muted hover:text-primary'
               }`}
             >
@@ -359,7 +361,7 @@ export default function QuoteLedgerPanel({ booking, onFinancialSync }) {
             <button
               type="button"
               onClick={() => setBuilderOpen((v) => !v)}
-              className="min-h-[40px] px-4 rounded bg-primary text-on-primary font-label text-label-sm hover:bg-secondary"
+              className="min-h-[44px] px-4 rounded bg-primary text-on-primary font-label text-label-sm hover:bg-secondary"
             >
               {builderOpen ? 'Close Quote Builder' : '+ Create New Quote Version'}
             </button>

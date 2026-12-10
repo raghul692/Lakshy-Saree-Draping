@@ -277,8 +277,9 @@ export default function Bookings() {
                   <button
                     key={mode}
                     type="button"
+                    aria-pressed={viewMode === mode}
                     onClick={() => setViewMode(mode)}
-                    className={`min-h-[38px] px-3 rounded font-label text-label-sm inline-flex items-center gap-1.5 ${
+                    className={`min-h-[44px] px-3 rounded font-label text-label-sm inline-flex items-center gap-1.5 ${
                       viewMode === mode ? 'bg-primary text-on-primary' : 'text-on-surface-muted hover:text-primary'
                     }`}
                   >
@@ -291,7 +292,7 @@ export default function Bookings() {
                 type="button"
                 onClick={() => handleExportCsv(filteredRows)}
                 disabled={filteredRows.length === 0}
-                className="min-h-[42px] px-4 rounded border border-outline-strong bg-surface text-on-surface font-label text-label-md hover:bg-surface-container inline-flex items-center gap-1.5 disabled:opacity-50"
+                className="min-h-[44px] px-4 rounded border border-outline-strong bg-surface text-on-surface font-label text-label-md hover:bg-surface-container inline-flex items-center gap-1.5 disabled:opacity-50"
               >
                 <span className="material-symbols-outlined text-[18px]" aria-hidden="true">download</span>
                 <span>Export CSV ({filteredRows.length})</span>
@@ -299,10 +300,10 @@ export default function Bookings() {
               <button
                 type="button"
                 onClick={() => setNewModalOpen(true)}
-                className="min-h-[42px] px-4 rounded bg-primary text-on-primary font-label text-label-md hover:bg-secondary inline-flex items-center gap-1.5"
+                className="min-h-[44px] px-4 rounded bg-primary text-on-primary font-label text-label-md hover:bg-secondary inline-flex items-center gap-1.5"
               >
                 <span className="material-symbols-outlined text-[18px]" aria-hidden="true">add</span>
-                <span>+ New Walk-In / Phone Booking</span>
+                <span>New Walk-In / Phone Booking</span>
               </button>
             </div>
           </div>
@@ -313,11 +314,12 @@ export default function Bookings() {
                 <button
                   key={st}
                   type="button"
+                  aria-pressed={activeStatus === st}
                   onClick={() => { setActiveStatus(st); reset(); }}
                   className={
                     activeStatus === st
-                      ? 'min-h-[38px] px-3 rounded-full bg-primary text-on-primary font-label text-[12px] whitespace-nowrap'
-                      : 'min-h-[38px] px-3 rounded-full bg-surface border border-outline text-on-surface-muted font-label text-[12px] whitespace-nowrap'
+                      ? 'min-h-[44px] px-3.5 rounded-full bg-primary text-on-primary font-label text-[12px] whitespace-nowrap'
+                      : 'min-h-[44px] px-3.5 rounded-full bg-surface border border-outline text-on-surface-muted font-label text-[12px] whitespace-nowrap'
                   }
                 >
                   {st}
@@ -327,7 +329,7 @@ export default function Bookings() {
             <button
               type="button"
               onClick={() => navigate('/admin/archived-bookings')}
-              className="min-h-[38px] px-3.5 rounded border border-outline-strong bg-surface-container text-on-surface font-label text-label-sm inline-flex items-center gap-1.5 shrink-0"
+              className="min-h-[44px] px-3.5 rounded border border-outline-strong bg-surface-container text-on-surface font-label text-label-sm inline-flex items-center gap-1.5 shrink-0"
             >
               <span className="material-symbols-outlined text-[18px]" aria-hidden="true">inventory_2</span>
               <span>Archived Records</span>
@@ -391,7 +393,7 @@ export default function Bookings() {
             <div
               role="region"
               aria-label="Bulk selection actions"
-              className="sticky top-2 z-30 bg-plum-deep text-on-primary border border-antique-gold/60 rounded-lg px-4 py-3 flex flex-wrap items-center justify-between gap-3 shadow-lg"
+              className="sticky top-[72px] lg:top-2 z-30 bg-plum-deep text-on-primary border border-antique-gold/60 rounded-lg px-4 py-3 flex flex-wrap items-center justify-between gap-3 shadow-lg"
             >
               <div className="flex items-center gap-2 font-label text-label-md">
                 <span className="px-2 py-0.5 rounded bg-antique-gold text-plum-deep font-mono tabular-nums">
@@ -487,14 +489,16 @@ export default function Bookings() {
                 <table className="w-full text-left border-collapse">
                   <thead className="bg-surface-container border-b border-outline">
                     <tr>
-                      <th className="px-3 py-3 w-10">
-                        <input
-                          type="checkbox"
-                          checked={allVisibleSelected}
-                          onChange={toggleSelectAllVisible}
-                          aria-label="Select all visible bookings"
-                          className="w-4 h-4 rounded text-primary"
-                        />
+                      <th className="px-2 py-2 w-12">
+                        <label className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center cursor-pointer">
+                          <input
+                            type="checkbox"
+                            checked={allVisibleSelected}
+                            onChange={toggleSelectAllVisible}
+                            aria-label="Select all visible bookings"
+                            className="w-4 h-4 rounded text-primary"
+                          />
+                        </label>
                       </th>
                       <th className="px-4 py-3 font-label text-label-md text-on-surface-muted">Ref</th>
                       <th className="px-4 py-3 font-label text-label-md text-on-surface-muted">Customer</th>
@@ -508,14 +512,16 @@ export default function Bookings() {
                   <tbody className="divide-y divide-outline">
                     {visibleSlice.map((row) => (
                       <tr key={row.ref} className={`hover:bg-surface-container-low ${selectedRefs.includes(row.ref) ? 'bg-silk-warm/45' : ''}`}>
-                        <td className="px-3 py-3">
-                          <input
-                            type="checkbox"
-                            checked={selectedRefs.includes(row.ref)}
-                            onChange={() => toggleSelectRef(row.ref)}
-                            aria-label={`Select booking ${row.ref}`}
-                            className="w-4 h-4 rounded text-primary"
-                          />
+                        <td className="px-2 py-2">
+                          <label className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center cursor-pointer">
+                            <input
+                              type="checkbox"
+                              checked={selectedRefs.includes(row.ref)}
+                              onChange={() => toggleSelectRef(row.ref)}
+                              aria-label={`Select booking ${row.ref}`}
+                              className="w-4 h-4 rounded text-primary"
+                            />
+                          </label>
                         </td>
                         <td className="px-4 py-3 font-mono text-mono-md tabular-nums whitespace-nowrap">
                           {row.ref}
@@ -561,7 +567,7 @@ export default function Bookings() {
                         <td className="px-4 py-3">
                           <Link
                             to={`/admin/booking-details?ref=${encodeURIComponent(row.ref)}`}
-                            className="font-label text-label-md text-primary hover:underline"
+                            className="min-h-[44px] px-2 -mx-2 inline-flex items-center font-label text-label-md text-primary hover:underline"
                           >
                             Manage
                           </Link>
@@ -574,10 +580,21 @@ export default function Bookings() {
 
               {/* Mobile Cards (360px) */}
               <div className="md:hidden flex flex-col gap-3">
+                <label className="min-h-[44px] px-3 rounded border border-outline bg-surface-container-low inline-flex items-center gap-2.5 cursor-pointer self-start">
+                  <input
+                    type="checkbox"
+                    checked={allVisibleSelected}
+                    onChange={toggleSelectAllVisible}
+                    className="w-4 h-4 rounded text-primary"
+                  />
+                  <span className="font-label text-label-sm text-on-surface">
+                    Select All Visible ({visibleSlice.length})
+                  </span>
+                </label>
                 {visibleSlice.map((row) => (
                   <article key={row.ref} className="bg-surface border border-outline rounded-lg p-4 flex flex-col gap-2.5">
                     <div className="flex items-center justify-between gap-2">
-                      <label className="inline-flex items-center gap-2 cursor-pointer">
+                      <label className="min-h-[44px] inline-flex items-center gap-2 cursor-pointer pr-2">
                         <input
                           type="checkbox"
                           checked={selectedRefs.includes(row.ref)}
@@ -596,7 +613,7 @@ export default function Bookings() {
                         <p className="font-title text-title-md text-on-surface">{row.name}</p>
                         {row.repeatVisits > 1 && (
                           <span className="px-1.5 py-0.5 rounded bg-gold-container text-on-gold-container font-label text-[10px] tabular-nums">
-                            {row.repeatVisits}× Client
+                            {row.repeatVisits}x Client
                           </span>
                         )}
                       </div>
@@ -606,14 +623,18 @@ export default function Bookings() {
                       <p className="font-body text-body-sm text-on-surface-muted mt-0.5 tabular-nums">
                         {row.serviceShort || row.service} · {row.date || 'TBD'}
                       </p>
+                      <p className="font-mono text-[12px] text-on-surface-muted mt-1 tabular-nums">
+                        {row.quotedAmount ? `Quote: ₹${Number(String(row.quotedAmount).replace(/\D/g, '') || 0).toLocaleString('en-IN')}` : 'Unquoted'}
+                        {row.balanceDue > 0 ? ` · Bal: ₹${row.balanceDue.toLocaleString('en-IN')}` : ''}
+                      </p>
                     </div>
                     <div className="flex items-center justify-between pt-2 border-t border-outline">
                       <span className={row.payClass}>{row.paymentStatus}</span>
                       <Link
                         to={`/admin/booking-details?ref=${encodeURIComponent(row.ref)}`}
-                        className="font-label text-label-md text-primary underline min-h-[40px] inline-flex items-center"
+                        className="font-label text-label-md text-primary underline min-h-[44px] inline-flex items-center"
                       >
-                        Manage Record →
+                        Manage Record
                       </Link>
                     </div>
                   </article>
@@ -642,9 +663,9 @@ export default function Bookings() {
             type="button"
             onClick={closeNewModal}
             aria-label="Close modal"
-            className="w-9 h-9 rounded flex items-center justify-center text-on-surface-muted hover:bg-surface-container"
+            className="w-11 h-11 rounded flex items-center justify-center text-on-surface-muted hover:bg-surface-container"
           >
-            <span className="material-symbols-outlined">close</span>
+            <span className="material-symbols-outlined" aria-hidden="true">close</span>
           </button>
         </div>
 

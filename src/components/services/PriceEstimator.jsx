@@ -59,18 +59,21 @@ export default function PriceEstimator() {
       },
       mode
     );
-    const note = `Estimated via calculator: ${sareeCount} ${sareeCount === 1 ? 'saree' : 'sarees'}, ${calc.tier.label}${express12h ? ', 12h Express' : ''}${calc.discountPct ? `, ${calc.discountPct}% multi-saree tier` : ''} (~₹${calc.total.toLocaleString('en-IN')}).`;
+    const note = `Estimated via calculator: ${sareeCount} ${
+      mode === 'pre-pleating' ? (sareeCount === 1 ? 'saree' : 'sarees') : sareeCount === 1 ? 'drape' : 'drapes'
+    }, ${calc.tier.label}${express12h ? ', 12h Express' : ''}${calc.discountPct ? `, ${calc.discountPct}% multi-saree tier` : ''} (~₹${calc.total.toLocaleString('en-IN')}).`;
     if (mode === 'pre-pleating') {
       savePrePleatingDraft({
         qty: sareeCount,
+        turnaround: express12h ? '12h Express' : 'Standard 24-48h',
         fabrics: [{ fabric: calc.tier.label, handling: express12h ? '12h Express Priority' : 'Standard Care' }],
         notes: note,
       });
       navigate('/booking/pre-pleating/step-1');
     } else {
       saveDrapingDraft({
-        sareeCount,
-        package: sareeCount > 1 ? 'Bridal + Family Group Draping' : 'Signature Bridal Draping',
+        peopleCount: String(sareeCount),
+        drapeStyle: fabricTier === 'madisar' ? 'Madisar' : 'Bridal Muhurtham',
         notes: note,
       });
       navigate('/booking/draping/step-1');
@@ -103,8 +106,9 @@ export default function PriceEstimator() {
             <button
               key={key}
               type="button"
+              aria-pressed={mode === key}
               onClick={() => setMode(key)}
-              className={`min-h-[40px] px-4 rounded font-label text-label-md transition-colors ${
+              className={`min-h-[44px] px-4 rounded font-label text-label-md transition-colors ${
                 mode === key ? 'bg-primary text-on-primary' : 'text-on-surface-muted hover:text-primary'
               }`}
             >
@@ -147,11 +151,12 @@ export default function PriceEstimator() {
               min={1}
               max={20}
               value={sareeCount}
+              aria-valuetext={`${sareeCount} ${mode === 'pre-pleating' ? 'sarees' : 'drapes'}`}
               onChange={(e) => setSareeCount(Number(e.target.value))}
               className="w-full accent-primary cursor-pointer"
             />
             <div className="flex justify-between font-mono text-[11px] text-on-surface-muted">
-              <span>1 Saree</span>
+              <span>1 {mode === 'pre-pleating' ? 'Saree' : 'Drape'}</span>
               <span>5+ ({tier5Pct}% Off)</span>
               <span>10+ ({tier10Pct}% Off)</span>
               <span>20</span>
@@ -165,8 +170,9 @@ export default function PriceEstimator() {
                 <button
                   key={t.id}
                   type="button"
+                  aria-pressed={fabricTier === t.id}
                   onClick={() => setFabricTier(t.id)}
-                  className={`p-3 rounded border text-left transition-colors ${
+                  className={`min-h-[44px] p-3 rounded border text-left transition-colors ${
                     fabricTier === t.id
                       ? 'bg-silk-warm border-antique-gold text-primary'
                       : 'bg-surface border-outline text-on-surface-muted hover:border-outline-strong'
@@ -174,7 +180,11 @@ export default function PriceEstimator() {
                 >
                   <span className="font-label text-label-md block text-on-surface">{t.label}</span>
                   <span className="font-mono text-label-sm text-antique-gold-text">
-                    {t.addPerSaree === 0 ? 'Included' : `+₹${t.addPerSaree}`}
+                    {t.addPerSaree === 0
+                      ? 'Included'
+                      : mode === 'pre-pleating'
+                      ? `+₹${t.addPerSaree} / saree`
+                      : `+₹${t.addPerSaree} session add-on`}
                   </span>
                 </button>
               ))}
@@ -211,7 +221,11 @@ export default function PriceEstimator() {
 
           <div className="flex flex-col gap-2 font-body text-body-sm text-on-primary/85 tabular-nums">
             <div className="flex justify-between">
-              <span>Base Service ({sareeCount} {sareeCount === 1 ? 'saree' : 'sarees'})</span>
+              <span>
+                {mode === 'pre-pleating'
+                  ? `Base Service (${sareeCount} ${sareeCount === 1 ? 'saree' : 'sarees'})`
+                  : `Bridal + ${Math.max(0, sareeCount - 1)} Additional ${sareeCount - 1 === 1 ? 'Drape' : 'Drapes'}`}
+              </span>
               <span className="font-mono">₹{calc.baseSubtotal.toLocaleString('en-IN')}</span>
             </div>
             {calc.discountAmt > 0 && (

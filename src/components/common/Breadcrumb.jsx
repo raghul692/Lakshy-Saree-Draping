@@ -18,12 +18,12 @@ export default function Breadcrumb({ items = [], className = '' }) {
             {item.to && !isLast ? (
               <Link
                 to={item.to}
-                className="text-on-surface-muted hover:text-primary transition-colors py-1"
+                className="text-on-surface-muted hover:text-primary transition-colors min-h-[44px] -my-2 inline-flex items-center"
               >
                 {item.label}
               </Link>
             ) : (
-              <span className="text-antique-gold-text font-semibold py-1">
+              <span aria-current={isLast ? 'page' : undefined} className="text-antique-gold-text font-semibold py-1">
                 {item.label}
               </span>
             )}

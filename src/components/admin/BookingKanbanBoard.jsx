@@ -112,16 +112,38 @@ export default function BookingKanbanBoard({
                         </div>
                       )}
 
-                      <div className="pt-2 border-t border-outline/70 flex items-center justify-between gap-2">
-                        <span className="font-mono text-[11px] text-on-surface-muted">
-                          {b.quotedAmount ? `₹${Number(String(b.quotedAmount).replace(/\D/g, '') || 0).toLocaleString('en-IN')}` : 'Quote pending'}
-                        </span>
-                        <Link
-                          to={`/admin/booking-details?ref=${encodeURIComponent(b.ref)}`}
-                          className="font-label text-[11px] text-primary hover:underline"
+                      <div className="pt-2 border-t border-outline/70 flex flex-col gap-2">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-mono text-[11px] text-on-surface-muted tabular-nums">
+                            {b.quotedAmount ? `₹${Number(String(b.quotedAmount).replace(/\D/g, '') || 0).toLocaleString('en-IN')}` : 'Quote pending'}
+                          </span>
+                          <Link
+                            to={`/admin/booking-details?ref=${encodeURIComponent(b.ref)}`}
+                            className="min-h-[44px] px-2 -my-2 inline-flex items-center font-label text-[12px] text-primary hover:underline"
+                          >
+                            Manage
+                          </Link>
+                        </div>
+                        <label className="sr-only" htmlFor={`kanban-move-${b.ref}`}>
+                          Move {b.ref} to stage
+                        </label>
+                        <select
+                          id={`kanban-move-${b.ref}`}
+                          aria-label={`Stage for ${b.ref}`}
+                          value={col.id}
+                          disabled={busyRef === b.ref}
+                          onChange={(e) => {
+                            const nextCol = e.target.value;
+                            if (nextCol && nextCol !== col.id) onMoveStatus?.(b.ref, nextCol, b);
+                          }}
+                          className="w-full min-h-[36px] px-2 rounded border border-outline bg-surface-container-low font-label text-[11px] text-on-surface"
                         >
-                          Manage →
-                        </Link>
+                          {KANBAN_COLUMNS.map((c) => (
+                            <option key={c.id} value={c.id}>
+                              Stage: {c.label}
+                            </option>
+                          ))}
+                        </select>
                       </div>
                     </article>
                   ))

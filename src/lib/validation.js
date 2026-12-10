@@ -73,3 +73,52 @@ export function focusFieldById(id) {
     el.focus({ preventScroll: false });
   }
 }
+
+export function parseInrAmount(rawVal) {
+  if (typeof rawVal === 'number' && Number.isFinite(rawVal)) return Math.round(rawVal);
+  const cleaned = String(rawVal ?? '').replace(/[^0-9.]/g, '');
+  if (!cleaned) return 0;
+  const num = Number(cleaned);
+  return Number.isFinite(num) ? Math.round(num) : 0;
+}
+
+export function formatDisplayDateIST(rawDate, fallback = 'To be confirmed') {
+  const str = String(rawDate ?? '').trim();
+  if (!str) return fallback;
+  const isoMatch = /^(\d{4})-(\d{2})-(\d{2})/.exec(str);
+  try {
+    const dt = isoMatch
+      ? new Date(Date.UTC(Number(isoMatch[1]), Number(isoMatch[2]) - 1, Number(isoMatch[3]), 6, 30, 0))
+      : new Date(str);
+    if (Number.isNaN(dt.getTime())) return str;
+    return new Intl.DateTimeFormat('en-IN', {
+      timeZone: 'Asia/Kolkata',
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric',
+    }).format(dt);
+  } catch {
+    return str;
+  }
+}
+
+export function formatDisplayTime(rawTime) {
+  const str = String(rawTime ?? '').trim();
+  if (!str) return '';
+  const m = /^(\d{1,2}):(\d{2})(?::\d{2})?$/.exec(str);
+  if (!m) return str;
+  const h = Number(m[1]);
+  const mins = m[2];
+  if (h < 0 || h > 23) return str;
+  const suffix = h >= 12 ? 'PM' : 'AM';
+  const hr12 = h % 12 === 0 ? 12 : h % 12;
+  return `${hr12}:${mins} ${suffix}`;
+}
+
+export function buildMapsSearchUrl(
+  address,
+  fallback = 'No. 38, 7th Street, West Anna Nagar, Narayanapuram, Pallikaranai, Chennai 600100'
+) {
+  const q = String(address || '').trim() || fallback;
+  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}`;
+}

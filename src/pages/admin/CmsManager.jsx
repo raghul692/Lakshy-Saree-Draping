@@ -391,10 +391,10 @@ export default function CmsManager() {
               Boutique CMS &amp; Media Storage
             </h1>
             <p className="font-body text-body-sm text-on-surface-muted">
-              Auto-compressed WebP uploads, drag-free ordering, featured flags, atomic Storage cleanup, and scheduled Muhurtham offers.
+              Auto-compressed WebP uploads, keyboard and arrow-button ordering, featured flags, atomic storage cleanup, and scheduled Muhurtham offers.
             </p>
           </div>
-          <div className="inline-flex flex-wrap rounded border border-outline-strong bg-surface p-1">
+          <div className="inline-flex flex-wrap rounded border border-outline-strong bg-surface p-1" role="tablist" aria-label="CMS sections">
             {[
               ['gallery', `Gallery (${galleryRows.length})`],
               ['offers', `Offers (${offerRows.length})`],
@@ -403,8 +403,10 @@ export default function CmsManager() {
               <button
                 key={k}
                 type="button"
+                role="tab"
+                aria-selected={tab === k}
                 onClick={() => setTab(k)}
-                className={`min-h-[40px] px-4 rounded font-label text-label-md ${
+                className={`min-h-[44px] px-4 rounded font-label text-label-md ${
                   tab === k ? 'bg-primary text-on-primary' : 'text-on-surface-muted hover:text-primary'
                 }`}
               >
@@ -612,21 +614,21 @@ export default function CmsManager() {
                             fitSpecsText: Array.isArray(row.fit_specs) ? row.fit_specs.join('\n') : '',
                           })
                         }
-                        className="px-3 py-1.5 rounded border border-outline-strong text-label-sm font-label text-primary"
+                        className="min-h-[44px] px-3.5 rounded border border-outline-strong text-label-sm font-label text-primary"
                       >
                         Edit
                       </button>
                       <button
                         type="button"
                         onClick={() => toggleGalleryPublish(row)}
-                        className="px-3 py-1.5 rounded border border-outline text-label-sm font-label"
+                        className="min-h-[44px] px-3.5 rounded border border-outline text-label-sm font-label"
                       >
                         {row.is_published ? 'Published' : 'Hidden'}
                       </button>
                       <button
                         type="button"
                         onClick={() => setDeleteTarget({ kind: 'gallery', row })}
-                        className="px-3 py-1.5 rounded border border-error/40 text-error text-label-sm font-label"
+                        className="min-h-[44px] px-3.5 rounded border border-error/40 text-error text-label-sm font-label"
                       >
                         Delete
                       </button>
@@ -734,21 +736,21 @@ export default function CmsManager() {
                       <button
                         type="button"
                         onClick={() => setEditOffer({ ...row })}
-                        className="px-3 py-1.5 rounded border border-outline-strong text-label-sm font-label text-primary"
+                        className="min-h-[44px] px-3.5 rounded border border-outline-strong text-label-sm font-label text-primary"
                       >
                         Edit
                       </button>
                       <button
                         type="button"
                         onClick={() => toggleOfferActive(row)}
-                        className="px-3 py-1.5 rounded border border-outline text-label-sm font-label"
+                        className="min-h-[44px] px-3.5 rounded border border-outline text-label-sm font-label"
                       >
                         {row.is_active ? 'Active' : 'Paused'}
                       </button>
                       <button
                         type="button"
                         onClick={() => setDeleteTarget({ kind: 'offer', row })}
-                        className="px-3 py-1.5 rounded border border-error/40 text-error text-label-sm font-label"
+                        className="min-h-[44px] px-3.5 rounded border border-error/40 text-error text-label-sm font-label"
                       >
                         Delete
                       </button>

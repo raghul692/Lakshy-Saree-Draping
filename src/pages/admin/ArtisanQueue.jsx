@@ -173,7 +173,7 @@ export default function ArtisanQueue() {
                     value={notesDraft[item.id] !== undefined ? notesDraft[item.id] : (item.work_notes || '')}
                     onChange={(e) => setNotesDraft((prev) => ({ ...prev, [item.id]: e.target.value }))}
                     placeholder="e.g., Steam-pressed pallu, safety pins bagged"
-                    className="min-h-[42px] px-3 rounded border border-outline-strong bg-surface text-body-sm"
+                    className="min-h-[44px] px-3 rounded border border-outline-strong bg-surface text-body-sm"
                   />
                 </label>
 
@@ -183,7 +183,7 @@ export default function ArtisanQueue() {
                       type="button"
                       disabled={busyId === item.id}
                       onClick={() => handleStage(item, 'In Progress')}
-                      className="min-h-[44px] px-4 rounded bg-primary text-on-primary font-label text-label-md hover:bg-secondary"
+                      className="min-h-[44px] px-4 rounded bg-primary text-on-primary font-label text-label-md hover:bg-secondary disabled:opacity-60"
                     >
                       Start Work
                     </button>
@@ -193,7 +193,7 @@ export default function ArtisanQueue() {
                       type="button"
                       disabled={busyId === item.id}
                       onClick={() => handleStage(item, 'Quality Check')}
-                      className="min-h-[44px] px-4 rounded bg-success text-on-success font-label text-label-md hover:opacity-90"
+                      className="min-h-[44px] px-4 rounded bg-success text-on-success font-label text-label-md hover:opacity-90 disabled:opacity-60"
                     >
                       Submit for Quality Check
                     </button>

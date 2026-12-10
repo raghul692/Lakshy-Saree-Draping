@@ -1,6 +1,8 @@
 import React from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import PublicLayout from '../../components/layout/PublicLayout';
+import usePageMeta from '../../hooks/usePageMeta';
+import { useSiteConfig } from '../../context/SiteConfigContext';
 
 const ENQUIRY_ERROR_MESSAGES = {
   validation: 'Please check your contact details and enquiry message, then try again.',
@@ -11,9 +13,20 @@ const ENQUIRY_ERROR_MESSAGES = {
 
 export default function EnquiryResult() {
   const [searchParams] = useSearchParams();
+  const { settings } = useSiteConfig();
   const isOk = searchParams.get('status') !== 'error';
   const errCode = String(searchParams.get('code') || 'network').toLowerCase();
   const errMsg = ENQUIRY_ERROR_MESSAGES[errCode] || ENQUIRY_ERROR_MESSAGES.network;
+  const displayPhone = settings.studio_phone || '8946092718';
+  const telDigits = String(displayPhone).replace(/\D/g, '') || '8946092718';
+  const waNum = String(settings.studio_whatsapp || '918946092718').replace(/\D/g, '') || '918946092718';
+
+  usePageMeta({
+    title: isOk ? 'Enquiry Received | Lakshy Saree Draping' : 'Enquiry Issue | Lakshy Saree Draping',
+    description: isOk
+      ? 'Your general enquiry has been received by Lakshy Saree Draping.'
+      : 'Recover or send your general enquiry via WhatsApp or phone.',
+  });
 
   return (
     <PublicLayout>
@@ -33,11 +46,11 @@ export default function EnquiryResult() {
                 Thank you for reaching out to Lakshy Saree Draping. Your message has been sent to our team—we acknowledge general enquiries within 3 business days.
               </p>
               <div className="bg-surface-container-low border border-outline rounded p-4 w-full text-left font-body text-body-sm text-on-surface-muted">
-                Need a faster answer for an upcoming Muhurtham or saree drop-off? Open a WhatsApp chat draft or call 8946092718 directly.
+                Need a faster answer for an upcoming Muhurtham or saree drop-off? Open a WhatsApp chat draft or call {displayPhone} directly.
               </div>
               <div className="flex flex-col gap-3 w-full pt-2">
                 <a
-                  href="https://wa.me/918946092718?text=Hello%20Lakshy%20Saree%20Draping%2C%20I%20just%20sent%20a%20general%20enquiry."
+                  href={`https://wa.me/${waNum}?text=Hello%20Lakshy%20Saree%20Draping%2C%20I%20just%20sent%20a%20general%20enquiry.`}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="min-h-[44px] w-full inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded bg-success text-on-success font-label text-label-lg hover:opacity-90"
@@ -85,7 +98,7 @@ export default function EnquiryResult() {
                 </Link>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <a
-                    href="https://wa.me/918946092718?text=Hello%20Lakshy%20Saree%20Draping%2C%20I%20have%20an%20enquiry."
+                    href={`https://wa.me/${waNum}?text=Hello%20Lakshy%20Saree%20Draping%2C%20I%20have%20an%20enquiry.`}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="min-h-[44px] inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded bg-success text-on-success font-label text-label-md"
@@ -94,11 +107,11 @@ export default function EnquiryResult() {
                     <span>Message on WhatsApp Instead</span>
                   </a>
                   <a
-                    href="tel:+918946092718"
+                    href={`tel:+91${telDigits}`}
                     className="min-h-[44px] inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded border border-outline-strong bg-surface text-primary font-label text-label-md"
                   >
                     <span className="material-symbols-outlined text-title-md" aria-hidden="true">call</span>
-                    <span>Call 8946092718</span>
+                    <span>Call {displayPhone}</span>
                   </a>
                 </div>
               </div>

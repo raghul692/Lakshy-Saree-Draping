@@ -47,10 +47,10 @@ export default function BeforeAfterSlider({
         </div>
 
         {/* Labels */}
-        <span className="absolute top-3 left-3 max-w-[44%] truncate px-2 sm:px-2.5 py-1 rounded bg-plum-deep/85 text-on-primary font-label text-[11px] sm:text-label-sm tracking-wide pointer-events-none">
+        <span className="absolute top-3 left-3 max-w-[40%] truncate px-2 sm:px-2.5 py-1 rounded bg-plum-deep/90 text-on-primary font-label text-[11px] sm:text-label-sm tracking-wide pointer-events-none">
           {beforeLabel}
         </span>
-        <span className="absolute top-3 right-3 max-w-[44%] truncate px-2 sm:px-2.5 py-1 rounded bg-surface/95 border border-antique-gold/60 text-primary font-label text-[11px] sm:text-label-sm tracking-wide pointer-events-none">
+        <span className="absolute top-3 right-3 max-w-[40%] truncate px-2 sm:px-2.5 py-1 rounded bg-surface/95 border border-antique-gold/60 text-primary font-label text-[11px] sm:text-label-sm tracking-wide pointer-events-none">
           {afterLabel}
         </span>
 
@@ -59,7 +59,7 @@ export default function BeforeAfterSlider({
           className="absolute inset-y-0 w-0.5 bg-surface pointer-events-none"
           style={{ left: `${pos}%` }}
         >
-          <div className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-9 h-9 rounded-full bg-surface border-2 border-antique-gold text-primary flex items-center justify-center shadow-sm">
+          <div className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-10 h-10 rounded-full bg-surface border-2 border-antique-gold text-primary flex items-center justify-center shadow-sm">
             <span className="material-symbols-outlined text-body-lg" aria-hidden="true">compare_arrows</span>
           </div>
         </div>
@@ -72,6 +72,7 @@ export default function BeforeAfterSlider({
           value={pos}
           onChange={(e) => setPos(Number(e.target.value))}
           aria-label="Compare unpleated silk vs pre-pleated ready-to-wear saree"
+          aria-valuetext={`${pos}% ${beforeLabel}, ${100 - pos}% ${afterLabel}`}
           className="absolute inset-0 w-full h-full opacity-0 cursor-ew-resize touch-none"
         />
       </div>

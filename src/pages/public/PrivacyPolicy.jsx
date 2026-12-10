@@ -1,8 +1,14 @@
 import React from 'react';
+import { Link } from 'react-router-dom';
 import PublicLayout from '../../components/layout/PublicLayout';
 import Breadcrumb from '../../components/common/Breadcrumb';
+import usePageMeta from '../../hooks/usePageMeta';
 
 export default function PrivacyPolicy() {
+  usePageMeta({
+    title: 'Privacy Policy | Lakshy Saree Draping',
+    description: 'Privacy policy for Lakshy Saree Draping client bookings and enquiries.',
+  });
   return (
     <PublicLayout>
       <div className="py-12 md:py-16">

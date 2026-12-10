@@ -23,11 +23,13 @@ export default function Home() {
     description:
       'Bespoke saree pre-pleating, travel box-folding, and signature bridal & wedding draping by Mrs. Poonguzhali across Chengalpattu and Chennai.',
   });
-  const { contentBlocks, faqs } = useSiteConfig();
+  const { contentBlocks, faqs, settings } = useSiteConfig();
   const heroCopy = contentBlocks.hero;
   const guaranteeCopy = contentBlocks.guarantee;
   const aboutCopy = contentBlocks.about;
   const journeySteps = contentBlocks.journey;
+  const prePleatRate = Number(settings.pre_pleating_rate ?? 350);
+  const bridalRate = Number(settings.bridal_draping_rate ?? 3500);
   const homeFaqs = (faqs || []).filter((f) => f.is_published !== false).slice(0, 5);
   const [journeyRef, journeyVisible] = useRevealOnScroll();
   const [sliderRef, sliderVisible] = useRevealOnScroll();
@@ -215,7 +217,7 @@ export default function Home() {
                 Two Dedicated Journeys for Your Occasion
               </h2>
             </div>
-            <Link to="/services" className="font-label text-label-lg text-primary hover:underline inline-flex items-center gap-1.5">
+            <Link to="/services" className="min-h-[44px] inline-flex items-center gap-1.5 font-label text-label-lg text-primary hover:underline">
               <span>Compare All Services</span>
               <span className="material-symbols-outlined text-title-md shrink-0" aria-hidden="true">arrow_forward</span>
             </Link>
@@ -250,7 +252,9 @@ export default function Home() {
                 </p>
               </div>
               <footer className="pt-2 flex flex-wrap items-center justify-between gap-4">
-                <span className="font-label text-label-md text-on-surface-muted">Pricing: Contact for Quote</span>
+                <span className="font-label text-label-md text-on-surface-muted tabular-nums">
+                  From ₹{prePleatRate.toLocaleString('en-IN')} / saree · Quote on review
+                </span>
                 <Link
                   to="/booking/pre-pleating/step-1"
                   className="inline-flex items-center justify-center min-h-[44px] px-6 py-2.5 rounded bg-primary text-on-primary font-label text-label-lg hover:bg-secondary transition-colors duration-state-change"
@@ -288,7 +292,9 @@ export default function Home() {
                 </p>
               </div>
               <footer className="pt-2 flex flex-wrap items-center justify-between gap-4">
-                <span className="font-label text-label-md text-on-surface-muted">Pricing: Contact for Quote</span>
+                <span className="font-label text-label-md text-on-surface-muted tabular-nums">
+                  From ₹{bridalRate.toLocaleString('en-IN')} / session · Quote on review
+                </span>
                 <Link
                   to="/booking/draping/step-1"
                   className="inline-flex items-center justify-center min-h-[44px] px-6 py-2.5 rounded bg-primary text-on-primary font-label text-label-lg hover:bg-secondary transition-colors duration-state-change"
@@ -351,7 +357,7 @@ export default function Home() {
                 Signature Bridal &amp; Silk Styling
               </h2>
             </div>
-            <Link to="/gallery" className="inline-flex items-center gap-1.5 font-label text-label-lg text-primary hover:text-secondary">
+            <Link to="/gallery" className="min-h-[44px] inline-flex items-center gap-1.5 font-label text-label-lg text-primary hover:text-secondary">
               <span>Explore Full Gallery</span>
               <span className="material-symbols-outlined text-title-md shrink-0" aria-hidden="true">arrow_forward</span>
             </Link>
@@ -359,7 +365,7 @@ export default function Home() {
 
           <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-stretch">
             <Link
-              to="/gallery/viewer?item=1"
+              to="/gallery/viewer?look=look-2"
               className="md:col-span-5 group relative rounded-lg overflow-hidden border border-outline bg-surface-container hover:border-antique-gold transition-colors block focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
             >
               <div className="aspect-[4/5] w-full overflow-hidden">
@@ -377,13 +383,13 @@ export default function Home() {
               </div>
               <div className="p-5 bg-surface border-t border-outline">
                 <span className="font-label text-label-sm uppercase text-antique-gold-text">Bridal Draping</span>
-                <p className="font-headline text-headline-md text-on-surface">Kanjeevaram Muhurtham Pallu</p>
+                <h3 className="font-headline text-headline-md text-on-surface">Kanjeevaram Muhurtham Pallu</h3>
               </div>
             </Link>
 
             <div className="md:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-6">
               <Link
-                to="/gallery/viewer?item=0"
+                to="/gallery/viewer?look=look-1"
                 className="group rounded-lg overflow-hidden border border-outline bg-surface hover:border-antique-gold transition-colors flex flex-col focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
               >
                 <div className="aspect-[4/3] w-full overflow-hidden bg-surface-container">
@@ -401,12 +407,12 @@ export default function Home() {
                 </div>
                 <div className="p-4 border-t border-outline">
                   <span className="font-label text-label-sm uppercase text-antique-gold-text">Pre-Pleating</span>
-                  <p className="font-title text-title-md text-on-surface">Travel Box-Folded Silks</p>
+                  <h3 className="font-title text-title-md text-on-surface">Travel Box-Folded Silks</h3>
                 </div>
               </Link>
 
               <Link
-                to="/gallery/viewer?item=2"
+                to="/gallery/viewer?look=look-3"
                 className="group rounded-lg overflow-hidden border border-outline bg-surface hover:border-antique-gold transition-colors flex flex-col focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
               >
                 <div className="aspect-[4/3] w-full overflow-hidden bg-surface-container">
@@ -424,12 +430,12 @@ export default function Home() {
                 </div>
                 <div className="p-4 border-t border-outline">
                   <span className="font-label text-label-sm uppercase text-antique-gold-text">Wedding Guest</span>
-                  <p className="font-title text-title-md text-on-surface">Reception &amp; Guest Collection</p>
+                  <h3 className="font-title text-title-md text-on-surface">Reception &amp; Guest Collection</h3>
                 </div>
               </Link>
 
               <Link
-                to="/gallery/viewer?item=3"
+                to="/gallery/viewer?look=look-4"
                 className="sm:col-span-2 group rounded-lg overflow-hidden border border-outline bg-surface hover:border-antique-gold transition-colors grid grid-cols-1 sm:grid-cols-12 items-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
               >
                 <div className="sm:col-span-6 aspect-[16/10] w-full overflow-hidden bg-surface-container">
@@ -447,7 +453,7 @@ export default function Home() {
                 </div>
                 <div className="sm:col-span-6 p-5">
                   <span className="font-label text-label-sm uppercase text-antique-gold-text">Traditional Styling</span>
-                  <p className="font-headline text-headline-md text-on-surface mt-1">Classic Temple Border Drape</p>
+                  <h3 className="font-headline text-headline-md text-on-surface mt-1">Classic Temple Border Drape</h3>
                   <p className="font-body text-body-sm text-on-surface-muted mt-1">
                     Balanced vertical pleats crafted for temple &amp; traditional ceremonies.
                   </p>

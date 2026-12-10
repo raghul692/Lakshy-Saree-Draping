@@ -42,57 +42,74 @@ export default function GuidesHub() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          {CATEGORIES.map((cat) => (
-            <button
-              key={cat}
-              type="button"
-              onClick={() => setCategory(cat)}
-              className={`min-h-[40px] px-4 rounded-full font-label text-label-sm border transition-colors ${
-                category === cat
-                  ? 'bg-primary text-on-primary border-primary'
-                  : 'bg-surface border-outline-strong text-on-surface-muted hover:text-primary'
-              }`}
-            >
-              {cat}
-            </button>
-          ))}
+          {CATEGORIES.map((cat) => {
+            const active = category === cat;
+            return (
+              <button
+                key={cat}
+                type="button"
+                aria-pressed={active}
+                onClick={() => setCategory(cat)}
+                className={`min-h-[44px] px-4 rounded-full font-label text-label-sm border transition-colors ${
+                  active
+                    ? 'bg-primary text-on-primary border-primary'
+                    : 'bg-surface border-outline-strong text-on-surface-muted hover:text-primary'
+                }`}
+              >
+                {cat}
+              </button>
+            );
+          })}
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          {filtered.map((guide) => (
-            <article
-              key={guide.slug}
-              className="group bg-surface border border-outline rounded-lg overflow-hidden flex flex-col hover:border-antique-gold transition-colors"
+        {filtered.length === 0 ? (
+          <div className="bg-surface border border-outline rounded-lg p-8 text-center flex flex-col items-center gap-3">
+            <p className="font-headline text-headline-sm text-on-surface">No bridal guides in this category yet.</p>
+            <button
+              type="button"
+              onClick={() => setCategory('All')}
+              className="min-h-[44px] px-5 rounded bg-primary text-on-primary font-label text-label-md hover:bg-secondary"
             >
-              <Link to={`/guides/${guide.slug}`} className="aspect-[16/10] bg-surface-container overflow-hidden block">
-                <BoutiqueImage
-                  src={guide.image}
-                  alt={guide.title}
-                  className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
-                />
-              </Link>
-              <div className="p-6 flex-1 flex flex-col justify-between gap-4">
-                <div className="flex flex-col gap-2">
-                  <div className="flex items-center justify-between gap-2 text-[12px] font-label text-antique-gold-text">
-                    <span>{guide.category}</span>
-                    <span className="font-mono">{guide.readTime}</span>
-                  </div>
-                  <h2 className="font-headline text-headline-md text-on-surface group-hover:text-primary transition-colors">
-                    <Link to={`/guides/${guide.slug}`}>{guide.title}</Link>
-                  </h2>
-                  <p className="font-body text-body-sm text-on-surface-muted">{guide.summary}</p>
-                </div>
-                <Link
-                  to={`/guides/${guide.slug}`}
-                  className="inline-flex items-center gap-1.5 font-label text-label-md text-primary hover:underline"
-                >
-                  <span>Read Guide</span>
-                  <span className="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_forward</span>
+              Show All Guides
+            </button>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            {filtered.map((guide) => (
+              <article
+                key={guide.slug}
+                className="group bg-surface border border-outline rounded-lg overflow-hidden flex flex-col hover:border-antique-gold transition-colors"
+              >
+                <Link to={`/guides/${guide.slug}`} className="aspect-[16/10] bg-surface-container overflow-hidden block">
+                  <BoutiqueImage
+                    src={guide.image}
+                    alt={guide.title}
+                    className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+                  />
                 </Link>
-              </div>
-            </article>
-          ))}
-        </div>
+                <div className="p-6 flex-1 flex flex-col justify-between gap-4">
+                  <div className="flex flex-col gap-2">
+                    <div className="flex items-center justify-between gap-2 text-[12px] font-label text-antique-gold-text">
+                      <span>{guide.category}</span>
+                      <span className="font-mono">{guide.readTime}</span>
+                    </div>
+                    <h2 className="font-headline text-headline-md text-on-surface group-hover:text-primary transition-colors">
+                      <Link to={`/guides/${guide.slug}`}>{guide.title}</Link>
+                    </h2>
+                    <p className="font-body text-body-sm text-on-surface-muted">{guide.summary}</p>
+                  </div>
+                  <Link
+                    to={`/guides/${guide.slug}`}
+                    className="min-h-[44px] inline-flex items-center gap-1.5 font-label text-label-md text-primary hover:underline self-start"
+                  >
+                    <span>Read Guide</span>
+                    <span className="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_forward</span>
+                  </Link>
+                </div>
+              </article>
+            ))}
+          </div>
+        )}
       </div>
     </PublicLayout>
   );

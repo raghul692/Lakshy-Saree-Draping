@@ -160,7 +160,7 @@ export default function ForgotPassword() {
                 {busy ? 'Sending Link...' : 'Send Reset Link'}
               </button>
               <div className="pt-2 border-t border-outline text-center">
-                <Link to="/admin/login" className="text-primary font-label text-label-md hover:underline">
+                <Link to="/admin/login" className="min-h-[44px] inline-flex items-center justify-center text-primary font-label text-label-md hover:underline">
                   Return to Admin Login
                 </Link>
               </div>

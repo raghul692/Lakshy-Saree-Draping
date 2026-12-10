@@ -1,11 +1,14 @@
 import React, { useState } from 'react';
 import { Link, useNavigate, Navigate } from 'react-router-dom';
 import { useBooking } from '../../context/BookingContext';
+import { useSiteConfig } from '../../context/SiteConfigContext';
 import BookingSummarySidebar from '../../components/booking/BookingSummarySidebar';
+import TopProgressBar from '../../components/loaders/TopProgressBar';
 import { getTodayIST, focusFieldById } from '../../lib/validation';
 
 export default function DrapingStep3() {
   const { drDraft, saveDrapingDraft } = useBooking();
+  const { settings } = useSiteConfig();
   const navigate = useNavigate();
 
   if (!drDraft?.name) {
@@ -26,13 +29,18 @@ export default function DrapingStep3() {
   const [formErr, setFormErr] = useState('');
 
   const addSession = () => setExtraSessions((prev) => [...prev, { name: '', date: '', time: '', venue: '' }]);
-  const removeSession = (idx) => setExtraSessions((prev) => prev.filter((_, i) => i !== idx));
+  const removeSession = (idx) => {
+    if (formErr) setFormErr('');
+    setExtraSessions((prev) => prev.filter((_, i) => i !== idx));
+  };
   const updateSession = (idx, key, val) => {
+    if (formErr) setFormErr('');
     setExtraSessions((prev) => prev.map((s, i) => (i === idx ? { ...s, [key]: val } : s)));
   };
 
   const handleSubmit = (e) => {
     e.preventDefault();
+    if (settings?.pause_new_bookings) return;
     if (!venueName.trim()) {
       setFormErr('Please enter your primary venue name.');
       focusFieldById('dr-venue-name');
@@ -54,14 +62,24 @@ export default function DrapingStep3() {
       const s = extraSessions[i];
       const hasAny = Boolean(s.name.trim() || s.date.trim() || s.time.trim() || s.venue.trim());
       if (!hasAny) continue;
-      if (!s.name.trim() || !s.date.trim() || !s.venue.trim()) {
-        setFormErr(`Additional Session ${i + 2} is partially filled. Please provide its event name, date, and venue, or click Remove.`);
+      if (!s.name.trim()) {
+        setFormErr(`Additional Session ${i + 2} is partially filled. Please provide its event name or click Remove.`);
         focusFieldById(`dr-extra-name-${i}`);
+        return;
+      }
+      if (!s.date.trim()) {
+        setFormErr(`Additional Session ${i + 2} is partially filled. Please provide its event date or click Remove.`);
+        focusFieldById(`dr-extra-date-${i}`);
         return;
       }
       if (s.date < today) {
         setFormErr(`Additional Session ${i + 2} date cannot be earlier than today (${today} IST).`);
         focusFieldById(`dr-extra-date-${i}`);
+        return;
+      }
+      if (!s.venue.trim()) {
+        setFormErr(`Additional Session ${i + 2} is partially filled. Please provide its venue information or click Remove.`);
+        focusFieldById(`dr-extra-venue-${i}`);
         return;
       }
       completedExtras.push({
@@ -89,6 +107,7 @@ export default function DrapingStep3() {
       <a href="#main-content" className="skip-to-content">
         Skip to main content
       </a>
+      <TopProgressBar progress={75} />
       <header className="sticky top-0 z-40 bg-surface border-b border-antique-gold/30">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
           <Link to="/booking/draping/step-2" className="inline-flex items-center gap-1.5 min-h-[44px] font-label text-label-lg text-primary hover:text-secondary">
@@ -117,21 +136,38 @@ export default function DrapingStep3() {
             <div className="lg:col-span-8 flex flex-col gap-6">
               <nav aria-label="Booking progress" className="bg-surface border border-outline rounded-lg p-4">
                 <ol className="grid grid-cols-4 gap-2 text-center">
-                  {[
-                    ['1', 'Customer', true],
-                    ['2', 'Event', true],
-                    ['3', 'Venue', true],
-                    ['4', 'Review', false],
-                  ].map(([num, label, active]) => (
-                    <li key={num} className="flex flex-col items-center gap-1">
-                      <span className={`w-8 h-8 rounded-full font-mono text-mono-md flex items-center justify-center ${active ? 'bg-primary text-on-primary' : 'bg-surface-container text-on-surface-muted'}`}>
-                        {num}
-                      </span>
-                      <span className={`font-label text-label-sm hidden sm:inline ${active ? 'text-primary' : 'text-on-surface-muted'}`}>
-                        {label}
-                      </span>
-                    </li>
-                  ))}
+                  <li className="flex flex-col items-center gap-1">
+                    <Link
+                      to="/booking/draping/step-1"
+                      className="w-8 h-8 rounded-full font-mono text-mono-md flex items-center justify-center bg-primary text-on-primary hover:bg-secondary"
+                      aria-label="Edit Step 1 Customer"
+                    >
+                      1
+                    </Link>
+                    <span className="font-label text-label-sm hidden sm:inline text-primary">Customer</span>
+                  </li>
+                  <li className="flex flex-col items-center gap-1">
+                    <Link
+                      to="/booking/draping/step-2"
+                      className="w-8 h-8 rounded-full font-mono text-mono-md flex items-center justify-center bg-primary text-on-primary hover:bg-secondary"
+                      aria-label="Edit Step 2 Event"
+                    >
+                      2
+                    </Link>
+                    <span className="font-label text-label-sm hidden sm:inline text-primary">Event</span>
+                  </li>
+                  <li aria-current="step" className="flex flex-col items-center gap-1">
+                    <span className="w-8 h-8 rounded-full font-mono text-mono-md flex items-center justify-center bg-primary text-on-primary ring-2 ring-antique-gold/50">
+                      3
+                    </span>
+                    <span className="font-label text-label-sm hidden sm:inline text-primary font-semibold">Venue</span>
+                  </li>
+                  <li className="flex flex-col items-center gap-1">
+                    <span className="w-8 h-8 rounded-full font-mono text-mono-md flex items-center justify-center bg-surface-container text-on-surface-muted">
+                      4
+                    </span>
+                    <span className="font-label text-label-sm hidden sm:inline text-on-surface-muted">Review</span>
+                  </li>
                 </ol>
               </nav>
 
@@ -154,7 +190,10 @@ export default function DrapingStep3() {
                       aria-invalid={formErr && !venueName.trim() ? 'true' : undefined}
                       aria-describedby={formErr ? 'dr-step3-err' : undefined}
                       value={venueName}
-                      onChange={(e) => setVenueName(e.target.value)}
+                      onChange={(e) => {
+                        setVenueName(e.target.value);
+                        if (formErr) setFormErr('');
+                      }}
                       placeholder="e.g., Kalyana Mandapam or Hotel Name"
                       className="w-full min-h-[44px] px-3.5 py-2.5 rounded bg-surface border border-outline-strong text-on-surface font-body text-body-md focus:border-primary focus:ring-1 focus:ring-primary"
                     />
@@ -168,7 +207,10 @@ export default function DrapingStep3() {
                       aria-invalid={formErr && !venueArea.trim() ? 'true' : undefined}
                       aria-describedby={formErr ? 'dr-step3-err' : undefined}
                       value={venueArea}
-                      onChange={(e) => setVenueArea(e.target.value)}
+                      onChange={(e) => {
+                        setVenueArea(e.target.value);
+                        if (formErr) setFormErr('');
+                      }}
                       placeholder="e.g., Chengalpattu / Chennai / Kanchipuram"
                       className="w-full min-h-[44px] px-3.5 py-2.5 rounded bg-surface border border-outline-strong text-on-surface font-body text-body-md focus:border-primary focus:ring-1 focus:ring-primary"
                     />
@@ -184,7 +226,10 @@ export default function DrapingStep3() {
                     aria-invalid={formErr && !venueAddress.trim() ? 'true' : undefined}
                     aria-describedby={formErr ? 'dr-step3-err' : undefined}
                     value={venueAddress}
-                    onChange={(e) => setVenueAddress(e.target.value)}
+                    onChange={(e) => {
+                      setVenueAddress(e.target.value);
+                      if (formErr) setFormErr('');
+                    }}
                     placeholder="e.g., Street address, area, city"
                     className="w-full px-3.5 py-2.5 rounded bg-surface border border-outline-strong text-on-surface font-body text-body-md focus:border-primary focus:ring-1 focus:ring-primary"
                   />
@@ -192,7 +237,7 @@ export default function DrapingStep3() {
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                   <label className="flex flex-col gap-1.5">
-                    <span className="font-label text-label-md text-on-surface">Landmark</span>
+                    <span className="font-label text-label-md text-on-surface">Landmark (optional)</span>
                     <input
                       type="text"
                       value={landmark}
@@ -202,7 +247,7 @@ export default function DrapingStep3() {
                     />
                   </label>
                   <label className="flex flex-col gap-1.5">
-                    <span className="font-label text-label-md text-on-surface">Location Instructions</span>
+                    <span className="font-label text-label-md text-on-surface">Location Instructions (optional)</span>
                     <input
                       type="text"
                       value={venueInstr}
@@ -270,7 +315,7 @@ export default function DrapingStep3() {
                             />
                           </label>
                           <label className="flex flex-col gap-1">
-                            <span className="font-label text-label-sm text-on-surface-muted">Preferred Time</span>
+                            <span className="font-label text-label-sm text-on-surface-muted">Preferred Time (optional)</span>
                             <input
                               type="time"
                               value={s.time}
@@ -281,6 +326,7 @@ export default function DrapingStep3() {
                           <label className="flex flex-col gap-1 sm:col-span-3">
                             <span className="font-label text-label-sm text-on-surface-muted">Venue Information</span>
                             <input
+                              id={`dr-extra-venue-${idx}`}
                               type="text"
                               value={s.venue}
                               onChange={(e) => updateSession(idx, 'venue', e.target.value)}
@@ -303,15 +349,16 @@ export default function DrapingStep3() {
                   </Link>
                   <button
                     type="submit"
-                    className="min-h-[44px] px-6 py-2.5 inline-flex items-center justify-center rounded bg-primary text-on-primary font-label text-label-lg hover:bg-secondary"
+                    disabled={Boolean(settings?.pause_new_bookings)}
+                    className="min-h-[44px] px-6 py-2.5 inline-flex items-center justify-center rounded bg-primary text-on-primary font-label text-label-lg hover:bg-secondary disabled:opacity-50 disabled:cursor-not-allowed"
                   >
-                    Review Draping Request
+                    {settings?.pause_new_bookings ? 'Bookings Temporarily Paused' : 'Review Draping Request'}
                   </button>
                 </div>
               </form>
             </div>
 
-            <BookingSummarySidebar mode="draping" liveOverrides={{ venueName, venueArea }} />
+            <BookingSummarySidebar mode="draping" collapsibleMobile liveOverrides={{ venueName, venueArea }} />
           </div>
         </div>
       </main>

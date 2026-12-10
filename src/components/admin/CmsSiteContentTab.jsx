@@ -180,15 +180,17 @@ export default function CmsSiteContentTab() {
                 <span className="font-label text-label-sm">Stat {n}</span>
                 <input
                   type="text"
+                  aria-label={`Stat ${n} value`}
                   value={heroForm[`stat${n}Value`] || ''}
                   onChange={(e) => setHeroForm({ ...heroForm, [`stat${n}Value`]: e.target.value })}
                   className="min-h-[44px] px-2.5 rounded border border-outline-strong bg-surface font-mono"
                 />
                 <input
                   type="text"
+                  aria-label={`Stat ${n} label`}
                   value={heroForm[`stat${n}Label`] || ''}
                   onChange={(e) => setHeroForm({ ...heroForm, [`stat${n}Label`]: e.target.value })}
-                  className="min-h-[36px] px-2 rounded border border-outline bg-surface text-[12px]"
+                  className="min-h-[44px] px-2 rounded border border-outline bg-surface text-[12px]"
                 />
               </label>
             ))}
@@ -205,7 +207,7 @@ export default function CmsSiteContentTab() {
               type="button"
               disabled={savingSection === 'about'}
               onClick={() => handleSaveBlock('about', aboutForm, 'About Story')}
-              className="min-h-[40px] px-4 rounded bg-primary text-on-primary font-label text-label-sm hover:bg-secondary disabled:opacity-60"
+              className="min-h-[44px] px-4 rounded bg-primary text-on-primary font-label text-label-sm hover:bg-secondary disabled:opacity-60"
             >
               {savingSection === 'about' ? 'Saving...' : 'Save About'}
             </button>
@@ -318,24 +320,26 @@ export default function CmsSiteContentTab() {
               <div key={idx} className="grid grid-cols-1 sm:grid-cols-3 gap-2 border border-outline rounded p-2.5">
                 <input
                   type="text"
+                  aria-label={`Pillar ${idx + 1} title`}
                   value={p.title || ''}
                   onChange={(e) => {
                     const next = [...aboutForm.pillars];
                     next[idx] = { ...p, title: e.target.value };
                     setAboutForm({ ...aboutForm, pillars: next });
                   }}
-                  className="min-h-[38px] px-2.5 rounded border border-outline-strong bg-surface font-label text-label-sm"
+                  className="min-h-[44px] px-2.5 rounded border border-outline-strong bg-surface font-label text-label-sm"
                   placeholder="Title"
                 />
                 <input
                   type="text"
+                  aria-label={`Pillar ${idx + 1} description`}
                   value={p.desc || ''}
                   onChange={(e) => {
                     const next = [...aboutForm.pillars];
                     next[idx] = { ...p, desc: e.target.value };
                     setAboutForm({ ...aboutForm, pillars: next });
                   }}
-                  className="sm:col-span-2 min-h-[38px] px-2.5 rounded border border-outline-strong bg-surface text-body-sm"
+                  className="sm:col-span-2 min-h-[44px] px-2.5 rounded border border-outline-strong bg-surface text-body-sm"
                   placeholder="Description"
                 />
               </div>
@@ -350,7 +354,7 @@ export default function CmsSiteContentTab() {
               type="button"
               disabled={savingSection === 'services'}
               onClick={() => handleSaveBlock('services', servicesForm, 'Services Copy')}
-              className="min-h-[40px] px-4 rounded bg-primary text-on-primary font-label text-label-sm hover:bg-secondary disabled:opacity-60"
+              className="min-h-[44px] px-4 rounded bg-primary text-on-primary font-label text-label-sm hover:bg-secondary disabled:opacity-60"
             >
               {savingSection === 'services' ? 'Saving...' : 'Save Services'}
             </button>
@@ -466,7 +470,7 @@ export default function CmsSiteContentTab() {
                 }}
                 aria-label={`Reorder FAQ ${idx + 1}: use Arrow Up or Arrow Down`}
                 title="Drag or press Arrow Up / Arrow Down to reorder"
-                className="p-1.5 rounded border border-outline text-on-surface-muted hover:text-primary cursor-grab shrink-0 mt-0.5"
+                className="min-w-[44px] min-h-[44px] rounded border border-outline flex items-center justify-center text-on-surface-muted hover:text-primary cursor-grab shrink-0 mt-0.5"
               >
                 <span className="material-symbols-outlined text-[18px]" aria-hidden="true">drag_indicator</span>
               </button>
@@ -481,7 +485,7 @@ export default function CmsSiteContentTab() {
                 <button
                   type="button"
                   onClick={() => startEditFaq(row)}
-                  className="px-3 py-1.5 rounded border border-outline-strong text-label-sm font-label text-primary"
+                  className="min-h-[44px] px-3.5 rounded border border-outline-strong text-label-sm font-label text-primary"
                 >
                   Edit
                 </button>
@@ -491,7 +495,7 @@ export default function CmsSiteContentTab() {
                     const res = await saveFaq({ ...row, is_published: row.is_published === false });
                     if (res.ok) showToast(row.is_published === false ? 'FAQ published' : 'FAQ hidden', 'success');
                   }}
-                  className="px-3 py-1.5 rounded border border-outline text-label-sm font-label"
+                  className="min-h-[44px] px-3.5 rounded border border-outline text-label-sm font-label"
                 >
                   {row.is_published === false ? 'Hidden' : 'Published'}
                 </button>
@@ -501,7 +505,7 @@ export default function CmsSiteContentTab() {
                     const res = await deleteFaq(row);
                     if (res.ok) showToast('FAQ deleted', 'success');
                   }}
-                  className="px-3 py-1.5 rounded border border-error/40 text-error text-label-sm font-label"
+                  className="min-h-[44px] px-3.5 rounded border border-error/40 text-error text-label-sm font-label"
                 >
                   Delete
                 </button>

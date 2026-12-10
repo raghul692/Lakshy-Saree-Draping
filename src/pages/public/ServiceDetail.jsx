@@ -2,8 +2,10 @@ import React, { useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import PublicLayout from '../../components/layout/PublicLayout';
 import Breadcrumb from '../../components/common/Breadcrumb';
+import BoutiqueImage from '../../components/common/BoutiqueImage';
 import ReviewsSection from '../../components/reviews/ReviewsSection';
 import { useSiteConfig } from '../../context/SiteConfigContext';
+import usePageMeta from '../../hooks/usePageMeta';
 import { trackFirstPartyEvent } from '../../lib/analytics';
 
 const SERVICE_CONFIG = {
@@ -79,8 +81,15 @@ export default function ServiceDetail({ type = 'pre-pleating' }) {
     lead: liveLeadMap[type] || baseCfg.lead,
   };
 
+  usePageMeta({
+    title: `${cfg.title} | Lakshy Saree Draping`,
+    description: cfg.lead,
+  });
+
+  const panelEyebrow = type === 'pre-pleating' ? 'Pin-Safe Silk Care' : 'Muhurtham-Ready Atelier';
+
   return (
-    <PublicLayout>
+    <PublicLayout showMobileCta>
       <div className="py-12 md:py-16">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col gap-12">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
@@ -112,7 +121,7 @@ export default function ServiceDetail({ type = 'pre-pleating' }) {
             </div>
             <div className="lg:col-span-6">
               <div className="aspect-[4/3] rounded-lg overflow-hidden border border-antique-gold/50 bg-surface-container">
-                <img src={cfg.img} alt={cfg.imgAlt} className="w-full h-full object-cover" decoding="async" />
+                <BoutiqueImage src={cfg.img} alt={cfg.imgAlt} loading="eager" className="w-full h-full object-cover" />
               </div>
             </div>
           </div>
@@ -128,7 +137,7 @@ export default function ServiceDetail({ type = 'pre-pleating' }) {
 
           <section className="bg-plum-deep text-on-primary border border-antique-gold/40 rounded-lg p-6 md:p-8 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
             <div>
-              <span className="font-label text-label-sm uppercase tracking-wider text-antique-gold">Pin-Safe Guarantee</span>
+              <span className="font-label text-label-sm uppercase tracking-wider text-antique-gold">{panelEyebrow}</span>
               <h2 className="font-headline text-headline-md text-gold-container mt-1">{cfg.panelTitle}</h2>
               <p className="font-body text-body-md text-on-primary/80">{cfg.panelDesc}</p>
             </div>

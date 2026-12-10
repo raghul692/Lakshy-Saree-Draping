@@ -40,12 +40,11 @@ const PartnerBrandKit = lazy(() => import('./pages/public/PartnerBrandKit'));
 const ShareBookingPass = lazy(() => import('./pages/public/ShareBookingPass'));
 const NotFound = lazy(() => import('./pages/public/NotFound'));
 
-// Booking pages (lazy-loaded)
+// Secondary Booking pages (Step-1 redirects legacy /booking/draping)
 const PrePleatingStep1 = lazy(() => import('./pages/booking/PrePleatingStep1'));
 const PrePleatingStep2 = lazy(() => import('./pages/booking/PrePleatingStep2'));
 const PrePleatingStep3 = lazy(() => import('./pages/booking/PrePleatingStep3'));
 const PrePleatingStep4 = lazy(() => import('./pages/booking/PrePleatingStep4'));
-const DrapingForm = lazy(() => import('./pages/booking/DrapingForm'));
 const DrapingStep1 = lazy(() => import('./pages/booking/DrapingStep1'));
 const DrapingStep2 = lazy(() => import('./pages/booking/DrapingStep2'));
 const DrapingStep3 = lazy(() => import('./pages/booking/DrapingStep3'));
@@ -178,7 +177,7 @@ export default function App() {
                     <Route path="/booking/pre-pleating/step-2" element={<PrePleatingStep2 />} />
                     <Route path="/booking/pre-pleating/step-3" element={<PrePleatingStep3 />} />
                     <Route path="/booking/pre-pleating/step-4" element={<PrePleatingStep4 />} />
-                    <Route path="/booking/draping" element={<DrapingForm />} />
+                    <Route path="/booking/draping" element={<Navigate to="/booking/draping/step-1" replace />} />
                     <Route path="/booking/draping/step-1" element={<DrapingStep1 />} />
                     <Route path="/booking/draping/step-2" element={<DrapingStep2 />} />
                     <Route path="/booking/draping/step-3" element={<DrapingStep3 />} />

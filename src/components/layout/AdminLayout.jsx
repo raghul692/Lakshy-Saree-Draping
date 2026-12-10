@@ -30,12 +30,15 @@ const ROLE_LABELS = {
 };
 
 export default function AdminLayout({ title = 'Lakshy Saree Draping | Admin', children }) {
-  const { pathname } = useLocation();
+  const location = useLocation();
+  const { pathname } = location;
   const navigate = useNavigate();
   const { bookings } = useBooking();
   const { idleSecondsLeft, stayActive, logoutCurrent, role, staffProfile, isOwner, roleHomeRoute } = useAdminAuth();
   const [cmdOpen, setCmdOpen] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
+  const [deniedBannerDismissed, setDeniedBannerDismissed] = useState(false);
+  const showDeniedBanner = Boolean(location.state?.accessDenied) && !deniedBannerDismissed;
 
   useEffect(() => {
     const onKeyDown = (e) => {
@@ -142,27 +145,31 @@ export default function AdminLayout({ title = 'Lakshy Saree Draping | Admin', ch
           </button>
 
           <nav aria-label="Admin Sidebar" className="flex flex-col gap-1">
-            {visibleItems.map((item) => (
-              <Link
-                key={item.to}
-                to={item.to}
-                className={
-                  isActive(item.to)
-                    ? 'min-h-[42px] flex items-center gap-3 px-3.5 rounded bg-primary text-on-primary font-label text-label-md'
-                    : 'min-h-[42px] flex items-center gap-3 px-3.5 rounded text-on-surface-muted hover:bg-surface-container hover:text-primary font-label text-label-md'
-                }
-              >
-                <span className="material-symbols-outlined text-title-md shrink-0" aria-hidden="true">
-                  {item.icon}
-                </span>
-                <span className="flex-1 truncate">{item.label}</span>
-                {item.to === '/admin/bookings' && newCount > 0 && (
-                  <span className="px-2 py-0.5 rounded-full bg-gold-container text-on-gold-container font-mono text-[11px] tabular-nums">
-                    {newCount}
+            {visibleItems.map((item) => {
+              const active = isActive(item.to);
+              return (
+                <Link
+                  key={item.to}
+                  to={item.to}
+                  aria-current={active ? 'page' : undefined}
+                  className={
+                    active
+                      ? 'min-h-[44px] flex items-center gap-3 px-3.5 rounded bg-primary text-on-primary font-label text-label-md'
+                      : 'min-h-[44px] flex items-center gap-3 px-3.5 rounded text-on-surface-muted hover:bg-surface-container hover:text-primary font-label text-label-md'
+                  }
+                >
+                  <span className="material-symbols-outlined text-title-md shrink-0" aria-hidden="true">
+                    {item.icon}
                   </span>
-                )}
-              </Link>
-            ))}
+                  <span className="flex-1 truncate">{item.label}</span>
+                  {item.to === '/admin/bookings' && newCount > 0 && (
+                    <span className="px-2 py-0.5 rounded-full bg-gold-container text-on-gold-container font-mono text-[11px] tabular-nums">
+                      {newCount}
+                    </span>
+                  )}
+                </Link>
+              );
+            })}
           </nav>
         </div>
 
@@ -212,6 +219,25 @@ export default function AdminLayout({ title = 'Lakshy Saree Draping | Admin', ch
       </header>
 
       <main id="main-content" tabIndex={-1} className="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 flex flex-col gap-6 pb-24 lg:pb-8 focus:outline-none">
+        {showDeniedBanner && (
+          <div
+            role="alert"
+            className="bg-warning-container border border-warning rounded-lg px-4 py-3 flex flex-wrap items-center justify-between gap-3"
+          >
+            <div className="flex items-center gap-2 text-body-sm text-on-warning-container">
+              <span className="material-symbols-outlined shrink-0" aria-hidden="true">lock</span>
+              <span>That section requires studio owner permissions. You were returned to your workspace.</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setDeniedBannerDismissed(true)}
+              className="min-h-[44px] px-3 rounded border border-outline bg-surface font-label text-label-sm text-primary"
+            >
+              Dismiss
+            </button>
+          </div>
+        )}
+
         {idleSecondsLeft !== null && (
           <div
             role="alert"
@@ -226,7 +252,7 @@ export default function AdminLayout({ title = 'Lakshy Saree Draping | Admin', ch
             <button
               type="button"
               onClick={stayActive}
-              className="min-h-[36px] px-3.5 rounded bg-primary text-on-primary font-label text-label-sm"
+              className="min-h-[44px] px-3.5 rounded bg-primary text-on-primary font-label text-label-sm"
             >
               Stay Signed In
             </button>
@@ -241,46 +267,49 @@ export default function AdminLayout({ title = 'Lakshy Saree Draping | Admin', ch
                 : [{ label: 'Control Center', to: roleHomeRoute }, { label: title }]
             }
           />
-          <Link to="/" className="font-label text-label-sm text-on-surface-muted hover:text-primary inline-flex items-center gap-1">
+          <Link to="/" className="min-h-[44px] -my-2 font-label text-label-sm text-on-surface-muted hover:text-primary inline-flex items-center gap-1">
             <span>Public Website</span>
             <span className="material-symbols-outlined text-[14px]" aria-hidden="true">open_in_new</span>
           </Link>
         </div>
 
-        {/* Mobile Quick-Access Section Pills */}
-        <nav
-          aria-label="Mobile section shortcuts"
-          className="lg:hidden flex items-center gap-2 overflow-x-auto no-scrollbar pb-1 -mx-1 px-1"
-        >
-          {visibleItems.map((item) => {
-            const active = isActive(item.to);
-            return (
-              <Link
-                key={item.to}
-                to={item.to}
-                className={`shrink-0 inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-label-sm font-medium border transition-colors min-h-[36px] ${
-                  active
-                    ? 'bg-primary text-on-primary border-primary'
-                    : 'bg-surface-container-low text-on-surface-muted border-outline hover:text-on-surface'
-                }`}
-              >
-                <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
-                  {item.icon}
-                </span>
-                <span className="whitespace-nowrap">{item.short}</span>
-                {item.to === '/admin/bookings' && newCount > 0 && (
-                  <span
-                    className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold tabular-nums leading-none ${
-                      active ? 'bg-on-primary/20 text-on-primary' : 'bg-primary text-on-primary'
-                    }`}
-                  >
-                    {newCount}
+        {/* Mobile Quick-Access Section Pills (only when extra views exist beyond bottom bar) */}
+        {visibleItems.length > 2 && (
+          <nav
+            aria-label="Mobile section shortcuts"
+            className="lg:hidden flex items-center gap-2 overflow-x-auto no-scrollbar pb-1 -mx-1 px-1"
+          >
+            {visibleItems.map((item) => {
+              const active = isActive(item.to);
+              return (
+                <Link
+                  key={item.to}
+                  to={item.to}
+                  aria-current={active ? 'page' : undefined}
+                  className={`shrink-0 inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-label-sm font-medium border transition-colors min-h-[44px] ${
+                    active
+                      ? 'bg-primary text-on-primary border-primary'
+                      : 'bg-surface-container-low text-on-surface-muted border-outline hover:text-on-surface'
+                  }`}
+                >
+                  <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+                    {item.icon}
                   </span>
-                )}
-              </Link>
-            );
-          })}
-        </nav>
+                  <span className="whitespace-nowrap">{item.short}</span>
+                  {item.to === '/admin/bookings' && newCount > 0 && (
+                    <span
+                      className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold tabular-nums leading-none ${
+                        active ? 'bg-on-primary/20 text-on-primary' : 'bg-primary text-on-primary'
+                      }`}
+                    >
+                      {newCount}
+                    </span>
+                  )}
+                </Link>
+              );
+            })}
+          </nav>
+        )}
 
         {children}
       </main>
@@ -292,20 +321,24 @@ export default function AdminLayout({ title = 'Lakshy Saree Draping | Admin', ch
           mobileBottomItems.length === 2 ? 'grid-cols-2' : 'grid-cols-5'
         } h-16 pb-[env(safe-area-inset-bottom)]`}
       >
-        {mobileBottomItems.map(([to, icon, label]) => (
-          <Link
-            key={to}
-            to={to}
-            className={`flex flex-col items-center justify-center font-label text-[11px] sm:text-label-sm ${
-              isActive(to) ? 'text-primary' : 'text-on-surface-muted'
-            }`}
-          >
-            <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
-              {icon}
-            </span>
-            <span>{label}</span>
-          </Link>
-        ))}
+        {mobileBottomItems.map(([to, icon, label]) => {
+          const active = isActive(to);
+          return (
+            <Link
+              key={to}
+              to={to}
+              aria-current={active ? 'page' : undefined}
+              className={`min-h-[44px] flex flex-col items-center justify-center font-label text-[11px] sm:text-label-sm ${
+                active ? 'text-primary' : 'text-on-surface-muted'
+              }`}
+            >
+              <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
+                {icon}
+              </span>
+              <span>{label}</span>
+            </Link>
+          );
+        })}
       </nav>
 
       <CommandPalette open={cmdOpen} onClose={() => setCmdOpen(false)} />

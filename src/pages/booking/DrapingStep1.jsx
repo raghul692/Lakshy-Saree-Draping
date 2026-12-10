@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useBooking } from '../../context/BookingContext';
 import { useSiteConfig } from '../../context/SiteConfigContext';
 import BookingSummarySidebar from '../../components/booking/BookingSummarySidebar';
+import TopProgressBar from '../../components/loaders/TopProgressBar';
 import { trackFirstPartyEvent } from '../../lib/analytics';
 import { focusFieldById, isValidBookingPhone, isValidEmail } from '../../lib/validation';
 
@@ -52,6 +53,7 @@ export default function DrapingStep1() {
       <a href="#main-content" className="skip-to-content">
         Skip to main content
       </a>
+      <TopProgressBar progress={25} />
       <header className="sticky top-0 z-40 bg-surface border-b border-antique-gold/30">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
           <button
@@ -148,8 +150,10 @@ export default function DrapingStep1() {
                   )}
                 </label>
 
-                <label className="flex flex-col gap-1.5">
-                  <span className="font-label text-label-md text-on-surface">Mobile Number *</span>
+                <div className="flex flex-col gap-1.5">
+                  <label htmlFor="dr-phone" className="font-label text-label-md text-on-surface">
+                    Mobile Number *
+                  </label>
                   <div className="flex items-center">
                     <select
                       aria-label="Country code"
@@ -181,14 +185,14 @@ export default function DrapingStep1() {
                     />
                   </div>
                   <span id="dr-phone-hint" className="font-body text-body-sm text-on-surface-muted">
-                    Default +91 requires a valid 10-digit Indian mobile number; international numbers accept 8–15 digits.
+                    Default +91 requires a valid 10-digit Indian mobile number; international numbers accept 8 to 15 digits.
                   </span>
                   {errors.phone && (
                     <span id="dr-phone-err" className="font-body text-body-sm text-error">
-                      Please enter a valid mobile number (10 digits for +91, or 8–15 digits for international).
+                      Please enter a valid mobile number (10 digits for +91, or 8 to 15 digits for international).
                     </span>
                   )}
-                </label>
+                </div>
 
                 <label className="flex flex-col gap-1.5">
                   <span className="font-label text-label-md text-on-surface">Email Address (optional)</span>
@@ -220,7 +224,7 @@ export default function DrapingStep1() {
                     {['WhatsApp', 'Phone Call'].map((m) => (
                       <label
                         key={m}
-                        className={`flex items-center gap-3 p-3.5 rounded border cursor-pointer ${
+                        className={`min-h-[44px] flex items-center gap-3 p-3.5 rounded border cursor-pointer ${
                           contactMethod === m
                             ? 'border-primary bg-primary-container/30'
                             : 'border-outline-strong bg-surface-container-low'

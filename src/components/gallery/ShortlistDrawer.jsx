@@ -201,7 +201,7 @@ export default function ShortlistDrawer({
               <button
                 type="button"
                 onClick={handleCopyShareLink}
-                className="min-h-[42px] px-4 rounded border border-antique-gold bg-surface text-primary font-label text-label-md inline-flex items-center justify-center gap-2 hover:bg-silk-warm"
+                className="min-h-[44px] px-4 rounded border border-antique-gold bg-surface text-primary font-label text-label-md inline-flex items-center justify-center gap-2 hover:bg-silk-warm"
               >
                 <span className="material-symbols-outlined text-[18px]" aria-hidden="true">content_copy</span>
                 <span>Copy Shareable Link</span>
@@ -210,7 +210,7 @@ export default function ShortlistDrawer({
                 href={waHref}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="min-h-[42px] px-4 rounded bg-success text-on-success font-label text-label-md inline-flex items-center justify-center gap-2 hover:opacity-90"
+                className="min-h-[44px] px-4 rounded bg-success text-on-success font-label text-label-md inline-flex items-center justify-center gap-2 hover:opacity-90"
               >
                 <span className="material-symbols-outlined text-[18px]" aria-hidden="true">chat</span>
                 <span>Share Shortlist on WhatsApp</span>

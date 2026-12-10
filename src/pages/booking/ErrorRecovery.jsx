@@ -1,19 +1,27 @@
 import React, { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useBooking } from '../../context/BookingContext';
+import { useSiteConfig } from '../../context/SiteConfigContext';
+import { isValidBookingPhone } from '../../lib/validation';
 
 export default function ErrorRecovery() {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const { ppDraft, drDraft } = useBooking();
+  const { settings } = useSiteConfig();
   const initialJourney = searchParams.get('journey') === 'drape' || (!ppDraft?.dropoffDate && drDraft?.eventDate) ? 'drape' : 'pre';
   const [journey, setJourney] = useState(initialJourney);
 
   const isPre = journey === 'pre';
   const activeDraft = isPre ? ppDraft : drDraft;
-  const hasSavedDraft = Boolean(activeDraft?.name && activeDraft?.phone);
+  const hasSavedDraft = isPre
+    ? Boolean(activeDraft?.name && isValidBookingPhone(activeDraft?.phone) && activeDraft?.dropoffDate)
+    : Boolean(activeDraft?.name && isValidBookingPhone(activeDraft?.phone) && activeDraft?.eventDate);
   const reviewPath = isPre ? '/booking/pre-pleating/step-4' : '/booking/draping/step-4';
   const fallbackStepPath = isPre ? '/booking/pre-pleating/step-1' : '/booking/draping/step-1';
+
+  const studioPhoneDigits = String(settings?.studio_phone || '8946092718').replace(/\D/g, '').replace(/^91/, '') || '8946092718';
+  const studioWa = String(settings?.studio_whatsapp || `91${studioPhoneDigits}`).replace(/\D/g, '');
 
   const handleRetry = () => {
     navigate(hasSavedDraft ? reviewPath : fallbackStepPath);
@@ -28,7 +36,7 @@ export default function ErrorRecovery() {
         <div className="max-w-4xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
           <Link to={hasSavedDraft ? reviewPath : fallbackStepPath} className="inline-flex items-center gap-1.5 min-h-[44px] font-label text-label-lg text-primary hover:text-secondary">
             <span className="material-symbols-outlined text-title-md" aria-hidden="true">arrow_back</span>
-            <span>Back to Review</span>
+            <span>{hasSavedDraft ? 'Back to Review' : 'Back to Step 1'}</span>
           </Link>
           <span className="font-display text-headline-md text-primary">Lakshy Saree Draping</span>
         </div>
@@ -39,6 +47,7 @@ export default function ErrorRecovery() {
           <div className="flex flex-wrap justify-center gap-2">
             <button
               type="button"
+              aria-pressed={isPre}
               onClick={() => setJourney('pre')}
               className={
                 isPre
@@ -50,6 +59,7 @@ export default function ErrorRecovery() {
             </button>
             <button
               type="button"
+              aria-pressed={!isPre}
               onClick={() => setJourney('drape')}
               className={
                 !isPre
@@ -93,14 +103,16 @@ export default function ErrorRecovery() {
                 <span>{hasSavedDraft ? 'Retry Submission' : 'Start New Request'}</span>
               </button>
               <Link
-                to={hasSavedDraft ? reviewPath : fallbackStepPath}
+                to={fallbackStepPath}
                 className="min-h-[44px] w-full inline-flex items-center justify-center px-6 py-3 rounded border border-outline-strong bg-surface text-primary font-label text-label-lg hover:bg-surface-container"
               >
-                {hasSavedDraft ? 'Return to Review' : 'Open Booking Step 1'}
+                {hasSavedDraft ? 'Edit Details from Step 1' : 'Open Booking Step 1'}
               </Link>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
                 <a
-                  href="https://wa.me/918946092718?text=Hello%20Lakshy%20Saree%20Draping%2C%20I%20had%20an%20issue%20submitting%20my%20booking%20request."
+                  href={`https://wa.me/${studioWa}?text=${encodeURIComponent(
+                    `Hello Lakshy Saree Draping, I had an issue submitting my ${isPre ? 'Pre-Pleating' : 'Bridal Draping'} booking request.`
+                  )}`}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="min-h-[44px] inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded bg-success text-on-success font-label text-label-md"
@@ -109,11 +121,11 @@ export default function ErrorRecovery() {
                   <span>Send via WhatsApp</span>
                 </a>
                 <a
-                  href="tel:+918946092718"
+                  href={`tel:+91${studioPhoneDigits}`}
                   className="min-h-[44px] inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded border border-outline-strong bg-surface text-primary font-label text-label-md"
                 >
                   <span className="material-symbols-outlined text-title-md" aria-hidden="true">call</span>
-                  <span>Call 8946092718</span>
+                  <span>Call {studioPhoneDigits}</span>
                 </a>
               </div>
             </div>

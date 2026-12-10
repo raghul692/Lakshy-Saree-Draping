@@ -214,7 +214,7 @@ export default function StaffManagement() {
                               setEditArtistId(row.artist_id || '');
                               setEditName(row.display_name || '');
                             }}
-                            className="min-h-[36px] px-3 rounded border border-outline-strong bg-surface font-label text-label-sm text-primary hover:bg-surface-container"
+                            className="min-h-[44px] px-3.5 rounded border border-outline-strong bg-surface font-label text-label-sm text-primary hover:bg-surface-container"
                           >
                             Edit Role
                           </button>
@@ -222,7 +222,7 @@ export default function StaffManagement() {
                             <button
                               type="button"
                               onClick={() => setRevokeTarget(row)}
-                              className={`min-h-[36px] px-3 rounded border font-label text-label-sm ${
+                              className={`min-h-[44px] px-3.5 rounded border font-label text-label-sm ${
                                 row.is_active
                                   ? 'border-error/50 bg-error-container text-on-error-container'
                                   : 'border-success/50 bg-success-container text-on-success-container'

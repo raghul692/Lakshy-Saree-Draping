@@ -1,8 +1,10 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import PublicLayout from '../../components/layout/PublicLayout';
+import Breadcrumb from '../../components/common/Breadcrumb';
 import usePageMeta from '../../hooks/usePageMeta';
 import { useSiteConfig } from '../../context/SiteConfigContext';
+import { buildMapsSearchUrl } from '../../lib/validation';
 
 export default function About() {
   usePageMeta({
@@ -22,20 +24,30 @@ export default function About() {
     'With years of dedicated mastery in South Indian heirloom silks, Mrs. Poonguzhali founded Lakshy Saree Draping to bring calm, salon-grade precision to every Muhurtham morning. From pin-safe Kanjeevaram pre-pleating to bespoke on-site bridal draping, every fold is measured to flatter your silhouette and protect delicate gold zari.';
   const studioAddress =
     settings?.studio_address || 'No. 38, 7th Street, West Anna Nagar, Narayanapuram, Pallikaranai, Chennai - 600100';
+  const mapsUrl = buildMapsSearchUrl(studioAddress);
   return (
-    <PublicLayout>
+    <PublicLayout showMobileCta>
       <div className="py-12 md:py-16">
         <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col gap-12">
+          <Breadcrumb items={[{ label: 'Home', to: '/' }, { label: 'About' }]} />
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
             <div className="lg:col-span-7 flex flex-col gap-4">
-              <div className="inline-flex items-center gap-4 self-start rounded-lg bg-[#310A1F] px-4 py-3 border-2 border-antique-gold/60 shadow-sm">
+              <div className="inline-flex items-center gap-3 self-start py-1">
                 <img
-                  src="/assets/logo/lakshy-logo-full.webp"
-                  alt="Lakshy Saree Draping Official Crest"
-                  width={232}
-                  height={240}
-                  className="h-16 sm:h-20 w-auto object-contain"
+                  src="/assets/logo/lakshy-logo-transparent.webp"
+                  alt="Lakshy Saree Draping Crest"
+                  width={56}
+                  height={56}
+                  className="h-12 sm:h-14 w-auto object-contain shrink-0"
                 />
+                <span className="flex flex-col">
+                  <span className="font-display font-semibold tracking-[0.14em] text-primary text-[22px] leading-none">
+                    LAKSHY
+                  </span>
+                  <span className="font-label font-semibold tracking-[0.2em] text-antique-gold-text text-[11px] leading-none mt-1">
+                    SAREE DRAPING
+                  </span>
+                </span>
               </div>
               <p className="font-label text-label-md uppercase tracking-widest text-antique-gold-text">
                 {aboutCopy.eyebrow}
@@ -139,7 +151,7 @@ export default function About() {
                     <span>Book Your Date →</span>
                   </Link>
                   <a
-                    href="https://www.google.com/maps/search/?api=1&query=No.+38,+7th+Street,+West+Anna+Nagar,+Narayanapuram,+Pallikaranai,+Chennai+600100"
+                    href={mapsUrl}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="min-h-[44px] px-4 py-2.5 inline-flex items-center justify-center gap-1.5 rounded border border-outline-strong bg-surface text-primary font-label text-label-md hover:bg-silk-warm transition-colors"

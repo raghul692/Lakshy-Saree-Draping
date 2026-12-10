@@ -251,7 +251,7 @@ export default function SareeItemsPanel({ bookingRef, defaultExpress = false }) 
                         { artisanId: nextAid }
                       );
                     }}
-                    className="min-h-[38px] px-2.5 rounded border border-outline-strong bg-surface font-label text-[12px]"
+                    className="min-h-[44px] px-2.5 rounded border border-outline-strong bg-surface font-label text-[12px]"
                   >
                     <option value="">Assign Artisan...</option>
                     {artisans.map((a) => (
@@ -277,7 +277,7 @@ export default function SareeItemsPanel({ bookingRef, defaultExpress = false }) 
                       }
                       handleTransition(item, next);
                     }}
-                    className="min-h-[38px] px-2.5 rounded border border-outline-strong bg-surface font-label text-[12px]"
+                    className="min-h-[44px] px-2.5 rounded border border-outline-strong bg-surface font-label text-[12px]"
                   >
                     {WORK_STATES.map((st) => (
                       <option key={st} value={st}>{st}</option>
@@ -290,7 +290,7 @@ export default function SareeItemsPanel({ bookingRef, defaultExpress = false }) 
                         type="button"
                         disabled={busyId === item.id}
                         onClick={() => handleTransition(item, 'Ready for Pickup')}
-                        className="min-h-[38px] px-3 rounded bg-success text-on-success font-label text-[12px]"
+                        className="min-h-[44px] px-3.5 rounded bg-success text-on-success font-label text-[12px]"
                       >
                         Approve QC
                       </button>
@@ -301,7 +301,7 @@ export default function SareeItemsPanel({ bookingRef, defaultExpress = false }) 
                           setReworkItem(item);
                           setReworkReason('');
                         }}
-                        className="min-h-[38px] px-3 rounded border border-error text-error font-label text-[12px]"
+                        className="min-h-[44px] px-3.5 rounded border border-error text-error font-label text-[12px]"
                       >
                         Return Rework
                       </button>

@@ -205,14 +205,14 @@ export default function ReviewsModeration() {
                     <button
                       type="button"
                       onClick={() => handleToggleFeatured(rev)}
-                      className="min-h-[38px] px-3 rounded border border-outline-strong bg-surface text-on-surface font-label text-label-sm"
+                      className="min-h-[44px] px-3 rounded border border-outline-strong bg-surface text-on-surface font-label text-label-sm"
                     >
                       {rev.is_featured ? 'Unfeature' : 'Feature'}
                     </button>
                     <button
                       type="button"
                       onClick={() => handleModerate(rev, 'Approved', 'Approved for public display')}
-                      className="min-h-[38px] px-3 rounded border border-success/50 bg-success-container text-on-success-container font-label text-label-sm"
+                      className="min-h-[44px] px-3 rounded border border-success/50 bg-success-container text-on-success-container font-label text-label-sm"
                     >
                       Approve
                     </button>
@@ -222,21 +222,21 @@ export default function ReviewsModeration() {
                         setRejectTarget(rev);
                         setRejectReason(rev.moderation_reason || '');
                       }}
-                      className="min-h-[38px] px-3 rounded border border-warning/50 bg-warning-container text-on-warning-container font-label text-label-sm"
+                      className="min-h-[44px] px-3 rounded border border-warning/50 bg-warning-container text-on-warning-container font-label text-label-sm"
                     >
                       Reject
                     </button>
                     <button
                       type="button"
                       onClick={() => handleToggleHide(rev)}
-                      className="min-h-[38px] px-3 rounded border border-outline-strong bg-surface text-primary font-label text-label-sm"
+                      className="min-h-[44px] px-3 rounded border border-outline-strong bg-surface text-primary font-label text-label-sm"
                     >
                       {rev.is_hidden ? 'Unhide' : 'Hide'}
                     </button>
                     <button
                       type="button"
                       onClick={() => setDeleteTarget(rev)}
-                      className="min-h-[38px] px-3 rounded border border-error/40 bg-error-container text-on-error-container font-label text-label-sm"
+                      className="min-h-[44px] px-3 rounded border border-error/40 bg-error-container text-on-error-container font-label text-label-sm"
                     >
                       Delete
                     </button>
@@ -254,19 +254,21 @@ export default function ReviewsModeration() {
 
                 {replyOpenId === rev.id && (
                   <div className="rounded border border-outline bg-surface-container-low p-3.5 flex flex-col gap-2.5">
-                    <span className="font-label text-label-sm text-on-surface">Write Official Studio Reply</span>
-                    <textarea
-                      rows={2}
-                      value={replyDraft}
-                      onChange={(e) => setReplyDraft(e.target.value)}
-                      placeholder="Thank you so much for trusting Lakshy Saree Draping for your Muhurtham..."
-                      className="p-2.5 rounded border border-outline-strong bg-surface text-body-sm"
-                    />
+                    <label className="flex flex-col gap-1">
+                      <span className="font-label text-label-sm text-on-surface">Write Official Studio Reply</span>
+                      <textarea
+                        rows={2}
+                        value={replyDraft}
+                        onChange={(e) => setReplyDraft(e.target.value)}
+                        placeholder="Thank you so much for trusting Lakshy Saree Draping for your Muhurtham..."
+                        className="p-2.5 rounded border border-outline-strong bg-surface text-body-sm"
+                      />
+                    </label>
                     <div className="flex justify-end gap-2">
-                      <button type="button" onClick={() => setReplyOpenId(null)} className="min-h-[36px] px-3 rounded border border-outline text-label-sm font-label">
+                      <button type="button" onClick={() => setReplyOpenId(null)} className="min-h-[44px] px-3.5 rounded border border-outline text-label-sm font-label">
                         Cancel
                       </button>
-                      <button type="button" onClick={() => handleSaveReply(rev)} className="min-h-[36px] px-4 rounded bg-primary text-on-primary text-label-sm font-label">
+                      <button type="button" onClick={() => handleSaveReply(rev)} className="min-h-[44px] px-4 rounded bg-primary text-on-primary text-label-sm font-label">
                         Publish Reply
                       </button>
                     </div>
@@ -277,15 +279,16 @@ export default function ReviewsModeration() {
                   <div className="rounded border border-outline bg-surface-container-low p-3.5 flex flex-wrap items-center gap-2">
                     <input
                       type="text"
+                      aria-label="Booking reference to verify"
                       value={verifyRefDraft}
                       onChange={(e) => setVerifyRefDraft(e.target.value)}
                       placeholder="e.g., LSD-2026-0042"
-                      className="min-h-[38px] px-3 rounded border border-outline-strong bg-surface font-mono text-body-sm"
+                      className="min-h-[44px] px-3 rounded border border-outline-strong bg-surface font-mono text-body-sm"
                     />
-                    <button type="button" onClick={() => handleVerifyRef(rev)} className="min-h-[38px] px-4 rounded bg-primary text-on-primary font-label text-label-sm">
+                    <button type="button" onClick={() => handleVerifyRef(rev)} className="min-h-[44px] px-4 rounded bg-primary text-on-primary font-label text-label-sm">
                       Check &amp; Verify
                     </button>
-                    <button type="button" onClick={() => setVerifyOpenId(null)} className="min-h-[38px] px-3 rounded border border-outline font-label text-label-sm">
+                    <button type="button" onClick={() => setVerifyOpenId(null)} className="min-h-[44px] px-3 rounded border border-outline font-label text-label-sm">
                       Cancel
                     </button>
                   </div>
@@ -316,14 +319,15 @@ export default function ReviewsModeration() {
           <textarea
             rows={3}
             required
+            aria-label="Rejection reason"
             value={rejectReason}
             onChange={(e) => setRejectReason(e.target.value)}
             placeholder="Moderation reason (preserved in audit history)..."
             className="p-3 rounded border border-outline-strong bg-surface"
           />
           <div className="flex justify-end gap-2">
-            <button type="button" onClick={() => setRejectTarget(null)} className="min-h-[42px] px-4 rounded border border-outline-strong font-label text-label-sm">Cancel</button>
-            <button type="submit" className="min-h-[42px] px-4 rounded bg-error text-on-error font-label text-label-sm">Confirm Reject</button>
+            <button type="button" onClick={() => setRejectTarget(null)} className="min-h-[44px] px-4 rounded border border-outline-strong font-label text-label-sm">Cancel</button>
+            <button type="submit" className="min-h-[44px] px-4 rounded bg-error text-on-error font-label text-label-sm">Confirm Reject</button>
           </div>
         </form>
       </ModalDialog>

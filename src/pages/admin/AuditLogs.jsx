@@ -160,7 +160,7 @@ export default function AuditLogs() {
             ['Outbox Failures', String(health?.failed_outbox_count ?? 0), (health?.failed_outbox_count || 0) > 0 ? 'text-error' : 'text-success'],
             ['Queued Emails', String(health?.queued_outbox_count ?? 0), (health?.queued_outbox_count || 0) > 0 ? 'text-warning' : 'text-on-surface'],
             ['Pending Reviews', String(health?.pending_reviews_count ?? 0), 'text-primary'],
-            ['CSAT Responses', health ? `${health.csat_seamless_count}/${health.csat_total} 😍` : '—', 'text-antique-gold-text'],
+            ['CSAT Responses', health ? `${health.csat_seamless_count}/${health.csat_total} Seamless` : '-', 'text-antique-gold-text'],
           ].map(([label, val, cls]) => (
             <div key={label} className="bg-surface border border-outline rounded-lg p-3.5 flex flex-col gap-0.5">
               <span className="font-label text-[10px] uppercase tracking-wider text-on-surface-muted">{label}</span>
@@ -172,12 +172,14 @@ export default function AuditLogs() {
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <input
             type="search"
+            aria-label="Search audit events"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search summary, target ID, or action..."
             className="sm:col-span-2 min-h-[44px] px-3.5 rounded bg-surface border border-outline-strong"
           />
           <select
+            aria-label="Filter by audit action"
             value={actionFilter}
             onChange={(e) => setActionFilter(e.target.value)}
             className="min-h-[44px] px-3 rounded bg-surface border border-outline-strong font-label text-label-md"
@@ -197,7 +199,8 @@ export default function AuditLogs() {
             No matching audit events recorded yet.
           </div>
         ) : (
-          <div className="bg-surface border border-outline rounded-lg overflow-x-auto">
+          <>
+          <div className="hidden md:block bg-surface border border-outline rounded-lg overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead className="bg-surface-container border-b border-outline">
                 <tr>
@@ -213,7 +216,7 @@ export default function AuditLogs() {
                 {filtered.map((row) => (
                   <tr key={row.id} className="hover:bg-surface-container-low">
                     <td className="px-4 py-3 font-mono text-[12px] text-on-surface-muted tabular-nums whitespace-nowrap">
-                      {new Date(row.created_at).toLocaleString()}
+                      {new Date(row.created_at).toLocaleString('en-IN')}
                     </td>
                     <td className="px-4 py-3 font-body text-[12px] whitespace-nowrap">
                       <span className="block text-on-surface">{row.actor_email}</span>
@@ -233,12 +236,12 @@ export default function AuditLogs() {
                         <button
                           type="button"
                           onClick={() => setInspectRow(row)}
-                          className="font-label text-label-sm text-primary hover:underline"
+                          className="min-h-[44px] px-2 -mx-2 font-label text-label-sm text-primary hover:underline"
                         >
                           Inspect
                         </button>
                       ) : (
-                        <span className="text-on-surface-muted text-[12px]">—</span>
+                        <span className="text-on-surface-muted text-[12px]">-</span>
                       )}
                     </td>
                   </tr>
@@ -246,6 +249,32 @@ export default function AuditLogs() {
               </tbody>
             </table>
           </div>
+          <div className="md:hidden flex flex-col gap-3">
+            {filtered.map((row) => (
+              <article key={row.id} className="bg-surface border border-outline rounded-lg p-4 flex flex-col gap-2">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-mono text-[12px] text-primary font-semibold">{row.action}</span>
+                  <span className="font-mono text-[11px] text-on-surface-muted tabular-nums">
+                    {new Date(row.created_at).toLocaleString('en-IN')}
+                  </span>
+                </div>
+                <p className="font-body text-body-sm text-on-surface">{row.summary}</p>
+                <p className="font-mono text-[11px] text-on-surface-muted">
+                  {row.actor_email} ({row.actor_role || 'owner'}) · {row.target_type}: {row.target_id}
+                </p>
+                {(row.before_data || row.after_data) && (
+                  <button
+                    type="button"
+                    onClick={() => setInspectRow(row)}
+                    className="min-h-[44px] self-start px-3 rounded border border-outline font-label text-label-sm text-primary"
+                  >
+                    Inspect Diff
+                  </button>
+                )}
+              </article>
+            ))}
+          </div>
+          </>
         )}
       </div>
 
@@ -254,8 +283,8 @@ export default function AuditLogs() {
           <h2 id="audit-diff-title" className="font-headline text-headline-md text-on-surface">
             Audit Diff: {inspectRow?.action}
           </h2>
-          <button type="button" onClick={() => setInspectRow(null)} className="w-8 h-8 rounded flex items-center justify-center hover:bg-surface-container">
-            <span className="material-symbols-outlined">close</span>
+          <button type="button" onClick={() => setInspectRow(null)} aria-label="Close audit diff" className="w-11 h-11 rounded flex items-center justify-center hover:bg-surface-container">
+            <span className="material-symbols-outlined" aria-hidden="true">close</span>
           </button>
         </div>
         <p className="font-body text-body-sm text-on-surface-muted">{inspectRow?.summary}</p>

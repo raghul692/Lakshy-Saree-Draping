@@ -176,7 +176,7 @@ export default function Gallery() {
           </button>
         </div>
 
-        {/* Clean E-Commerce Card Info */}
+        {/* Card Info */}
         <button
           type="button"
           onClick={() => openQuickView(item)}
@@ -277,9 +277,9 @@ export default function Gallery() {
           </div>
         </section>
 
-        {/* Sticky E-Commerce Discovery Bar */}
-        <div className="sticky top-16 md:top-20 z-30 bg-surface/95 backdrop-blur-md border-b border-antique-gold/30 shadow-2xs">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-col gap-2.5">
+        {/* Sticky Discovery Bar */}
+        <div className="sticky top-16 lg:top-20 z-30 bg-surface/95 backdrop-blur-md border-b border-antique-gold/30 shadow-2xs">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2.5 flex flex-col gap-2">
             {/* Collection Tabs with Counts */}
             <div
               className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5"
@@ -324,15 +324,16 @@ export default function Gallery() {
 
             {/* Service Filter + Saved Toggle + Live Count */}
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex flex-wrap items-center gap-1.5">
+              <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar max-w-full">
                 {SERVICE_FILTERS.map((sf) => {
                   const active = serviceFilter === sf.id;
                   return (
                     <button
                       key={sf.id}
                       type="button"
+                      aria-pressed={active}
                       onClick={() => setServiceFilter(sf.id)}
-                      className={`min-h-[44px] px-3.5 rounded font-label text-[11px] sm:text-[12px] border transition-colors ${
+                      className={`shrink-0 min-h-[44px] px-3.5 rounded font-label text-[11px] sm:text-[12px] border transition-colors ${
                         active
                           ? 'bg-silk-warm border-antique-gold text-primary font-semibold'
                           : 'bg-surface border-outline-strong text-on-surface-muted hover:text-on-surface'
@@ -344,8 +345,9 @@ export default function Gallery() {
                 })}
                 <button
                   type="button"
+                  aria-pressed={savedOnly}
                   onClick={() => setSavedOnly((v) => !v)}
-                  className={`min-h-[44px] px-3.5 rounded font-label text-[11px] sm:text-[12px] border inline-flex items-center gap-1 transition-colors tabular-nums ${
+                  className={`shrink-0 min-h-[44px] px-3.5 rounded font-label text-[11px] sm:text-[12px] border inline-flex items-center gap-1 transition-colors tabular-nums ${
                     savedOnly
                       ? 'bg-primary text-on-primary border-primary'
                       : 'bg-surface border-outline-strong text-on-surface-muted hover:text-primary'

@@ -207,7 +207,7 @@ export default function Analytics() {
             <button
               type="button"
               onClick={handleExportCsv}
-              className="min-h-[40px] px-4 rounded border border-outline-strong bg-surface text-on-surface font-label text-label-sm hover:bg-surface-container inline-flex items-center gap-1.5"
+              className="min-h-[44px] px-4 rounded border border-outline-strong bg-surface text-on-surface font-label text-label-sm hover:bg-surface-container inline-flex items-center gap-1.5"
             >
               <span className="material-symbols-outlined text-[18px]" aria-hidden="true">download</span>
               <span>Export CSV</span>
@@ -215,7 +215,7 @@ export default function Analytics() {
             <button
               type="button"
               onClick={() => window.print()}
-              className="min-h-[40px] px-4 rounded bg-primary text-on-primary font-label text-label-sm hover:bg-secondary inline-flex items-center gap-1.5"
+              className="min-h-[44px] px-4 rounded bg-primary text-on-primary font-label text-label-sm hover:bg-secondary inline-flex items-center gap-1.5"
             >
               <span className="material-symbols-outlined text-[18px]" aria-hidden="true">print</span>
               <span>Print Summary</span>
@@ -240,8 +240,9 @@ export default function Analytics() {
                   <button
                     key={r.id}
                     type="button"
+                    aria-pressed={visitorRange === r.id}
                     onClick={() => setVisitorRange(r.id)}
-                    className={`min-h-[36px] px-3 rounded font-label text-label-sm ${
+                    className={`min-h-[44px] px-3 rounded font-label text-label-sm ${
                       visitorRange === r.id ? 'bg-primary text-on-primary' : 'text-on-surface-muted hover:text-primary'
                     }`}
                   >
@@ -256,7 +257,7 @@ export default function Analytics() {
                     aria-label="Start date"
                     value={customStart}
                     onChange={(e) => setCustomStart(e.target.value)}
-                    className="min-h-[36px] px-2 rounded border border-outline-strong bg-surface font-mono text-[12px]"
+                    className="min-h-[44px] px-2 rounded border border-outline-strong bg-surface font-mono text-[12px]"
                   />
                   <span className="text-on-surface-muted text-body-sm">to</span>
                   <input
@@ -264,7 +265,7 @@ export default function Analytics() {
                     aria-label="End date"
                     value={customEnd}
                     onChange={(e) => setCustomEnd(e.target.value)}
-                    className="min-h-[36px] px-2 rounded border border-outline-strong bg-surface font-mono text-[12px]"
+                    className="min-h-[44px] px-2 rounded border border-outline-strong bg-surface font-mono text-[12px]"
                   />
                 </div>
               )}
@@ -272,7 +273,7 @@ export default function Analytics() {
                 type="button"
                 onClick={loadVisitorSummary}
                 aria-label="Refresh visitor analytics"
-                className="min-h-[36px] px-3 rounded border border-outline bg-surface text-primary font-label text-label-sm hover:bg-surface-container"
+                className="min-h-[44px] px-3 rounded border border-outline bg-surface text-primary font-label text-label-sm hover:bg-surface-container"
               >
                 Refresh
               </button>
@@ -412,8 +413,9 @@ export default function Analytics() {
               <button
                 key={r.id}
                 type="button"
+                aria-pressed={range === r.id}
                 onClick={() => setRange(r.id)}
-                className={`min-h-[38px] px-3 rounded font-label text-label-sm ${
+                className={`min-h-[44px] px-3 rounded font-label text-label-sm ${
                   range === r.id ? 'bg-primary text-on-primary' : 'text-on-surface-muted hover:text-primary'
                 }`}
               >

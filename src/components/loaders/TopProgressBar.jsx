@@ -38,7 +38,7 @@ export default function TopProgressBar({ progress = null }) {
       }
     >
       <div
-        className="h-full w-full origin-left bg-gradient-to-r from-antique-gold via-gold-container to-primary transition-transform duration-300 ease-out"
+        className="h-full w-full origin-left bg-gradient-to-r from-antique-gold via-gold-container to-primary transition-transform duration-300 ease-out motion-reduce:transition-none"
         style={{ transform: `scaleX(${activeScale})` }}
       />
     </div>

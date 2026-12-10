@@ -1,6 +1,8 @@
 import React, { Suspense, lazy } from 'react';
 import { Link } from 'react-router-dom';
 import PublicLayout from '../../components/layout/PublicLayout';
+import Breadcrumb from '../../components/common/Breadcrumb';
+import BoutiqueImage from '../../components/common/BoutiqueImage';
 import TiltCard from '../../components/motion/TiltCard';
 import SareeCategoryGrid from '../../components/common/SareeCategoryGrid';
 import usePageMeta from '../../hooks/usePageMeta';
@@ -15,19 +17,27 @@ export default function Services() {
     title: 'Services & Price Estimator | Lakshy Saree Draping',
     description: 'Explore bespoke saree pre-pleating, bridal draping, and wedding guest draping packages with our interactive price estimator.',
   });
-  const { contentBlocks } = useSiteConfig();
+  const { contentBlocks, settings } = useSiteConfig();
   const svcCopy = contentBlocks.services;
+  const prePleatRate = Number(settings.pre_pleating_rate ?? 350);
+  const bridalRate = Number(settings.bridal_draping_rate ?? 3500);
+  const guestRate = Number(settings.additional_drape_rate ?? 1200);
+  const expressPpFee = Number(settings.express_pre_pleating_fee ?? 150);
+
   return (
-    <PublicLayout>
+    <PublicLayout showMobileCta>
       <section className="py-12 md:py-16 border-b border-outline bg-surface">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <p className="font-label text-label-md uppercase tracking-[0.2em] text-antique-gold-text mb-2">{svcCopy.eyebrow}</p>
-          <h1 className="font-display text-display-lg-mobile md:text-display-lg text-on-surface mb-4">
-            {svcCopy.heading}
-          </h1>
-          <p className="font-body text-body-lg text-on-surface-muted max-w-2xl">
-            {svcCopy.intro}
-          </p>
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col gap-4">
+          <Breadcrumb items={[{ label: 'Home', to: '/' }, { label: 'Services' }]} />
+          <div>
+            <p className="font-label text-label-md uppercase tracking-[0.2em] text-antique-gold-text mb-2">{svcCopy.eyebrow}</p>
+            <h1 className="font-display text-display-lg-mobile md:text-display-lg text-on-surface mb-4">
+              {svcCopy.heading}
+            </h1>
+            <p className="font-body text-body-lg text-on-surface-muted max-w-2xl">
+              {svcCopy.intro}
+            </p>
+          </div>
         </div>
       </section>
 
@@ -42,8 +52,8 @@ export default function Services() {
             <div>
               <span className="font-label text-label-sm uppercase text-antique-gold-text">Standard Turnaround</span>
               <h2 className="font-headline text-headline-md text-on-surface">24–48 Hours Pre-Pleating</h2>
-              <p className="font-body text-body-sm text-on-surface-muted mt-1">
-                Ideal for planned weddings and travel trousseaus. Studio drop-off or customer-arranged Porter/courier. Pricing: Contact for Quote.
+              <p className="font-body text-body-sm text-on-surface-muted mt-1 tabular-nums">
+                Ideal for planned weddings and travel trousseaus. Studio drop-off or customer-arranged Porter/courier. From ₹{prePleatRate.toLocaleString('en-IN')} / saree.
               </p>
             </div>
           </div>
@@ -52,8 +62,8 @@ export default function Services() {
             <div>
               <span className="font-label text-label-sm uppercase text-antique-gold">Priority Turnaround</span>
               <h2 className="font-headline text-headline-md text-gold-container">12-Hour / Same-Day Express</h2>
-              <p className="font-body text-body-sm text-on-primary/80 mt-1">
-                Urgent last-minute pre-pleating subject to same-day slot availability (express surcharge applies). Pricing: Contact for Quote.
+              <p className="font-body text-body-sm text-on-primary/80 mt-1 tabular-nums">
+                Urgent last-minute pre-pleating subject to same-day slot availability (+₹{expressPpFee.toLocaleString('en-IN')} / saree priority care).
               </p>
             </div>
           </div>
@@ -66,12 +76,15 @@ export default function Services() {
           <TiltCard className="rounded-lg">
           <section className="group bg-surface border border-outline rounded-lg p-6 md:p-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center hover:border-antique-gold transition-colors duration-state-change">
             <div className="lg:col-span-5 aspect-[4/3] rounded overflow-hidden border border-outline bg-surface-container">
-              <img
+              <BoutiqueImage
                 src="/assets/images/pre-pleating-box-folded.webp"
+                srcSet="/assets/images/pre-pleating-box-folded-480w.webp 480w, /assets/images/pre-pleating-box-folded-800w.webp 800w"
+                sizes="(max-width: 1023px) 92vw, 480px"
+                width={800}
+                height={597}
                 alt="Neatly pre-pleated and box-folded traditional silk sarees"
                 className="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03]"
                 loading="lazy"
-                decoding="async"
               />
             </div>
             <div className="lg:col-span-7 flex flex-col gap-5">
@@ -92,8 +105,8 @@ export default function Services() {
                 </div>
                 <div>
                   <h3 className="font-label text-label-md uppercase text-on-surface mb-1">Handover &amp; Pricing</h3>
-                  <p className="font-body text-body-sm text-on-surface-muted">
-                    Studio drop-off/pickup or Porter/courier. Pricing: Contact for Quote.
+                  <p className="font-body text-body-sm text-on-surface-muted tabular-nums">
+                    Studio drop-off/pickup or Porter/courier. From ₹{prePleatRate.toLocaleString('en-IN')} / saree (trousseau tiers below).
                   </p>
                 </div>
               </div>
@@ -106,7 +119,7 @@ export default function Services() {
                 </Link>
                 <Link
                   to="/services/pre-pleating"
-                  className="font-label text-label-md text-primary hover:underline"
+                  className="min-h-[44px] px-3 inline-flex items-center font-label text-label-md text-primary hover:underline"
                 >
                   View Service Details
                 </Link>
@@ -116,14 +129,18 @@ export default function Services() {
           </TiltCard>
 
           {/* Service 2 */}
+          <TiltCard className="rounded-lg">
           <section className="group bg-surface border border-outline rounded-lg p-6 md:p-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center hover:border-antique-gold transition-colors duration-state-change">
             <div className="lg:col-span-5 aspect-[4/3] rounded overflow-hidden border border-outline bg-surface-container lg:order-2">
-              <img
+              <BoutiqueImage
                 src="/assets/images/bridal-kanjeevaram-pallu.webp"
+                srcSet="/assets/images/bridal-kanjeevaram-pallu-480w.webp 480w, /assets/images/bridal-kanjeevaram-pallu-800w.webp 800w"
+                sizes="(max-width: 1023px) 92vw, 480px"
+                width={800}
+                height={597}
                 alt="South Indian bridal Kanjeevaram silk saree pallu with antique gold zari"
                 className="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03]"
                 loading="lazy"
-                decoding="async"
               />
             </div>
             <div className="lg:col-span-7 flex flex-col gap-5 lg:order-1">
@@ -144,37 +161,42 @@ export default function Services() {
                 </div>
                 <div>
                   <h3 className="font-label text-label-md uppercase text-on-surface mb-1">Sessions &amp; Pricing</h3>
-                  <p className="font-body text-body-sm text-on-surface-muted">
-                    Supports multiple sessions (e.g., Engagement + Muhurtham). Pricing: Contact for Quote.
+                  <p className="font-body text-body-sm text-on-surface-muted tabular-nums">
+                    Supports Engagement + Muhurtham sessions. From ₹{bridalRate.toLocaleString('en-IN')} / bridal session.
                   </p>
                 </div>
               </div>
               <div className="flex flex-wrap items-center gap-4 pt-1">
                 <Link
                   to="/booking/draping/step-1"
-                  className="inline-flex items-center justify-center min-h-[44px] px-6 py-2.5 rounded bg-primary text-on-primary font-label text-label-lg hover:bg-secondary transition-colors duration-state-change"
+                  className="btn-sheen relative inline-flex items-center justify-center min-h-[44px] px-6 py-2.5 rounded bg-primary text-on-primary font-label text-label-lg hover:bg-secondary transition-colors duration-state-change"
                 >
                   Book Bridal Draping
                 </Link>
                 <Link
                   to="/services/bridal-draping"
-                  className="font-label text-label-md text-primary hover:underline"
+                  className="min-h-[44px] px-3 inline-flex items-center font-label text-label-md text-primary hover:underline"
                 >
                   View Service Details
                 </Link>
               </div>
             </div>
           </section>
+          </TiltCard>
 
           {/* Service 3 */}
+          <TiltCard className="rounded-lg">
           <section className="group bg-surface border border-outline rounded-lg p-6 md:p-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center hover:border-antique-gold transition-colors duration-state-change">
             <div className="lg:col-span-5 aspect-[4/3] rounded overflow-hidden border border-outline bg-surface-container">
-              <img
+              <BoutiqueImage
                 src="/assets/images/wedding-guest-silk-collection.webp"
+                srcSet="/assets/images/wedding-guest-silk-collection-480w.webp 480w, /assets/images/wedding-guest-silk-collection-800w.webp 800w"
+                sizes="(max-width: 1023px) 92vw, 480px"
+                width={800}
+                height={597}
                 alt="Curated wedding silk sarees draped neatly in boutique lighting"
                 className="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03]"
                 loading="lazy"
-                decoding="async"
               />
             </div>
             <div className="lg:col-span-7 flex flex-col gap-5">
@@ -195,27 +217,28 @@ export default function Services() {
                 </div>
                 <div>
                   <h3 className="font-label text-label-md uppercase text-on-surface mb-1">Booking &amp; Pricing</h3>
-                  <p className="font-body text-body-sm text-on-surface-muted">
-                    Share estimated headcount and venue details. Custom group quotes confirmed on enquiry.
+                  <p className="font-body text-body-sm text-on-surface-muted tabular-nums">
+                    From ₹{guestRate.toLocaleString('en-IN')} / additional guest drape. Custom group quotes confirmed on enquiry.
                   </p>
                 </div>
               </div>
               <div className="flex flex-wrap items-center gap-4 pt-1">
                 <Link
                   to="/booking/draping/step-1"
-                  className="inline-flex items-center justify-center min-h-[44px] px-6 py-2.5 rounded bg-primary text-on-primary font-label text-label-lg hover:bg-secondary transition-colors duration-state-change"
+                  className="btn-sheen relative inline-flex items-center justify-center min-h-[44px] px-6 py-2.5 rounded bg-primary text-on-primary font-label text-label-lg hover:bg-secondary transition-colors duration-state-change"
                 >
                   Book Wedding Guest Draping
                 </Link>
                 <Link
-                  to="/contact"
-                  className="inline-flex items-center justify-center min-h-[44px] px-5 py-2.5 rounded border border-outline-strong bg-surface text-primary font-label text-label-lg hover:bg-surface-container transition-colors duration-state-change"
+                  to="/services/wedding-event-draping"
+                  className="min-h-[44px] px-3 inline-flex items-center font-label text-label-md text-primary hover:underline"
                 >
-                  Request Custom Quote
+                  View Service Details
                 </Link>
               </div>
             </div>
           </section>
+          </TiltCard>
 
           {/* Additional Approved Services */}
           <section aria-label="Additional Approved Services" className="grid grid-cols-1 md:grid-cols-3 gap-6">

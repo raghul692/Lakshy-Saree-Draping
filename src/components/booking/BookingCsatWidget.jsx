@@ -3,9 +3,9 @@ import { getAnonymousSessionHash, trackEvent } from '../../lib/analytics';
 import { isSupabaseConfigured, publicRestRpc } from '../../lib/supabaseClient';
 
 const OPTIONS = [
-  { id: 'seamless', emoji: '😍', label: 'Seamless' },
-  { id: 'good', emoji: '🙂', label: 'Good' },
-  { id: 'polish', emoji: '😕', label: 'Needs Polish' },
+  { id: 'seamless', icon: 'sentiment_very_satisfied', label: 'Seamless' },
+  { id: 'good', icon: 'sentiment_satisfied', label: 'Good' },
+  { id: 'polish', icon: 'sentiment_neutral', label: 'Needs Polish' },
 ];
 
 export default function BookingCsatWidget({ bookingRef = '', source = 'booking_success' }) {
@@ -66,22 +66,23 @@ export default function BookingCsatWidget({ bookingRef = '', source = 'booking_s
         <span className="font-label text-label-sm text-on-surface">
           How smooth was your booking experience today?
         </span>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {OPTIONS.map((opt) => (
             <button
               key={opt.id}
               type="button"
+              aria-pressed={choice === opt.id}
               onClick={() => {
                 setChoice(opt.id);
                 if (opt.id === 'seamless') handleSave(opt.id);
               }}
-              className={`min-h-[36px] px-3 rounded-full border font-label text-[12px] inline-flex items-center gap-1 transition-colors ${
+              className={`min-h-[44px] px-3.5 rounded-full border font-label text-label-sm inline-flex items-center gap-1.5 transition-colors ${
                 choice === opt.id
                   ? 'bg-primary text-on-primary border-primary'
                   : 'bg-surface border-outline-strong text-on-surface hover:border-antique-gold'
               }`}
             >
-              <span aria-hidden="true">{opt.emoji}</span>
+              <span className="material-symbols-outlined text-[18px]" aria-hidden="true">{opt.icon}</span>
               <span>{opt.label}</span>
             </button>
           ))}
@@ -96,12 +97,12 @@ export default function BookingCsatWidget({ bookingRef = '', source = 'booking_s
             onChange={(e) => setNote(e.target.value)}
             placeholder="Optional: what could we make smoother?"
             aria-label="Optional feedback note"
-            className="flex-1 min-h-[40px] px-3 rounded border border-outline-strong bg-surface text-body-sm"
+            className="flex-1 min-h-[44px] px-3 rounded border border-outline-strong bg-surface text-body-sm"
           />
           <button
             type="button"
             onClick={() => handleSave(choice)}
-            className="min-h-[40px] px-4 rounded bg-primary text-on-primary font-label text-label-sm hover:bg-secondary shrink-0"
+            className="min-h-[44px] px-4 rounded bg-primary text-on-primary font-label text-label-sm hover:bg-secondary shrink-0"
           >
             Send Feedback
           </button>

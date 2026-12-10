@@ -187,9 +187,10 @@ export default function ArtistSchedule() {
                           >
                             <input
                               type="checkbox"
+                              disabled={busyId === sess.session_id}
                               checked={Boolean(item.done)}
                               onChange={() => handleChecklistToggle(sess, idx)}
-                              className="w-4 h-4 rounded text-primary"
+                              className="w-4 h-4 rounded text-primary disabled:opacity-50"
                             />
                             <span className={`font-body text-body-sm ${item.done ? 'line-through text-on-surface-muted' : 'text-on-surface'}`}>
                               {item.label}
@@ -206,9 +207,10 @@ export default function ArtistSchedule() {
                       <button
                         key={st}
                         type="button"
+                        aria-pressed={sess.session_status === st}
                         disabled={busyId === sess.session_id}
                         onClick={() => handleStatusToggle(sess, st)}
-                        className={`min-h-[40px] px-3.5 rounded font-label text-label-sm border transition-colors ${
+                        className={`min-h-[44px] px-3.5 rounded font-label text-label-sm border transition-colors disabled:opacity-60 ${
                           sess.session_status === st
                             ? 'bg-primary text-on-primary border-primary'
                             : 'bg-surface border-outline-strong text-on-surface hover:border-antique-gold'

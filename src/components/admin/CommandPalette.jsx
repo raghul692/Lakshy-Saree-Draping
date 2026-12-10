@@ -28,13 +28,21 @@ export default function CommandPalette({ open, onClose }) {
   const [query, setQuery] = useState('');
   const [activeIndex, setActiveIndex] = useState(0);
   const inputRef = useRef(null);
+  const prevFocusRef = useRef(null);
+  const listRef = useRef(null);
 
   useEffect(() => {
     if (!open) {
       setQuery('');
       setActiveIndex(0);
+      const prev = prevFocusRef.current;
+      prevFocusRef.current = null;
+      if (prev && typeof prev.focus === 'function') {
+        setTimeout(() => prev.focus(), 0);
+      }
       return undefined;
     }
+    prevFocusRef.current = document.activeElement;
     const releaseScrollLock = acquireBodyScrollLock();
     const id = setTimeout(() => inputRef.current?.focus(), 20);
     return () => {
@@ -42,6 +50,12 @@ export default function CommandPalette({ open, onClose }) {
       releaseScrollLock();
     };
   }, [open]);
+
+  useEffect(() => {
+    if (!open || !listRef.current) return;
+    const activeEl = listRef.current.querySelector(`[data-palette-idx="${activeIndex}"]`);
+    activeEl?.scrollIntoView?.({ block: 'nearest' });
+  }, [open, activeIndex]);
 
   const results = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -148,6 +162,20 @@ export default function CommandPalette({ open, onClose }) {
     if (e.key === 'Escape') {
       e.preventDefault();
       onClose();
+    } else if (e.key === 'Tab') {
+      const container = e.currentTarget;
+      const focusables = Array.from(container.querySelectorAll('input, button, [href]')).filter((el) => !el.disabled);
+      if (focusables.length > 0) {
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
+      }
     } else if (e.key === 'ArrowDown') {
       e.preventDefault();
       setActiveIndex((prev) => (results.length > 0 ? (prev + 1) % results.length : 0));
@@ -185,12 +213,27 @@ export default function CommandPalette({ open, onClose }) {
                 : 'Jump to your assigned studio workspace or account...'
             }
             aria-label="Command palette search"
-            className="flex-1 bg-transparent font-body text-body-md text-on-surface focus:outline-none"
+            aria-controls="command-palette-list"
+            aria-activedescendant={results[activeIndex] ? `palette-opt-${activeIndex}` : undefined}
+            className="flex-1 bg-transparent font-body text-body-md text-on-surface focus:outline-none min-h-[44px]"
           />
-          <kbd className="px-2 py-0.5 rounded border border-outline font-mono text-[11px] text-on-surface-muted">Esc</kbd>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close quick search"
+            className="min-h-[44px] min-w-[44px] px-2 rounded border border-outline font-mono text-[11px] text-on-surface-muted hover:text-primary"
+          >
+            Esc
+          </button>
         </div>
 
-        <div className="max-h-[60vh] overflow-y-auto divide-y divide-outline/50">
+        <div
+          id="command-palette-list"
+          ref={listRef}
+          role="listbox"
+          aria-label="Search results"
+          className="max-h-[60vh] overflow-y-auto divide-y divide-outline/50"
+        >
           {results.length === 0 ? (
             <div className="p-6 text-center font-body text-body-sm text-on-surface-muted">
               No matching pages or records for &quot;{query}&quot;.
@@ -199,9 +242,13 @@ export default function CommandPalette({ open, onClose }) {
             results.map((item, idx) => (
               <button
                 key={item.id}
+                id={`palette-opt-${idx}`}
+                data-palette-idx={idx}
+                role="option"
+                aria-selected={idx === activeIndex}
                 type="button"
                 onClick={item.run}
-                className={`w-full text-left px-4 py-3 flex items-center gap-3 transition-colors ${
+                className={`w-full min-h-[44px] text-left px-4 py-3 flex items-center gap-3 transition-colors ${
                   idx === activeIndex ? 'bg-silk-warm text-primary' : 'hover:bg-silk-warm/50 text-on-surface'
                 }`}
               >

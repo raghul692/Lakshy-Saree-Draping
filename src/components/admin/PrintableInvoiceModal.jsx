@@ -105,9 +105,11 @@ export default function PrintableInvoiceModal({ open, onClose, record }) {
         <header className="flex flex-wrap items-start justify-between gap-4 border-b border-antique-gold/40 pb-4">
           <div className="flex items-center gap-3">
             <img
-              src="/assets/logo/lakshy-logo-mark.png"
+              src="/assets/logo/lakshy-logo-transparent.webp"
               alt="Lakshy Saree Draping Crest"
-              className="h-12 w-12 rounded-full border border-antique-gold bg-[#310A1F] p-1 object-contain"
+              width={48}
+              height={48}
+              className="h-12 w-12 object-contain shrink-0"
             />
             <div>
               <p className="font-display text-headline-md text-primary leading-tight">Lakshy Saree Draping</p>

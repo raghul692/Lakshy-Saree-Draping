@@ -197,7 +197,7 @@ export default function ProfileSettings() {
             <button
               type="button"
               onClick={() => setGlobalSignOutModal(true)}
-              className="min-h-[42px] px-4 rounded border border-error/50 bg-error-container text-on-error-container font-label text-label-sm inline-flex items-center gap-1.5"
+              className="min-h-[44px] px-4 rounded border border-error/50 bg-error-container text-on-error-container font-label text-label-sm inline-flex items-center gap-1.5"
             >
               <span className="material-symbols-outlined text-[18px]" aria-hidden="true">devices</span>
               <span>Sign Out All Devices</span>
@@ -208,7 +208,7 @@ export default function ProfileSettings() {
                 await logoutCurrent();
                 navigate('/admin/login', { replace: true });
               }}
-              className="min-h-[42px] px-4 rounded border border-outline text-on-surface-muted hover:text-error font-label text-label-sm inline-flex items-center gap-1.5"
+              className="min-h-[44px] px-4 rounded border border-outline text-on-surface-muted hover:text-error font-label text-label-sm inline-flex items-center gap-1.5"
             >
               <span className="material-symbols-outlined text-[18px]" aria-hidden="true">logout</span>
               <span>Logout</span>
@@ -267,7 +267,7 @@ export default function ProfileSettings() {
                 type="button"
                 disabled={mfaBusy}
                 onClick={() => handleRemoveTotp(totpFactors[0].id)}
-                className="min-h-[40px] px-4 rounded border border-error/50 text-error font-label text-label-sm"
+                className="min-h-[44px] px-4 rounded border border-error/50 text-error font-label text-label-sm"
               >
                 Remove Authenticator
               </button>
@@ -296,12 +296,12 @@ export default function ProfileSettings() {
                     value={totpVerifyCode}
                     onChange={(e) => setTotpVerifyCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
                     placeholder="000000"
-                    className="w-36 min-h-[42px] px-3 rounded border border-outline-strong bg-surface font-mono text-center tracking-widest"
+                    className="w-36 min-h-[44px] px-3 rounded border border-outline-strong bg-surface font-mono text-center tracking-widest"
                   />
-                  <button type="submit" disabled={mfaBusy} className="min-h-[42px] px-4 rounded bg-primary text-on-primary font-label text-label-sm">
+                  <button type="submit" disabled={mfaBusy} className="min-h-[44px] px-4 rounded bg-primary text-on-primary font-label text-label-sm">
                     Verify &amp; Activate
                   </button>
-                  <button type="button" onClick={() => setEnrollData(null)} className="min-h-[42px] px-3 rounded border border-outline font-label text-label-sm">
+                  <button type="button" onClick={() => setEnrollData(null)} className="min-h-[44px] px-3 rounded border border-outline font-label text-label-sm">
                     Cancel
                   </button>
                 </div>
@@ -313,7 +313,7 @@ export default function ProfileSettings() {
                 type="button"
                 disabled={mfaBusy}
                 onClick={handleStartTotpEnroll}
-                className="min-h-[42px] px-4 rounded border border-outline-strong bg-surface text-primary font-label text-label-md hover:bg-surface-container inline-flex items-center gap-2"
+                className="min-h-[44px] px-4 rounded border border-outline-strong bg-surface text-primary font-label text-label-md hover:bg-surface-container inline-flex items-center gap-2"
               >
                 <span className="material-symbols-outlined text-[18px]" aria-hidden="true">qr_code_2</span>
                 <span>Enroll Authenticator App (TOTP)</span>
@@ -334,7 +334,7 @@ export default function ProfileSettings() {
             <button
               type="button"
               onClick={loadSessions}
-              className="min-h-[38px] px-3 rounded border border-outline-strong font-label text-label-sm text-primary hover:bg-surface-container"
+              className="min-h-[44px] px-3.5 rounded border border-outline-strong font-label text-label-sm text-primary hover:bg-surface-container"
             >
               Refresh
             </button>
@@ -360,7 +360,7 @@ export default function ProfileSettings() {
                     <button
                       type="button"
                       onClick={() => handleRevokeSession(s.session_id)}
-                      className="min-h-[38px] px-3 rounded border border-error/50 text-error font-label text-label-sm hover:bg-error-container shrink-0"
+                      className="min-h-[44px] px-3.5 rounded border border-error/50 text-error font-label text-label-sm hover:bg-error-container shrink-0"
                     >
                       {isCurrent ? 'Revoke & Sign Out' : 'Revoke Session'}
                     </button>

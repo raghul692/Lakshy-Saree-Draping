@@ -77,20 +77,26 @@ export function BookingProvider({ children }) {
   const [drDraft, setDrDraft] = useState(() => readJson(KEYS.DR_DRAFT, {}));
   const [bookings, setBookings] = useState([]);
   const [loadingBookings, setLoadingBookings] = useState(false);
+  const [bookingsError, setBookingsError] = useState('');
   const [lastBooking, setLastBooking] = useState(() => readJson(KEYS.LAST_BOOKING, null));
 
   const fetchAdminBookings = useCallback(async () => {
     const supabase = await getSupabase();
     if (!isSupabaseConfigured || !supabase || !session || !twoFaVerified || !isOwner) return;
     setLoadingBookings(true);
+    setBookingsError('');
     try {
       const { data, error } = await supabase
         .from('bookings')
         .select('*')
         .order('created_at', { ascending: false });
-      if (!error && Array.isArray(data)) {
+      if (error) {
+        setBookingsError(error.message || 'Unable to load booking records.');
+      } else if (Array.isArray(data)) {
         setBookings(data.map(mapDbRowToBooking).filter(Boolean));
       }
+    } catch (err) {
+      setBookingsError(err?.message || 'Unable to load booking records.');
     } finally {
       setLoadingBookings(false);
     }
@@ -753,6 +759,7 @@ export function BookingProvider({ children }) {
         drDraft,
         bookings,
         loadingBookings,
+        bookingsError,
         lastBooking,
         fetchAdminBookings,
         savePrePleatingDraft,

@@ -51,7 +51,7 @@ export default function Maintenance() {
             </Link>
           </div>
 
-          <Link to="/gallery" className="font-label text-label-md text-primary hover:underline pt-1">
+          <Link to="/gallery" className="min-h-[44px] inline-flex items-center font-label text-label-md text-primary hover:underline pt-1">
             Browse Bridal Lookbook While You Wait →
           </Link>
         </div>

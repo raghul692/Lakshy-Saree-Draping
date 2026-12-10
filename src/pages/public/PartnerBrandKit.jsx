@@ -75,7 +75,7 @@ export default function PartnerBrandKit() {
                 <a
                   href="/assets/logo/lakshy-logo-mark.png"
                   download="lakshy-logo-mark.png"
-                  className="min-h-[38px] px-3.5 rounded bg-antique-gold text-plum-deep font-label text-label-sm inline-flex items-center gap-1.5 hover:bg-gold-container"
+                  className="min-h-[44px] px-3.5 rounded bg-antique-gold text-plum-deep font-label text-label-sm inline-flex items-center gap-1.5 hover:bg-gold-container"
                 >
                   <span className="material-symbols-outlined text-[16px]" aria-hidden="true">download</span>
                   <span>Download Crest PNG</span>
@@ -83,14 +83,14 @@ export default function PartnerBrandKit() {
               </div>
               <div className="rounded-lg border border-outline bg-surface-container-low p-5 flex flex-col items-center gap-3">
                 <img
-                  src="/assets/logo/lakshy-logo-full.png"
-                  alt="Lakshy Saree Draping Full Logo"
-                  className="w-20 h-20 object-contain rounded bg-plum-deep p-1.5"
+                  src="/assets/logo/lakshy-logo-transparent.webp"
+                  alt="Lakshy Saree Draping Transparent Crest"
+                  className="w-20 h-20 object-contain"
                 />
                 <a
                   href="/assets/logo/lakshy-logo-full.png"
                   download="lakshy-logo-full.png"
-                  className="min-h-[38px] px-3.5 rounded border border-antique-gold bg-surface text-primary font-label text-label-sm inline-flex items-center gap-1.5 hover:bg-silk-warm"
+                  className="min-h-[44px] px-3.5 rounded border border-antique-gold bg-surface text-primary font-label text-label-sm inline-flex items-center gap-1.5 hover:bg-silk-warm"
                 >
                   <span className="material-symbols-outlined text-[16px]" aria-hidden="true">download</span>
                   <span>Download Full PNG</span>
@@ -106,7 +106,7 @@ export default function PartnerBrandKit() {
               <button
                 type="button"
                 onClick={() => copyText(STUDIO_BIO, 'Studio bio')}
-                className="self-start min-h-[38px] px-3.5 rounded border border-outline-strong bg-surface text-primary font-label text-label-sm inline-flex items-center gap-1.5 hover:bg-surface-container"
+                className="self-start min-h-[44px] px-3.5 rounded border border-outline-strong bg-surface text-primary font-label text-label-sm inline-flex items-center gap-1.5 hover:bg-surface-container"
               >
                 <span className="material-symbols-outlined text-[16px]" aria-hidden="true">content_copy</span>
                 <span>Copy Studio Bio</span>
@@ -129,8 +129,9 @@ export default function PartnerBrandKit() {
                     className={`rounded-lg p-3 text-left flex flex-col justify-end min-h-[84px] transition-transform hover:-translate-y-0.5 ${c.textClass}`}
                     style={{ backgroundColor: c.hex }}
                   >
-                    <span className="font-label text-[11px] font-semibold block">{c.name}</span>
+                    <span className="font-label text-[11px] font-semibold block">{c.name} </span>
                     <span className="font-mono text-[11px] opacity-90">{c.hex}</span>
+                    <span className="sr-only"> - click to copy color code</span>
                   </button>
                 ))}
               </div>
@@ -151,7 +152,7 @@ export default function PartnerBrandKit() {
                     value={partnerName}
                     onChange={(e) => setPartnerName(e.target.value)}
                     placeholder="e.g., Divya Bridal Studio"
-                    className="min-h-[42px] px-3 rounded bg-surface text-on-surface border border-antique-gold/50 text-body-sm"
+                    className="min-h-[44px] px-3 rounded bg-surface text-on-surface border border-antique-gold/50 text-body-sm"
                   />
                 </label>
                 <label className="flex flex-col gap-1">
@@ -160,7 +161,7 @@ export default function PartnerBrandKit() {
                     type="date"
                     value={brideDate}
                     onChange={(e) => setBrideDate(e.target.value)}
-                    className="min-h-[42px] px-3 rounded bg-surface text-on-surface border border-antique-gold/50 font-mono text-body-sm"
+                    className="min-h-[44px] px-3 rounded bg-surface text-on-surface border border-antique-gold/50 font-mono text-body-sm"
                   />
                 </label>
               </div>

@@ -39,6 +39,13 @@ export default class AppErrorBoundary extends Component {
           <div className="flex flex-col sm:flex-row gap-3 w-full pt-1">
             <button
               type="button"
+              onClick={() => this.setState({ hasError: false, errorMessage: '' })}
+              className="flex-1 min-h-[44px] px-5 py-2.5 rounded border border-outline-strong bg-surface text-primary font-label text-label-lg hover:bg-surface-container"
+            >
+              Try Again
+            </button>
+            <button
+              type="button"
               onClick={() => window.location.reload()}
               className="flex-1 min-h-[44px] px-5 py-2.5 rounded bg-primary text-on-primary font-label text-label-lg hover:bg-secondary"
             >

@@ -60,6 +60,9 @@ export default function HeroHotspots() {
         return (
           <div
             key={spot.id}
+            onMouseLeave={() => {
+              if (window.matchMedia?.('(pointer: fine)').matches && isOpen) setActiveId(null);
+            }}
             className={`absolute ${spot.posClass} -translate-x-1/2 -translate-y-1/2 pointer-events-auto`}
           >
             <button
@@ -108,7 +111,7 @@ export default function HeroHotspots() {
                 </p>
                 <Link
                   to={spot.to}
-                  className="inline-flex items-center gap-1 font-label text-[12px] text-primary hover:text-secondary font-semibold underline underline-offset-2"
+                  className="inline-flex items-center gap-1 min-h-[44px] font-label text-[12px] text-primary hover:text-secondary font-semibold underline underline-offset-2"
                 >
                   {spot.ctaLabel}
                 </Link>

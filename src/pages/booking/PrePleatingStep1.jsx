@@ -154,8 +154,10 @@ export default function PrePleatingStep1() {
                   )}
                 </label>
 
-                <label className="flex flex-col gap-1.5">
-                  <span className="font-label text-label-md text-on-surface">Mobile Number *</span>
+                <div className="flex flex-col gap-1.5">
+                  <label htmlFor="pp-phone" className="font-label text-label-md text-on-surface">
+                    Mobile Number *
+                  </label>
                   <div className="flex items-center">
                     <select
                       aria-label="Country code"
@@ -187,14 +189,14 @@ export default function PrePleatingStep1() {
                     />
                   </div>
                   <span id="pp-phone-hint" className="font-body text-body-sm text-on-surface-muted">
-                    Default +91 requires a valid 10-digit Indian mobile number; international numbers accept 8–15 digits.
+                    Default +91 requires a valid 10-digit Indian mobile number; international numbers accept 8 to 15 digits.
                   </span>
                   {errors.phone && (
                     <span id="pp-phone-err" className="font-body text-body-sm text-error">
-                      Please enter a valid mobile number (10 digits for +91, or 8–15 digits for international).
+                      Please enter a valid mobile number (10 digits for +91, or 8 to 15 digits for international).
                     </span>
                   )}
-                </label>
+                </div>
 
                 <label className="flex flex-col gap-1.5">
                   <span className="font-label text-label-md text-on-surface">Email Address (optional)</span>

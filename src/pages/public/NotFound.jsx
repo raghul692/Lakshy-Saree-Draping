@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import PublicLayout from '../../components/layout/PublicLayout';
 import usePageMeta from '../../hooks/usePageMeta';
+import { useSiteConfig } from '../../context/SiteConfigContext';
 
 const QUICK_ROUTES = [
   { label: 'Gallery Lookbook', desc: 'Explore Kanjeevaram & bridal draping styles', to: '/gallery', icon: 'photo_library', keywords: 'gallery lookbook photos saree bridal' },
@@ -18,6 +19,8 @@ export default function NotFound() {
     description: 'The requested page could not be found. Browse our saree lookbook, track your booking, or schedule your draping slot.',
   });
 
+  const { settings } = useSiteConfig();
+  const waNum = String(settings.studio_whatsapp || '918946092718').replace(/\D/g, '') || '918946092718';
   const [query, setQuery] = useState('');
 
   const matches = useMemo(() => {
@@ -63,23 +66,38 @@ export default function NotFound() {
             </div>
           </label>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-            {matches.map((item) => (
-              <Link
-                key={item.to}
-                to={item.to}
-                className="rounded-lg border border-outline bg-surface-container-low p-4 flex items-start gap-3 hover:border-antique-gold hover:bg-silk-warm/40 transition-colors"
+          {matches.length === 0 ? (
+            <div className="rounded-lg border border-outline bg-surface-container-low p-6 text-center flex flex-col items-center gap-3">
+              <p className="font-body text-body-md text-on-surface-muted">
+                No studio pages matched &quot;{query}&quot;.
+              </p>
+              <button
+                type="button"
+                onClick={() => setQuery('')}
+                className="min-h-[44px] px-4 rounded border border-outline-strong bg-surface text-primary font-label text-label-sm hover:bg-surface-container"
               >
-                <span className="material-symbols-outlined text-primary text-headline-sm shrink-0 mt-0.5" aria-hidden="true">
-                  {item.icon}
-                </span>
-                <div className="min-w-0">
-                  <p className="font-title text-title-md text-on-surface">{item.label}</p>
-                  <p className="font-body text-body-sm text-on-surface-muted">{item.desc}</p>
-                </div>
-              </Link>
-            ))}
-          </div>
+                Clear Search
+              </button>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              {matches.map((item) => (
+                <Link
+                  key={item.to}
+                  to={item.to}
+                  className="rounded-lg border border-outline bg-surface-container-low p-4 flex items-start gap-3 hover:border-antique-gold hover:bg-silk-warm/40 transition-colors"
+                >
+                  <span className="material-symbols-outlined text-primary text-headline-sm shrink-0 mt-0.5" aria-hidden="true">
+                    {item.icon}
+                  </span>
+                  <div className="min-w-0">
+                    <p className="font-title text-title-md text-on-surface">{item.label}</p>
+                    <p className="font-body text-body-sm text-on-surface-muted">{item.desc}</p>
+                  </div>
+                </Link>
+              ))}
+            </div>
+          )}
 
           <div className="pt-4 border-t border-outline flex flex-wrap items-center justify-between gap-3">
             <Link
@@ -89,7 +107,7 @@ export default function NotFound() {
               Return Home
             </Link>
             <a
-              href="https://wa.me/918946092718?text=Hello%20Lakshy%20Saree%20Draping%2C%20I%20need%20help%20finding%20a%20service."
+              href={`https://wa.me/${waNum}?text=Hello%20Lakshy%20Saree%20Draping%2C%20I%20need%20help%20finding%20a%20service.`}
               target="_blank"
               rel="noopener noreferrer"
               className="min-h-[44px] px-5 py-2.5 rounded border border-antique-gold bg-silk-warm text-primary font-label text-label-lg hover:bg-gold-container/50 inline-flex items-center gap-2"

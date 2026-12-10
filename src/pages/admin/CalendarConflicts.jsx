@@ -202,8 +202,9 @@ export default function CalendarConflicts() {
                 <button
                   key={id}
                   type="button"
+                  aria-pressed={viewMode === id}
                   onClick={() => setViewMode(id)}
-                  className={`min-h-[36px] px-3 rounded font-label text-label-sm ${
+                  className={`min-h-[44px] px-3 rounded font-label text-label-sm ${
                     viewMode === id ? 'bg-primary text-on-primary' : 'text-on-surface-muted hover:text-primary'
                   }`}
                 >
@@ -215,7 +216,7 @@ export default function CalendarConflicts() {
               aria-label="Filter calendar by draping artist"
               value={artistFilter}
               onChange={(e) => setArtistFilter(e.target.value)}
-              className="min-h-[40px] px-3 rounded border border-outline-strong bg-surface font-label text-label-sm"
+              className="min-h-[44px] px-3 rounded border border-outline-strong bg-surface font-label text-label-sm"
             >
               <option value="ALL">All Artists</option>
               {artists.map((a) => (
@@ -229,16 +230,17 @@ export default function CalendarConflicts() {
               <input
                 id="daily-cap-input"
                 type="number"
+                inputMode="numeric"
                 min={1}
                 max={20}
                 value={dailyCap}
                 onChange={(e) => setDailyCap(e.target.value)}
-                className="w-16 min-h-[36px] px-2 rounded border border-outline-strong bg-surface font-mono text-center tabular-nums"
+                className="w-16 min-h-[44px] px-2 rounded border border-outline-strong bg-surface font-mono text-center tabular-nums"
               />
               <button
                 type="button"
                 onClick={handleSaveCap}
-                className="min-h-[36px] px-3 rounded bg-primary text-on-primary font-label text-label-sm"
+                className="min-h-[44px] px-3 rounded bg-primary text-on-primary font-label text-label-sm"
               >
                 Save Cap
               </button>
@@ -258,7 +260,7 @@ export default function CalendarConflicts() {
                   type="button"
                   onClick={() => shiftMonth(-1)}
                   aria-label="Previous month"
-                  className="w-9 h-9 rounded border border-outline bg-surface hover:bg-surface-container inline-flex items-center justify-center"
+                  className="w-11 h-11 rounded border border-outline bg-surface hover:bg-surface-container inline-flex items-center justify-center"
                 >
                   <span className="material-symbols-outlined text-[18px]" aria-hidden="true">chevron_left</span>
                 </button>
@@ -266,7 +268,7 @@ export default function CalendarConflicts() {
                   type="button"
                   onClick={() => shiftMonth(1)}
                   aria-label="Next month"
-                  className="w-9 h-9 rounded border border-outline bg-surface hover:bg-surface-container inline-flex items-center justify-center"
+                  className="w-11 h-11 rounded border border-outline bg-surface hover:bg-surface-container inline-flex items-center justify-center"
                 >
                   <span className="material-symbols-outlined text-[18px]" aria-hidden="true">chevron_right</span>
                 </button>
@@ -286,12 +288,24 @@ export default function CalendarConflicts() {
                 const list = byDate[iso] || [];
                 const blocks = blocksByDate[iso] || [];
                 const allDayBlocked = blocks.some((b) => b.time_slot === 'ALL_DAY');
-                const isConflict = list.length >= 2;
+                const capLimit = Math.max(2, Number(settings?.daily_max_bookings || 3));
+                const isConflict = list.length >= capLimit;
                 const hasAny = list.length >= 1;
+                const statusWord = allDayBlocked
+                  ? 'Full-day blocked'
+                  : blocks.length > 0
+                    ? 'Partially blocked'
+                    : isConflict
+                      ? `${list.length} bookings (at or over capacity)`
+                      : list.length >= 1
+                        ? `${list.length} booking(s)`
+                        : 'Available';
                 return (
                   <button
                     key={iso}
                     type="button"
+                    aria-pressed={selectedDate === iso}
+                    aria-label={`${iso}, ${statusWord}`}
                     onClick={() => setSelectedDate(iso)}
                     className={`min-h-[44px] sm:min-h-[54px] p-1 sm:p-1.5 rounded border font-mono text-body-sm tabular-nums flex flex-col items-center justify-center ${
                       allDayBlocked
@@ -395,14 +409,14 @@ export default function CalendarConflicts() {
                             <button
                               type="button"
                               onClick={() => setSelectedDate(b.date)}
-                              className="min-h-[36px] px-3 rounded border border-outline-strong font-label text-[12px]"
+                              className="min-h-[44px] px-3 rounded border border-outline-strong font-label text-[12px]"
                             >
                               Inspect Date
                             </button>
                             <button
                               type="button"
                               onClick={() => navigate(`/admin/booking-details?ref=${encodeURIComponent(b.ref)}`)}
-                              className="min-h-[36px] px-3 rounded bg-primary text-on-primary font-label text-[12px]"
+                              className="min-h-[44px] px-3 rounded bg-primary text-on-primary font-label text-[12px]"
                             >
                               Manage
                             </button>
@@ -444,9 +458,10 @@ export default function CalendarConflicts() {
                   )}
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                     <select
+                      aria-label="Time slot to block"
                       value={blockSlot}
                       onChange={(e) => setBlockSlot(e.target.value)}
-                      className="min-h-[40px] px-3 rounded border border-outline-strong bg-surface font-body text-body-sm"
+                      className="min-h-[44px] px-3 rounded border border-outline-strong bg-surface font-body text-body-sm"
                     >
                       {TIME_SLOTS.map((s) => (
                         <option key={s} value={s}>{s === 'ALL_DAY' ? 'Full Day Blackout' : s}</option>
@@ -454,16 +469,17 @@ export default function CalendarConflicts() {
                     </select>
                     <input
                       type="text"
+                      aria-label="Block reason"
                       value={blockReason}
                       onChange={(e) => setBlockReason(e.target.value)}
                       placeholder="Reason (shown to public)"
-                      className="min-h-[40px] px-3 rounded border border-outline-strong bg-surface font-body text-body-sm"
+                      className="min-h-[44px] px-3 rounded border border-outline-strong bg-surface font-body text-body-sm"
                     />
                   </div>
                   <button
                     type="submit"
                     disabled={savingBlock}
-                    className="min-h-[40px] px-4 rounded bg-error text-on-error font-label text-label-sm hover:opacity-90 disabled:opacity-60 self-start"
+                    className="min-h-[44px] px-4 rounded bg-error text-on-error font-label text-label-sm hover:opacity-90 disabled:opacity-60 self-start"
                   >
                     {savingBlock ? 'Blocking...' : `Block ${selectedDate}`}
                   </button>
@@ -482,7 +498,7 @@ export default function CalendarConflicts() {
                       <button
                         type="button"
                         onClick={() => handleUnblock(bd)}
-                        className="min-h-[36px] px-3 rounded border border-outline-strong bg-surface text-primary font-label text-label-sm"
+                        className="min-h-[44px] px-3 rounded border border-outline-strong bg-surface text-primary font-label text-label-sm"
                       >
                         Unblock
                       </button>
@@ -504,7 +520,7 @@ export default function CalendarConflicts() {
                       <button
                         type="button"
                         onClick={() => navigate(`/admin/booking-details?ref=${encodeURIComponent(b.ref)}`)}
-                        className="self-start font-label text-label-sm text-primary underline"
+                        className="min-h-[44px] self-start px-2 -mx-2 font-label text-label-sm text-primary underline"
                       >
                         Open Record
                       </button>
@@ -529,7 +545,7 @@ export default function CalendarConflicts() {
                         <span className="font-mono text-error tabular-nums">{bd.block_date}</span> · <span>{bd.time_slot}</span>
                         <p className="text-on-surface-muted text-[12px]">{bd.reason}</p>
                       </div>
-                      <button type="button" onClick={() => handleUnblock(bd)} className="text-label-sm font-label text-primary underline shrink-0">
+                      <button type="button" onClick={() => handleUnblock(bd)} className="min-h-[44px] px-2 -my-1 text-label-sm font-label text-primary underline shrink-0">
                         Remove
                       </button>
                     </div>
@@ -539,7 +555,7 @@ export default function CalendarConflicts() {
                       <div>
                         <span className="font-mono tabular-nums font-semibold">{dt}</span> · {list.length} active bookings
                       </div>
-                      <button type="button" onClick={() => setSelectedDate(dt)} className="text-label-sm font-label text-primary underline shrink-0">
+                      <button type="button" onClick={() => setSelectedDate(dt)} className="min-h-[44px] px-2 -my-1 text-label-sm font-label text-primary underline shrink-0">
                         Inspect
                       </button>
                     </div>

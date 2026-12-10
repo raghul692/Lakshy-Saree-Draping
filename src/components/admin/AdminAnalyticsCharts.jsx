@@ -1,4 +1,6 @@
 import React, { useMemo } from 'react';
+import { useSiteConfig } from '../../context/SiteConfigContext';
+import { getTodayIST } from '../../lib/validation';
 
 function parseDigits(v) {
   const s = String(v ?? '').replace(/[^0-9]/g, '');
@@ -7,21 +9,24 @@ function parseDigits(v) {
 
 function getMonthKeys(count = 6) {
   const keys = [];
-  const now = new Date();
+  const todayIst = getTodayIST();
+  const [y, m] = todayIst.split('-').map(Number);
   for (let i = count - 1; i >= 0; i -= 1) {
-    const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
-    const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
-    const label = d.toLocaleDateString('en-US', { month: 'short' });
+    const d = new Date(Date.UTC(y, m - 1 - i, 1));
+    const key = `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`;
+    const label = d.toLocaleDateString('en-US', { month: 'short', timeZone: 'UTC' });
     keys.push({ key, label });
   }
   return keys;
 }
 
 function formatIso(d) {
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}-${String(d.getUTCDate()).padStart(2, '0')}`;
 }
 
 export default function AdminAnalyticsCharts({ bookings = [], blockedDates = [] }) {
+  const { settings } = useSiteConfig();
+  const maxCap = Math.max(1, Number(settings?.daily_max_bookings || 3));
   const active = useMemo(
     () => bookings.filter((b) => !b.archived && b.status !== 'Cancelled' && b.status !== 'Rejected'),
     [bookings]
@@ -67,16 +72,16 @@ export default function AdminAnalyticsCharts({ bookings = [], blockedDates = [] 
     active.forEach((b) => {
       if (b.date) countByDate[b.date] = (countByDate[b.date] || 0) + 1;
     });
-    const start = new Date();
-    start.setHours(0, 0, 0, 0);
+    const [y, m, dayNum] = getTodayIST().split('-').map(Number);
+    const start = new Date(Date.UTC(y, m - 1, dayNum));
     return Array.from({ length: 35 }, (_, i) => {
       const d = new Date(start);
-      d.setDate(d.getDate() + i);
+      d.setUTCDate(d.getUTCDate() + i);
       const iso = formatIso(d);
       return {
         iso,
-        day: d.getDate(),
-        month: d.toLocaleDateString('en-US', { month: 'short' }),
+        day: d.getUTCDate(),
+        month: d.toLocaleDateString('en-US', { month: 'short', timeZone: 'UTC' }),
         count: countByDate[iso] || 0,
         blocked: blockedSet.has(iso),
       };
@@ -169,14 +174,15 @@ export default function AdminAnalyticsCharts({ bookings = [], blockedDates = [] 
           {heatmapDays.map((d) => {
             let cellClass = 'bg-surface-container-low border-outline text-on-surface-muted';
             if (d.blocked) cellClass = 'bg-error-container border-error/40 text-error';
-            else if (d.count >= 3) cellClass = 'bg-primary border-primary text-on-primary font-semibold';
-            else if (d.count === 2) cellClass = 'bg-antique-gold/80 border-antique-gold text-plum-deep font-semibold';
-            else if (d.count === 1) cellClass = 'bg-gold-container border-antique-gold/50 text-on-gold-container';
+            else if (d.count >= maxCap) cellClass = 'bg-primary border-primary text-on-primary font-semibold';
+            else if (d.count >= Math.max(1, maxCap - 1)) cellClass = 'bg-antique-gold/80 border-antique-gold text-plum-deep font-semibold';
+            else if (d.count >= 1) cellClass = 'bg-gold-container border-antique-gold/50 text-on-gold-container';
 
             return (
               <div
                 key={d.iso}
-                title={`${d.iso} (${d.month} ${d.day}): ${d.blocked ? 'Blocked' : `${d.count} booking(s)`}`}
+                title={`${d.iso} (${d.month} ${d.day}): ${d.blocked ? 'Blocked' : `${d.count}/${maxCap} booking(s)`}`}
+                aria-label={`${d.month} ${d.day}: ${d.blocked ? 'Blocked' : `${d.count} of ${maxCap} bookings`}`}
                 className={`h-9 rounded border flex flex-col items-center justify-center text-[11px] font-mono tabular-nums ${cellClass}`}
               >
                 {d.day}
@@ -186,9 +192,9 @@ export default function AdminAnalyticsCharts({ bookings = [], blockedDates = [] 
         </div>
 
         <div className="flex flex-wrap items-center gap-3 text-[11px] font-label text-on-surface-muted pt-1 border-t border-outline">
-          <span className="inline-flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-sm bg-gold-container border border-antique-gold/50" /> 1</span>
-          <span className="inline-flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-sm bg-antique-gold/80" /> 2</span>
-          <span className="inline-flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-sm bg-primary" /> 3+ Peak</span>
+          <span className="inline-flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-sm bg-gold-container border border-antique-gold/50" /> 1+</span>
+          <span className="inline-flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-sm bg-antique-gold/80" /> {Math.max(1, maxCap - 1)} Filling</span>
+          <span className="inline-flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-sm bg-primary" /> {maxCap}+ Peak</span>
           <span className="inline-flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-sm bg-error-container border border-error/40" /> Blocked</span>
         </div>
       </div>

@@ -471,7 +471,7 @@ export default function BookingDetails() {
           </div>
           <Link
             to="/admin/calendar-conflicts"
-            className="min-h-[40px] px-4 inline-flex items-center justify-center rounded border border-warning bg-surface text-on-warning-container font-label text-label-sm shrink-0"
+            className="min-h-[44px] px-4 inline-flex items-center justify-center rounded border border-warning bg-surface text-on-warning-container font-label text-label-sm shrink-0"
           >
             Inspect Calendar
           </Link>
@@ -546,7 +546,7 @@ export default function BookingDetails() {
               <button
                 type="button"
                 onClick={() => setEditModal(true)}
-                className="min-h-[40px] px-3.5 rounded border border-outline-strong font-label text-label-sm text-primary hover:bg-surface-container"
+                className="min-h-[44px] px-3.5 rounded border border-outline-strong font-label text-label-sm text-primary hover:bg-surface-container"
               >
                 Edit Schedule / Notes
               </button>
@@ -637,7 +637,7 @@ export default function BookingDetails() {
                         type="button"
                         disabled={retryingOutboxId === log.id}
                         onClick={() => handleRetryOutbox(log.id)}
-                        className="min-h-[36px] px-3 rounded border border-outline-strong bg-surface font-label text-label-sm text-primary"
+                        className="min-h-[44px] px-3.5 rounded border border-outline-strong bg-surface font-label text-label-sm text-primary"
                       >
                         {retryingOutboxId === log.id ? 'Retrying...' : 'Retry Email'}
                       </button>

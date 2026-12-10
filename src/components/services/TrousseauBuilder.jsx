@@ -72,6 +72,16 @@ export default function TrousseauBuilder() {
     }));
   };
 
+  const resetBundle = () => {
+    setCounts({
+      kanjeevaram: 0,
+      banarasi: 0,
+      'soft-silk': 0,
+      madisar: 0,
+      'bridal-drape': 0,
+    });
+  };
+
   const summary = useMemo(() => {
     let prePleatCount = 0;
     let prePleatSubtotal = 0;
@@ -164,12 +174,23 @@ export default function TrousseauBuilder() {
             Mix and match your Muhurtham, reception, and heirloom silks. Auto-unlocks {tier5Pct}% off on 5+ sarees &amp; {tier10Pct}% off on 10+ sarees.
           </p>
         </div>
-        {summary.discountPct > 0 && (
-          <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-success-container text-on-success-container font-label text-label-sm self-start">
-            <span className="material-symbols-outlined text-title-md" aria-hidden="true">sell</span>
-            {summary.discountPct}% Trousseau Tier Applied
-          </span>
-        )}
+        <div className="flex flex-wrap items-center gap-2 self-start">
+          {summary.discountPct > 0 && (
+            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-success-container text-on-success-container font-label text-label-sm">
+              <span className="material-symbols-outlined text-title-md" aria-hidden="true">sell</span>
+              {summary.discountPct}% Trousseau Tier Applied
+            </span>
+          )}
+          {summary.lines.length > 0 && (
+            <button
+              type="button"
+              onClick={resetBundle}
+              className="min-h-[44px] px-3.5 rounded border border-outline-strong bg-surface text-on-surface-muted hover:text-primary font-label text-label-sm"
+            >
+              Clear Bundle
+            </button>
+          )}
+        </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
@@ -267,8 +288,13 @@ export default function TrousseauBuilder() {
             onClick={handleBookBundle}
             className="btn-sheen relative w-full min-h-[48px] px-6 py-3 rounded bg-antique-gold text-plum-deep font-label text-label-lg font-semibold hover:bg-gold-container transition-colors disabled:opacity-50"
           >
-            Book This Trousseau Bundle
+            {summary.prePleatCount > 0 ? 'Start Pre-Pleating Request' : 'Start Bridal Draping Request'}
           </button>
+          {summary.prePleatCount > 0 && summary.drapingCount > 0 && (
+            <p className="font-body text-[12px] text-on-primary/80 text-center">
+              Includes both pre-pleating and live draping notes. Your pre-pleating request opens first, and our team coordinates your live draping session together.
+            </p>
+          )}
         </aside>
       </div>
     </section>

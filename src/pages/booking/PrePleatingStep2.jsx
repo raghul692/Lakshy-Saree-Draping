@@ -1,7 +1,9 @@
 import React, { useState } from 'react';
 import { Link, useNavigate, Navigate } from 'react-router-dom';
 import { useBooking } from '../../context/BookingContext';
+import { useSiteConfig } from '../../context/SiteConfigContext';
 import BookingSummarySidebar from '../../components/booking/BookingSummarySidebar';
+import TopProgressBar from '../../components/loaders/TopProgressBar';
 import { focusFieldById, isValidSareeQty } from '../../lib/validation';
 
 const FABRIC_PRESETS = [
@@ -12,9 +14,15 @@ const FABRIC_PRESETS = [
 ];
 
 const FOLD_STYLES = ['Travel Box-Fold', 'Hanger / Ready-to-Wear', 'Custom Shoulder Width'];
+const TURNAROUND_OPTIONS = ['Standard 24-48h', '12h Express'];
+
+function stripFinishPrefix(raw = '') {
+  return String(raw).replace(/^Finish:\s*[^·]+(?:\s*·\s*)?/i, '').trim();
+}
 
 export default function PrePleatingStep2() {
   const { ppDraft, savePrePleatingDraft } = useBooking();
+  const { settings } = useSiteConfig();
   const navigate = useNavigate();
 
   if (!ppDraft?.name) {
@@ -29,14 +37,17 @@ export default function PrePleatingStep2() {
   const [qty, setQty] = useState(ppDraft.qty || 1);
   const [groups, setGroups] = useState(initialGroups);
   const [foldStyle, setFoldStyle] = useState(ppDraft.foldStyle || 'Travel Box-Fold');
-  const [notes, setNotes] = useState(ppDraft.notes || '');
-  const [err, setErr] = useState(false);
+  const [turnaround, setTurnaround] = useState(ppDraft.turnaround || 'Standard 24-48h');
+  const [notes, setNotes] = useState(() => stripFinishPrefix(ppDraft.notes || ''));
+  const [errMsg, setErrMsg] = useState('');
 
   const updateGroup = (idx, key, val) => {
+    if (errMsg) setErrMsg('');
     setGroups((prev) => prev.map((g, i) => (i === idx ? { ...g, [key]: val } : g)));
   };
 
   const selectFabricPreset = (preset) => {
+    if (errMsg) setErrMsg('');
     setGroups((prev) =>
       prev.map((g, i) =>
         i === 0 ? { fabric: preset.label, handling: g.handling || preset.note } : g
@@ -45,26 +56,46 @@ export default function PrePleatingStep2() {
   };
 
   const addGroup = () => setGroups((prev) => [...prev, { fabric: '', handling: '' }]);
-  const removeGroup = (idx) => setGroups((prev) => prev.filter((_, i) => i !== idx));
+  const removeGroup = (idx) => {
+    if (errMsg) setErrMsg('');
+    setGroups((prev) => prev.filter((_, i) => i !== idx));
+  };
 
   const handleSubmit = (e) => {
     e.preventDefault();
+    if (settings?.pause_new_bookings) return;
     const qtyValid = isValidSareeQty(qty, 25);
     const firstFabric = (groups[0]?.fabric || '').trim();
-    const valid = qtyValid && Boolean(firstFabric);
-    setErr(!valid);
-    if (!valid) {
-      focusFieldById(!qtyValid ? 'pp-qty' : 'pp-fabric-0');
+    const orphanHandlingIdx = groups.findIndex((g, idx) => idx > 0 && g.handling.trim() && !g.fabric.trim());
+
+    if (!qtyValid) {
+      setErrMsg('Please enter a whole number of sarees between 1 and 25.');
+      focusFieldById('pp-qty');
       return;
     }
+    if (!firstFabric) {
+      setErrMsg('Please select or enter your primary saree fabric type.');
+      focusFieldById('pp-fabric-0');
+      return;
+    }
+    if (orphanHandlingIdx !== -1) {
+      setErrMsg(`Please enter a fabric name for Saree Group ${orphanHandlingIdx + 1}, or remove it before continuing.`);
+      focusFieldById(`pp-fabric-${orphanHandlingIdx}`);
+      return;
+    }
+
+    setErrMsg('');
     savePrePleatingDraft({
       qty: Number(qty),
       foldStyle,
-      fabrics: groups.filter((g) => g.fabric.trim()).map((g) => ({
-        fabric: g.fabric.trim(),
-        handling: g.handling.trim(),
-      })),
-      notes: [foldStyle ? `Finish: ${foldStyle}` : '', notes.trim()].filter(Boolean).join(' · '),
+      turnaround,
+      fabrics: groups
+        .filter((g) => g.fabric.trim())
+        .map((g) => ({
+          fabric: g.fabric.trim(),
+          handling: g.handling.trim(),
+        })),
+      notes: notes.trim(),
     });
     navigate('/booking/pre-pleating/step-3');
   };
@@ -74,6 +105,7 @@ export default function PrePleatingStep2() {
       <a href="#main-content" className="skip-to-content">
         Skip to main content
       </a>
+      <TopProgressBar progress={50} />
       <header className="sticky top-0 z-40 bg-surface border-b border-antique-gold/30">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
           <Link to="/booking/pre-pleating/step-1" className="inline-flex items-center gap-1.5 min-h-[44px] font-label text-label-lg text-primary hover:text-secondary">
@@ -92,7 +124,7 @@ export default function PrePleatingStep2() {
             </p>
             <h1 className="font-display text-display-md-mobile md:text-display-md text-on-surface mb-2">Saree Details</h1>
             <p className="font-body text-body-md text-on-surface-muted">
-              Select your saree fabric type, preferred finish, and total saree count.
+              Select your saree fabric type, preferred fold finish, turnaround speed, and total saree count.
             </p>
           </div>
 
@@ -100,34 +132,41 @@ export default function PrePleatingStep2() {
             <div className="lg:col-span-8 flex flex-col gap-6">
               <nav aria-label="Booking progress" className="bg-surface border border-outline rounded-lg p-4">
                 <ol className="grid grid-cols-4 gap-2 text-center">
-                  {[
-                    ['1', 'Customer', true],
-                    ['2', 'Sarees', true],
-                    ['3', 'Schedule', false],
-                    ['4', 'Review', false],
-                  ].map(([num, label, active]) => (
-                    <li key={num} className="flex flex-col items-center gap-1">
-                      <span
-                        className={`w-8 h-8 rounded-full font-mono text-mono-md flex items-center justify-center ${
-                          active ? 'bg-primary text-on-primary' : 'bg-surface-container text-on-surface-muted'
-                        }`}
-                      >
-                        {num}
-                      </span>
-                      <span className={`font-label text-label-sm hidden sm:inline ${active ? 'text-primary' : 'text-on-surface-muted'}`}>
-                        {label}
-                      </span>
-                    </li>
-                  ))}
+                  <li className="flex flex-col items-center gap-1">
+                    <Link
+                      to="/booking/pre-pleating/step-1"
+                      className="w-8 h-8 rounded-full font-mono text-mono-md flex items-center justify-center bg-primary text-on-primary hover:bg-secondary"
+                      aria-label="Edit Step 1 Customer"
+                    >
+                      1
+                    </Link>
+                    <span className="font-label text-label-sm hidden sm:inline text-primary">Customer</span>
+                  </li>
+                  <li aria-current="step" className="flex flex-col items-center gap-1">
+                    <span className="w-8 h-8 rounded-full font-mono text-mono-md flex items-center justify-center bg-primary text-on-primary ring-2 ring-antique-gold/50">
+                      2
+                    </span>
+                    <span className="font-label text-label-sm hidden sm:inline text-primary font-semibold">Sarees</span>
+                  </li>
+                  <li className="flex flex-col items-center gap-1">
+                    <span className="w-8 h-8 rounded-full font-mono text-mono-md flex items-center justify-center bg-surface-container text-on-surface-muted">
+                      3
+                    </span>
+                    <span className="font-label text-label-sm hidden sm:inline text-on-surface-muted">Schedule</span>
+                  </li>
+                  <li className="flex flex-col items-center gap-1">
+                    <span className="w-8 h-8 rounded-full font-mono text-mono-md flex items-center justify-center bg-surface-container text-on-surface-muted">
+                      4
+                    </span>
+                    <span className="font-label text-label-sm hidden sm:inline text-on-surface-muted">Review</span>
+                  </li>
                 </ol>
               </nav>
 
-              {err && (
+              {errMsg && (
                 <div role="alert" id="pp-qty-err" className="bg-error-container border border-error rounded-lg p-4 flex items-start gap-3">
                   <span className="material-symbols-outlined text-error shrink-0" aria-hidden="true">error</span>
-                  <p className="font-body text-body-sm text-on-error-container">
-                    Please enter a whole number of sarees between 1 and 25, and select or enter a primary fabric type.
-                  </p>
+                  <p className="font-body text-body-sm text-on-error-container">{errMsg}</p>
                 </div>
               )}
 
@@ -141,22 +180,22 @@ export default function PrePleatingStep2() {
                   <input
                     id="pp-qty"
                     type="number"
+                    inputMode="numeric"
                     min="1"
                     max="25"
                     step="1"
                     required
-                    aria-invalid={err && !isValidSareeQty(qty, 25) ? 'true' : undefined}
-                    aria-describedby={err ? 'pp-qty-err' : undefined}
+                    aria-invalid={errMsg && !isValidSareeQty(qty, 25) ? 'true' : undefined}
+                    aria-describedby={errMsg ? 'pp-qty-err' : undefined}
                     value={qty}
                     onChange={(e) => {
                       setQty(e.target.value);
-                      if (err) setErr(false);
+                      if (errMsg) setErrMsg('');
                     }}
                     className="w-36 min-h-[44px] px-3.5 py-2.5 rounded bg-surface border border-outline-strong text-on-surface font-mono text-mono-md focus:border-primary focus:ring-1 focus:ring-primary"
                   />
                 </label>
 
-                {/* Visual Fabric Quick-Select Cards */}
                 <div className="flex flex-col gap-2">
                   <span className="font-label text-label-md text-on-surface">Quick-Select Primary Saree Fabric</span>
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
@@ -166,8 +205,9 @@ export default function PrePleatingStep2() {
                         <button
                           key={preset.label}
                           type="button"
+                          aria-pressed={active}
                           onClick={() => selectFabricPreset(preset)}
-                          className={`p-3 rounded-lg border text-left transition-all ${
+                          className={`min-h-[44px] p-3 rounded-lg border text-left transition-all ${
                             active
                               ? 'border-primary bg-primary-container/35'
                               : 'border-outline bg-silk-warm/40 hover:border-antique-gold'
@@ -181,7 +221,6 @@ export default function PrePleatingStep2() {
                   </div>
                 </div>
 
-                {/* Finish / Fold Preference Pills */}
                 <div className="flex flex-col gap-2">
                   <span className="font-label text-label-md text-on-surface">Preferred Finish &amp; Fold</span>
                   <div className="flex flex-wrap gap-2">
@@ -189,6 +228,7 @@ export default function PrePleatingStep2() {
                       <button
                         key={style}
                         type="button"
+                        aria-pressed={foldStyle === style}
                         onClick={() => setFoldStyle(style)}
                         className={
                           foldStyle === style
@@ -197,6 +237,27 @@ export default function PrePleatingStep2() {
                         }
                       >
                         {style}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="flex flex-col gap-2">
+                  <span className="font-label text-label-md text-on-surface">Turnaround Speed</span>
+                  <div className="flex flex-wrap gap-2">
+                    {TURNAROUND_OPTIONS.map((opt) => (
+                      <button
+                        key={opt}
+                        type="button"
+                        aria-pressed={turnaround === opt}
+                        onClick={() => setTurnaround(opt)}
+                        className={
+                          turnaround === opt
+                            ? 'min-h-[44px] px-4 rounded-full bg-primary text-on-primary font-label text-label-sm'
+                            : 'min-h-[44px] px-4 rounded-full bg-surface border border-outline-strong text-on-surface-muted font-label text-label-sm hover:border-antique-gold'
+                        }
+                      >
+                        {opt}
                       </button>
                     ))}
                   </div>
@@ -219,13 +280,15 @@ export default function PrePleatingStep2() {
                       </div>
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <label className="flex flex-col gap-1">
-                          <span className="font-label text-label-sm text-on-surface">Saree Fabric / Type *</span>
+                          <span className="font-label text-label-sm text-on-surface">
+                            Saree Fabric / Type {idx === 0 ? '*' : '(required if handling noted)'}
+                          </span>
                           <input
-                            id={idx === 0 ? 'pp-fabric-0' : undefined}
+                            id={`pp-fabric-${idx}`}
                             type="text"
                             required={idx === 0}
-                            aria-invalid={err && idx === 0 && !g.fabric.trim() ? 'true' : undefined}
-                            aria-describedby={err && idx === 0 ? 'pp-qty-err' : undefined}
+                            aria-invalid={errMsg && !g.fabric.trim() && (idx === 0 || g.handling.trim()) ? 'true' : undefined}
+                            aria-describedby={errMsg ? 'pp-qty-err' : undefined}
                             value={g.fabric}
                             onChange={(e) => updateGroup(idx, 'fabric', e.target.value)}
                             placeholder={idx === 0 ? 'e.g., Kanjeevaram Silk, Organza' : 'e.g., Tissue Silk, Georgette'}
@@ -233,7 +296,7 @@ export default function PrePleatingStep2() {
                           />
                         </label>
                         <label className="flex flex-col gap-1">
-                          <span className="font-label text-label-sm text-on-surface">Special Handling Requirements</span>
+                          <span className="font-label text-label-sm text-on-surface">Special Handling Requirements (optional)</span>
                           <input
                             type="text"
                             value={g.handling}
@@ -276,15 +339,20 @@ export default function PrePleatingStep2() {
                   </Link>
                   <button
                     type="submit"
-                    className="min-h-[44px] px-6 py-2.5 inline-flex items-center justify-center rounded bg-primary text-on-primary font-label text-label-lg hover:bg-secondary"
+                    disabled={Boolean(settings.pause_new_bookings)}
+                    className="min-h-[44px] px-6 py-2.5 inline-flex items-center justify-center rounded bg-primary text-on-primary font-label text-label-lg hover:bg-secondary disabled:opacity-50 disabled:cursor-not-allowed"
                   >
-                    Continue to Schedule &amp; Handover
+                    {settings.pause_new_bookings ? 'Bookings Temporarily Paused' : 'Continue to Schedule & Handover'}
                   </button>
                 </div>
               </form>
             </div>
 
-            <BookingSummarySidebar mode="pre-pleating" liveOverrides={{ qty, foldStyle }} />
+            <BookingSummarySidebar
+              mode="pre-pleating"
+              collapsibleMobile
+              liveOverrides={{ qty, foldStyle, turnaround }}
+            />
           </div>
         </div>
       </main>

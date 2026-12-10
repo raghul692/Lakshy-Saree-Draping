@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import PublicLayout from '../../components/layout/PublicLayout';
 import Breadcrumb from '../../components/common/Breadcrumb';
 import usePageMeta from '../../hooks/usePageMeta';
+import { useSiteConfig } from '../../context/SiteConfigContext';
 
 const LEGAL_DOCS = {
   'privacy-policy': {
@@ -83,12 +84,21 @@ const TABS = [
 ];
 
 export default function LegalHub({ activeDoc = 'terms-conditions' }) {
+  const { settings } = useSiteConfig();
+  const displayPhone = settings.studio_phone || '8946092718';
+  const studioAddress =
+    settings.studio_address || 'No. 38, 7th Street, West Anna Nagar, Narayanapuram, Pallikaranai, Chennai - 600100';
   const doc = LEGAL_DOCS[activeDoc] || LEGAL_DOCS['terms-conditions'];
 
   usePageMeta({
     title: `${doc.title} | Lakshy Saree Draping`,
     description: `${doc.title} for Lakshy Saree Draping — clear South Indian bridal booking, silk care, advance, and privacy policies.`,
   });
+
+  const hydrateBody = (text) =>
+    text
+      .replace(/\+91 8946092718/g, `+91 ${displayPhone}`)
+      .replace('No. 38, 7th Street, West Anna Nagar, Narayanapuram, Pallikaranai, Chennai - 600100', studioAddress);
 
   return (
     <PublicLayout>
@@ -108,6 +118,7 @@ export default function LegalHub({ activeDoc = 'terms-conditions' }) {
                   <Link
                     key={t.id}
                     to={t.to}
+                    aria-current={isActive ? 'page' : undefined}
                     className={`min-h-[44px] px-3.5 py-2.5 rounded-md flex items-center gap-2.5 font-label text-label-md transition-colors ${
                       isActive
                         ? 'bg-primary text-on-primary'
@@ -143,7 +154,7 @@ export default function LegalHub({ activeDoc = 'terms-conditions' }) {
             {doc.sections.map((sec) => (
               <section key={sec.heading} className="flex flex-col gap-2">
                 <h2 className="font-headline text-headline-md text-on-surface">{sec.heading}</h2>
-                <p className="font-body text-body-md text-on-surface-muted leading-relaxed">{sec.body}</p>
+                <p className="font-body text-body-md text-on-surface-muted leading-relaxed">{hydrateBody(sec.body)}</p>
               </section>
             ))}
           </article>

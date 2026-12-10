@@ -36,9 +36,9 @@ export default function ShortcutsModal({ open, onClose }) {
           type="button"
           onClick={onClose}
           aria-label="Close keyboard shortcuts"
-          className="w-9 h-9 rounded border border-outline flex items-center justify-center text-on-surface-muted hover:text-primary"
+          className="w-11 h-11 rounded border border-outline flex items-center justify-center text-on-surface-muted hover:text-primary"
         >
-          <span className="material-symbols-outlined">close</span>
+          <span className="material-symbols-outlined" aria-hidden="true">close</span>
         </button>
       </div>
 

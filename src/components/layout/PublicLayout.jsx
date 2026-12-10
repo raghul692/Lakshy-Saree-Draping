@@ -146,26 +146,30 @@ export default function PublicLayout({ children, showMobileCta = false }) {
               <span className="sr-only">Home</span>
             </Link>
 
-            <nav aria-label="Primary" className="hidden md:flex items-center gap-6">
-              {NAV_ITEMS.map((item) => (
-                <Link
-                  key={item.to}
-                  to={item.to}
-                  className={
-                    isActive(item.to)
-                      ? 'min-h-[44px] inline-flex items-center px-1.5 font-label text-label-lg text-primary border-b-2 border-antique-gold'
-                      : 'min-h-[44px] inline-flex items-center px-1.5 font-label text-label-lg text-on-surface-muted hover:text-primary transition-colors duration-state-change'
-                  }
-                >
-                  {item.label}
-                </Link>
-              ))}
+            <nav aria-label="Primary" className="hidden lg:flex items-center gap-5">
+              {NAV_ITEMS.map((item) => {
+                const active = isActive(item.to);
+                return (
+                  <Link
+                    key={item.to}
+                    to={item.to}
+                    aria-current={active ? 'page' : undefined}
+                    className={
+                      active
+                        ? 'min-h-[44px] inline-flex items-center px-1.5 font-label text-label-lg text-primary border-b-2 border-antique-gold whitespace-nowrap'
+                        : 'min-h-[44px] inline-flex items-center px-1.5 font-label text-label-lg text-on-surface-muted hover:text-primary transition-colors duration-state-change whitespace-nowrap'
+                    }
+                  >
+                    {item.label}
+                  </Link>
+                );
+              })}
             </nav>
 
             <div className="flex items-center gap-3">
               <Link
                 to="/services"
-                className="hidden sm:inline-flex items-center justify-center gap-2 min-h-[44px] px-6 py-2.5 rounded bg-primary text-on-primary font-label text-label-lg transition-all duration-state-change hover:bg-secondary border border-antique-gold/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+                className="hidden sm:inline-flex items-center justify-center gap-2 min-h-[44px] px-5 lg:px-6 py-2.5 rounded bg-primary text-on-primary font-label text-label-lg transition-all duration-state-change hover:bg-secondary border border-antique-gold/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 whitespace-nowrap"
               >
                 <span>Book Your Slot</span>
                 <span className="material-symbols-outlined text-body-lg shrink-0" aria-hidden="true">arrow_forward</span>
@@ -176,7 +180,7 @@ export default function PublicLayout({ children, showMobileCta = false }) {
                 aria-label={drawerOpen ? 'Close menu' : 'Open menu'}
                 aria-expanded={drawerOpen}
                 onClick={() => setDrawerOpen((v) => !v)}
-                className="md:hidden inline-flex items-center justify-center w-11 h-11 rounded border border-outline bg-surface text-on-surface hover:bg-surface-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                className="lg:hidden inline-flex items-center justify-center w-11 h-11 rounded border border-outline bg-surface text-on-surface hover:bg-surface-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
               >
                 <span className="material-symbols-outlined" aria-hidden="true">
                   {drawerOpen ? 'close' : 'menu'}
@@ -199,7 +203,7 @@ export default function PublicLayout({ children, showMobileCta = false }) {
       <div
         aria-hidden={!drawerOpen}
         inert={!drawerOpen ? true : undefined}
-        className={`fixed inset-0 z-50 md:hidden transition-all duration-300 ${
+        className={`fixed inset-0 z-50 lg:hidden transition-all duration-300 ${
           drawerOpen ? 'opacity-100 visible pointer-events-auto' : 'opacity-0 invisible pointer-events-none'
         }`}
       >
@@ -236,23 +240,27 @@ export default function PublicLayout({ children, showMobileCta = false }) {
           </div>
 
           <nav aria-label="Mobile" className="flex-1 overflow-y-auto px-3 py-4 flex flex-col gap-1">
-            {NAV_ITEMS.map((item) => (
-              <Link
-                key={item.to}
-                to={item.to}
-                onClick={() => setDrawerOpen(false)}
-                className={
-                  isActive(item.to)
-                    ? 'min-h-[44px] flex items-center gap-3 px-3.5 rounded-md bg-silk-warm font-label text-label-lg text-primary border-l-2 border-antique-gold'
-                    : 'min-h-[44px] flex items-center gap-3 px-3.5 rounded-md font-label text-label-lg text-on-surface hover:bg-surface-container'
-                }
-              >
-                <span className="material-symbols-outlined text-[20px] text-antique-gold-text shrink-0" aria-hidden="true">
-                  {item.icon}
-                </span>
-                <span>{item.label}</span>
-              </Link>
-            ))}
+            {NAV_ITEMS.map((item) => {
+              const active = isActive(item.to);
+              return (
+                <Link
+                  key={item.to}
+                  to={item.to}
+                  aria-current={active ? 'page' : undefined}
+                  onClick={() => setDrawerOpen(false)}
+                  className={
+                    active
+                      ? 'min-h-[44px] flex items-center gap-3 px-3.5 rounded-md bg-silk-warm font-label text-label-lg text-primary border-l-2 border-antique-gold'
+                      : 'min-h-[44px] flex items-center gap-3 px-3.5 rounded-md font-label text-label-lg text-on-surface hover:bg-surface-container'
+                  }
+                >
+                  <span className="material-symbols-outlined text-[20px] text-antique-gold-text shrink-0" aria-hidden="true">
+                    {item.icon}
+                  </span>
+                  <span>{item.label}</span>
+                </Link>
+              );
+            })}
           </nav>
 
           <div className="p-4 border-t border-outline bg-surface-container-low flex flex-col gap-2.5 pb-[max(1rem,env(safe-area-inset-bottom))] shrink-0">
@@ -324,7 +332,7 @@ export default function PublicLayout({ children, showMobileCta = false }) {
               <Link to="/booking/pre-pleating/step-1" className="font-body text-body-sm text-on-primary/80 hover:text-gold-container">
                 Book Saree Pre-Pleating
               </Link>
-              <Link to="/booking/draping" className="font-body text-body-sm text-on-primary/80 hover:text-gold-container">
+              <Link to="/booking/draping/step-1" className="font-body text-body-sm text-on-primary/80 hover:text-gold-container">
                 Book Bridal &amp; Event Draping
               </Link>
               <Link to="/track-booking" className="font-body text-body-sm text-on-primary/80 hover:text-gold-container">

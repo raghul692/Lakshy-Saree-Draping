@@ -68,7 +68,7 @@ export default function GalleryViewer() {
   };
 
   return (
-    <PublicLayout>
+    <PublicLayout showMobileCta>
       <div className="py-6 md:py-10">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col gap-6">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-outline pb-3">
@@ -81,7 +81,7 @@ export default function GalleryViewer() {
             />
             <Link
               to="/gallery"
-              className="font-label text-label-sm text-primary hover:underline"
+              className="min-h-[44px] px-2 inline-flex items-center font-label text-label-sm text-primary hover:underline"
             >
               All {looks.length} Looks
             </Link>
@@ -98,6 +98,19 @@ export default function GalleryViewer() {
                 </h1>
                 <SkeletonLoader variant="row" count={3} />
               </div>
+            </div>
+          ) : looks.length === 0 ? (
+            <div className="bg-surface border border-outline rounded-lg p-10 text-center flex flex-col items-center gap-4">
+              <h1 className="font-headline text-headline-md text-on-surface">Lookbook Style Unavailable</h1>
+              <p className="font-body text-body-md text-on-surface-muted max-w-md">
+                We could not find any published saree styles right now. Return to the full Lookbook to explore available styles.
+              </p>
+              <Link
+                to="/gallery"
+                className="min-h-[44px] px-6 inline-flex items-center justify-center rounded bg-primary text-on-primary font-label text-label-md hover:bg-secondary"
+              >
+                Browse Lookbook
+              </Link>
             </div>
           ) : (
             <LookDetailStudio

@@ -1,11 +1,13 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import PublicLayout from '../../components/layout/PublicLayout';
+import Breadcrumb from '../../components/common/Breadcrumb';
 import PullToRefresh from '../../components/motion/PullToRefresh';
-import TiltCard from '../../components/motion/TiltCard';
+import SkeletonLoader from '../../components/loaders/SkeletonLoader';
 import { trackEvent } from '../../lib/analytics';
 import { publicRestSelect } from '../../lib/supabaseClient';
-import { getTodayIST, sanitizeInternalRoute } from '../../lib/validation';
+import { useSiteConfig } from '../../context/SiteConfigContext';
+import { formatDisplayDateIST, getTodayIST, sanitizeInternalRoute } from '../../lib/validation';
 import usePageMeta from '../../hooks/usePageMeta';
 
 export default function Offers() {
@@ -13,28 +15,39 @@ export default function Offers() {
     title: 'Seasonal & Muhurtham Offers | Lakshy Saree Draping',
     description: 'View active bridal trousseau pre-pleating and seasonal wedding draping offers from Lakshy Saree Draping.',
   });
+  const { settings } = useSiteConfig();
+  const waNum = String(settings.studio_whatsapp || '918946092718').replace(/\D/g, '') || '918946092718';
   const [cmsOffers, setCmsOffers] = useState([]);
+  const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    const today = getTodayIST();
-    publicRestSelect('seasonal_offers', 'select=*&is_active=eq.true&order=created_at.desc')
-      .then(({ data, error }) => {
-        if (!error && Array.isArray(data)) {
-          const valid = data.filter((o) => {
-            if (o.starts_at && o.starts_at > today) return false;
-            if (o.ends_at && o.ends_at < today) return false;
-            return true;
-          });
-          setCmsOffers(valid);
-        }
-      });
+  const loadOffers = useCallback(async () => {
+    setLoading(true);
+    try {
+      const today = getTodayIST();
+      const { data, error } = await publicRestSelect('seasonal_offers', 'select=*&is_active=eq.true&order=created_at.desc');
+      if (!error && Array.isArray(data)) {
+        const valid = data.filter((o) => {
+          if (o.starts_at && o.starts_at > today) return false;
+          if (o.ends_at && o.ends_at < today) return false;
+          return true;
+        });
+        setCmsOffers(valid);
+      }
+    } finally {
+      setLoading(false);
+    }
   }, []);
 
+  useEffect(() => {
+    loadOffers();
+  }, [loadOffers]);
+
   return (
-    <PublicLayout>
-      <PullToRefresh onRefresh={() => Promise.resolve()} toastMessage="Latest seasonal offers synced">
+    <PublicLayout showMobileCta>
+      <PullToRefresh onRefresh={loadOffers} toastMessage="Latest seasonal offers synced">
       <div className="py-12 md:py-16">
         <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col gap-10">
+          <Breadcrumb items={[{ label: 'Home', to: '/' }, { label: 'Offers' }]} />
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
             <div>
               <p className="font-label text-label-md uppercase tracking-widest text-antique-gold-text mb-2">
@@ -49,7 +62,11 @@ export default function Offers() {
             </div>
           </div>
 
-          {cmsOffers.length > 0 && (
+          {loading ? (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <SkeletonLoader variant="card" count={2} />
+            </div>
+          ) : cmsOffers.length > 0 ? (
             <section aria-label="Active Seasonal Offers" className="grid grid-cols-1 md:grid-cols-2 gap-6">
               {cmsOffers.map((offer) => (
                 <article
@@ -62,7 +79,9 @@ export default function Offers() {
                         {offer.badge}
                       </span>
                       {offer.valid_until && (
-                        <span className="font-mono text-label-sm text-on-surface-muted">{offer.valid_until}</span>
+                        <span className="font-mono text-label-sm text-on-surface-muted tabular-nums">
+                          {formatDisplayDateIST(offer.valid_until, offer.valid_until)}
+                        </span>
                       )}
                     </div>
                     <h2 className="font-headline text-headline-md text-on-surface">{offer.title}</h2>
@@ -80,9 +99,7 @@ export default function Offers() {
                 </article>
               ))}
             </section>
-          )}
-
-          {cmsOffers.length === 0 && (
+          ) : (
             <section className="bg-surface border border-outline rounded-lg p-8 md:p-12 text-center flex flex-col items-center gap-5">
               <div className="w-14 h-14 rounded-full bg-gold-container text-antique-gold-text flex items-center justify-center">
                 <span className="material-symbols-outlined text-headline-lg" aria-hidden="true">sell</span>
@@ -96,7 +113,7 @@ export default function Offers() {
               </p>
               <div className="flex flex-wrap justify-center gap-3 pt-2">
                 <a
-                  href="https://wa.me/918946092718?text=Hello%20Lakshy%20Saree%20Draping%2C%20I%20would%20like%20to%20enquire%20about%20current%20offers%20and%20pricing."
+                  href={`https://wa.me/${waNum}?text=Hello%20Lakshy%20Saree%20Draping%2C%20I%20would%20like%20to%20enquire%20about%20current%20offers%20and%20pricing.`}
                   target="_blank"
                   rel="noopener noreferrer"
                   onClick={() => trackEvent('whatsapp_cta_click', { source_page: 'offers' })}

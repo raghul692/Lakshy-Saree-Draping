@@ -547,11 +547,18 @@ export function SiteConfigProvider({ children }) {
         block_reason: localMatches[0]?.reason || '',
       };
     }
-    const { data, error } = await supabase.rpc('get_public_date_availability', { p_date: isoDate });
-    if (!error && Array.isArray(data) && data.length > 0) {
-      return data[0];
+    try {
+      const { data, error } = await supabase.rpc('get_public_date_availability', { p_date: isoDate });
+      if (error) {
+        return { check_date: isoDate, is_error: true, error: error.message || 'Unable to verify slot availability.' };
+      }
+      if (Array.isArray(data) && data.length > 0) {
+        return data[0];
+      }
+      return null;
+    } catch {
+      return { check_date: isoDate, is_error: true, error: 'Unable to verify slot availability right now.' };
     }
-    return null;
   }, [blockedDates, settings.daily_max_bookings]);
 
   return (

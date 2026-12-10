@@ -1,13 +1,15 @@
-import React, { useState } from 'react';
+import React, { useId, useState } from 'react';
 
 export default function AnimatedAccordion({ title, badge = null, defaultOpen = false, children }) {
   const [open, setOpen] = useState(defaultOpen);
+  const panelId = useId();
 
   return (
     <div className="bg-surface border border-outline rounded-lg overflow-hidden transition-colors duration-state-change hover:border-antique-gold/70">
       <button
         type="button"
         aria-expanded={open}
+        aria-controls={panelId}
         onClick={() => setOpen((v) => !v)}
         className="w-full min-h-[52px] px-5 py-4 text-left flex items-center justify-between gap-4 font-title text-title-md text-on-surface hover:bg-surface-container-low/60"
       >
@@ -18,7 +20,7 @@ export default function AnimatedAccordion({ title, badge = null, defaultOpen = f
           <span className="text-pretty">{title}</span>
         </div>
         <span
-          className={`material-symbols-outlined text-primary shrink-0 transition-transform duration-300 ease-out ${
+          className={`material-symbols-outlined text-primary shrink-0 transition-transform duration-300 ease-out motion-reduce:transition-none ${
             open ? 'rotate-180' : 'rotate-0'
           }`}
           aria-hidden="true"
@@ -27,7 +29,8 @@ export default function AnimatedAccordion({ title, badge = null, defaultOpen = f
         </span>
       </button>
       <div
-        className={`grid transition-[grid-template-rows,opacity] duration-300 ease-out ${
+        id={panelId}
+        className={`grid transition-[grid-template-rows,opacity] duration-300 ease-out motion-reduce:transition-none ${
           open ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'
         }`}
       >

@@ -19,9 +19,9 @@ const OCCASIONS = {
     eventType: 'Wedding',
     ctaLabel: 'Book This Occasion →',
     highlights: [
-      { title: 'Zero-Damage Micro-Pinning', desc: 'Concealed pins protect heavy gold zari borders from snags.' },
-      { title: 'Temple Jewelry & Oddiyanam Alignment', desc: 'Shoulder pallu width calibrated so harams and waistbands sit seamlessly.' },
-      { title: '4:00 AM+ Early Muhurtham Ready', desc: 'Punctual venue arrival across Chengalpattu, Kanchipuram & Chennai.' },
+      { icon: 'shield', title: 'Zero-Damage Micro-Pinning', desc: 'Concealed pins protect heavy gold zari borders from snags.' },
+      { icon: 'auto_awesome', title: 'Temple Jewelry & Oddiyanam Alignment', desc: 'Shoulder pallu width calibrated so harams and waistbands sit seamlessly.' },
+      { icon: 'schedule', title: '4:00 AM+ Early Muhurtham Ready', desc: 'Punctual venue arrival across Chengalpattu, Kanchipuram & Chennai.' },
     ],
     faqs: [
       { q: 'How early should I book my Muhurtham draping slot?', a: 'We recommend booking 3–6 weeks ahead for auspicious Muhurtham dates, as morning slots fill quickly.' },
@@ -40,9 +40,9 @@ const OCCASIONS = {
     eventType: 'Reception',
     ctaLabel: 'Book This Occasion →',
     highlights: [
-      { title: 'Sculpted Floating Pallu', desc: 'Controlled shoulder pinning with graceful arm drape for stage entrances.' },
-      { title: 'Organza, Tissue & Banarasi Care', desc: 'Delicate pressing and invisible waist tucks for sheer and lightweight weaves.' },
-      { title: 'Rapid Outfit-Change Support', desc: 'Timed cleanly with your makeup artist for smooth reception transitions.' },
+      { icon: 'auto_awesome', title: 'Sculpted Floating Pallu', desc: 'Controlled shoulder pinning with graceful arm drape for stage entrances.' },
+      { icon: 'verified', title: 'Organza, Tissue & Banarasi Care', desc: 'Delicate pressing and invisible waist tucks for sheer and lightweight weaves.' },
+      { icon: 'timer', title: 'Rapid Outfit-Change Support', desc: 'Timed cleanly with your makeup artist for smooth reception transitions.' },
     ],
     faqs: [
       { q: 'Do you drape pastel tissue and organza sarees?', a: 'Yes, we specialize in sheer organza, tissue, and Banarasi weaves with concealed micro-pinning.' },
@@ -61,9 +61,9 @@ const OCCASIONS = {
     eventType: 'Wedding',
     ctaLabel: 'Book This Occasion →',
     highlights: [
-      { title: 'Uniform Group Aesthetic', desc: 'Matched pallu widths and neat pleats for cohesive family portraits.' },
-      { title: '5+ & 10+ Trousseau Tier Savings', desc: 'Automatic multi-saree discounts when pre-pleating family bundles.' },
-      { title: '3-Minute Ready Box-Folds', desc: 'Guests can step into pre-pleated sarees in minutes without waiting for a draper.' },
+      { icon: 'people', title: 'Uniform Group Aesthetic', desc: 'Matched pallu widths and neat pleats for cohesive family portraits.' },
+      { icon: 'sell', title: '5+ & 10+ Trousseau Tier Savings', desc: 'Automatic multi-saree discounts when pre-pleating family bundles.' },
+      { icon: 'inventory_2', title: '3-Minute Ready Box-Folds', desc: 'Guests can step into pre-pleated sarees in minutes without waiting for a draper.' },
     ],
     faqs: [
       { q: 'Is pre-pleating better for outstation bridesmaids?', a: 'Yes! Pre-pleated, box-folded sarees travel flat in suitcases and take under 3 minutes to wear.' },
@@ -74,7 +74,7 @@ const OCCASIONS = {
 
 export default function OccasionLanding({ occasionKey = 'bridal-muhurtham' }) {
   const navigate = useNavigate();
-  const { saveDrapingDraft, savePrePleatingDraft } = useBooking();
+  const { saveDrapingDraft, savePrePleatingDraft, ppDraft, drDraft } = useBooking();
   const occ = OCCASIONS[occasionKey] || OCCASIONS['bridal-muhurtham'];
 
   usePageMeta({
@@ -83,20 +83,25 @@ export default function OccasionLanding({ occasionKey = 'bridal-muhurtham' }) {
   });
 
   const handleBookOccasion = () => {
+    const tag = `Occasion Page: ${occ.title}`;
     if (occ.serviceMode === 'pre-pleating') {
+      const existingNotes = String(ppDraft?.notes || '').trim();
+      const nextNotes = existingNotes && !existingNotes.includes(tag) ? `${existingNotes} · ${tag}` : existingNotes || tag;
       savePrePleatingDraft({
-        qty: 5,
-        foldStyle: 'Travel Box-Fold',
-        notes: `Occasion Page: ${occ.title}`,
+        qty: ppDraft?.qty || 5,
+        foldStyle: ppDraft?.foldStyle || 'Travel Box-Fold',
+        notes: nextNotes,
       });
       navigate('/booking/pre-pleating/step-1');
     } else {
+      const existingNotes = String(drDraft?.notes || '').trim();
+      const nextNotes = existingNotes && !existingNotes.includes(tag) ? `${existingNotes} · ${tag}` : existingNotes || tag;
       saveDrapingDraft({
         service: 'Bridal & Event Draping',
         serviceMode: 'draping',
         eventType: occ.eventType,
         drapeStyle: occ.drapeStyle,
-        notes: `Occasion Page: ${occ.title}`,
+        notes: nextNotes,
       });
       navigate('/booking/draping/step-1');
     }
@@ -146,7 +151,7 @@ export default function OccasionLanding({ occasionKey = 'bridal-muhurtham' }) {
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           {occ.highlights.map((h) => (
             <article key={h.title} className="bg-surface border border-outline rounded-lg p-6 flex flex-col gap-2">
-              <span className="material-symbols-outlined text-primary text-headline-md" aria-hidden="true">verified</span>
+              <span className="material-symbols-outlined text-primary text-headline-md" aria-hidden="true">{h.icon || 'verified'}</span>
               <h2 className="font-headline text-headline-sm text-on-surface">{h.title}</h2>
               <p className="font-body text-body-sm text-on-surface-muted">{h.desc}</p>
             </article>

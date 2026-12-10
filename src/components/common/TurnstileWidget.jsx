@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 
 const SITE_KEY = import.meta.env.VITE_TURNSTILE_SITE_KEY || '';
 
@@ -7,6 +7,7 @@ export default function TurnstileWidget({ onToken, honeypot, onHoneypotChange })
   const widgetIdRef = useRef(null);
   const onTokenRef = useRef(onToken);
   onTokenRef.current = onToken;
+  const [scriptFailed, setScriptFailed] = useState(false);
 
   useEffect(() => {
     if (!SITE_KEY || typeof window === 'undefined') return undefined;
@@ -16,13 +17,20 @@ export default function TurnstileWidget({ onToken, honeypot, onHoneypotChange })
     const renderWidget = () => {
       if (cancelled || !containerRef.current || !window.turnstile) return;
       if (widgetIdRef.current !== null) return;
+      setScriptFailed(false);
       widgetIdRef.current = window.turnstile.render(containerRef.current, {
         sitekey: SITE_KEY,
         theme: 'light',
         callback: (token) => onTokenRef.current?.(token),
         'expired-callback': () => onTokenRef.current?.(''),
-        'error-callback': () => onTokenRef.current?.(''),
+        'error-callback': () => {
+          onTokenRef.current?.('');
+          setScriptFailed(true);
+        },
       });
+    };
+    const handleScriptError = () => {
+      if (!cancelled) setScriptFailed(true);
     };
 
     if (window.turnstile) {
@@ -36,10 +44,12 @@ export default function TurnstileWidget({ onToken, honeypot, onHoneypotChange })
         script.defer = true;
         script.setAttribute('data-turnstile-script', '1');
         script.addEventListener('load', renderWidget, { once: true });
+        script.addEventListener('error', handleScriptError, { once: true });
         document.head.appendChild(script);
         existingScript = script;
       } else {
         existingScript.addEventListener('load', renderWidget, { once: true });
+        existingScript.addEventListener('error', handleScriptError, { once: true });
       }
     }
 
@@ -47,6 +57,7 @@ export default function TurnstileWidget({ onToken, honeypot, onHoneypotChange })
       cancelled = true;
       if (existingScript) {
         existingScript.removeEventListener('load', renderWidget);
+        existingScript.removeEventListener('error', handleScriptError);
       }
       if (widgetIdRef.current !== null && window.turnstile?.remove) {
         try {
@@ -74,10 +85,16 @@ export default function TurnstileWidget({ onToken, honeypot, onHoneypotChange })
       </div>
 
       {SITE_KEY ? (
-        <div ref={containerRef} className="min-h-[65px]" />
+        scriptFailed ? (
+          <div role="status" className="rounded border border-outline bg-surface-container-low px-3.5 py-2.5 text-body-sm text-on-surface-muted">
+            Verification widget could not load on this network. You can still submit your request, or message us on WhatsApp if blocked.
+          </div>
+        ) : (
+          <div ref={containerRef} className="min-h-[65px]" />
+        )
       ) : (
         <div className="flex items-center gap-2 text-body-sm text-on-surface-muted font-body">
-          <span className="material-symbols-outlined text-success text-title-md" aria-hidden="true">verified_user</span>
+          <span className="material-symbols-outlined text-success text-title-md shrink-0" aria-hidden="true">verified_user</span>
           <span>Protected by server-side rate-limiting &amp; spam verification</span>
         </div>
       )}

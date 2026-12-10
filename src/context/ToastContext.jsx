@@ -1,20 +1,41 @@
-import React, { createContext, useContext, useState, useCallback } from 'react';
+import React, { createContext, useContext, useState, useCallback, useRef, useEffect } from 'react';
 
 const ToastContext = createContext(null);
 
 export function ToastProvider({ children }) {
   const [toasts, setToasts] = useState([]);
+  const timersRef = useRef(new Map());
+
+  const dismiss = useCallback((id) => {
+    const t = timersRef.current.get(id);
+    if (t) {
+      clearTimeout(t);
+      timersRef.current.delete(id);
+    }
+    setToasts((prev) => prev.filter((item) => item.id !== id));
+  }, []);
+
+  const scheduleDismiss = useCallback((id, durationMs) => {
+    const existing = timersRef.current.get(id);
+    if (existing) clearTimeout(existing);
+    if (durationMs <= 0) return;
+    const timer = setTimeout(() => dismiss(id), durationMs);
+    timersRef.current.set(id, timer);
+  }, [dismiss]);
 
   const showToast = useCallback((message, variant = 'success') => {
     const id = Date.now() + Math.random();
-    setToasts((prev) => [...prev, { id, message, variant }]);
-    setTimeout(() => {
-      setToasts((prev) => prev.filter((t) => t.id !== id));
-    }, 3000);
-  }, []);
+    const durationMs = variant === 'error' ? 7000 : 3800;
+    setToasts((prev) => [...prev, { id, message, variant, durationMs }]);
+    scheduleDismiss(id, durationMs);
+  }, [scheduleDismiss]);
 
-  const dismiss = useCallback((id) => {
-    setToasts((prev) => prev.filter((t) => t.id !== id));
+  useEffect(() => {
+    const map = timersRef.current;
+    return () => {
+      map.forEach((timer) => clearTimeout(timer));
+      map.clear();
+    };
   }, []);
 
   return (
@@ -23,7 +44,7 @@ export function ToastProvider({ children }) {
       {toasts.length > 0 && (
         <div
           aria-live="polite"
-          className="fixed bottom-[calc(5.5rem+env(safe-area-inset-bottom))] md:bottom-6 right-4 left-4 md:left-auto z-50 flex flex-col gap-2.5 md:max-w-sm pointer-events-none"
+          className="fixed bottom-4 md:bottom-6 right-4 left-4 md:left-auto z-50 flex flex-col gap-2.5 md:max-w-sm pointer-events-none"
         >
           {toasts.map((t) => {
             const styles =
@@ -46,7 +67,17 @@ export function ToastProvider({ children }) {
             return (
               <div
                 key={t.id}
-                role="status"
+                role={t.variant === 'error' ? 'alert' : 'status'}
+                onMouseEnter={() => {
+                  const timer = timersRef.current.get(t.id);
+                  if (timer) clearTimeout(timer);
+                }}
+                onMouseLeave={() => scheduleDismiss(t.id, t.durationMs)}
+                onFocus={() => {
+                  const timer = timersRef.current.get(t.id);
+                  if (timer) clearTimeout(timer);
+                }}
+                onBlur={() => scheduleDismiss(t.id, t.durationMs)}
                 className={`pointer-events-auto flex items-center justify-between gap-3 px-4 py-3 rounded-lg border shadow-md font-body text-body-sm transition-all duration-surface-enter ${styles}`}
               >
                 <div className="flex items-center gap-2.5">

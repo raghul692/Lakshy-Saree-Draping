@@ -50,6 +50,8 @@ export default function LookDetailStudio({
 
   useEffect(() => {
     const onKeyDown = (e) => {
+      const tag = String(e.target?.tagName || '').toLowerCase();
+      if (tag === 'input' || tag === 'textarea' || tag === 'select' || e.target?.isContentEditable) return;
       if (e.key === 'ArrowLeft') stepImage(-1);
       else if (e.key === 'ArrowRight') stepImage(1);
     };
@@ -183,7 +185,7 @@ export default function LookDetailStudio({
                   }}
                   aria-pressed={loupeEnabled}
                   aria-label={loupeEnabled ? 'Disable 2.2x magnifier loupe' : 'Enable 2.2x magnifier loupe'}
-                  className={`min-w-[40px] min-h-[40px] px-3 rounded-full border font-label text-[12px] inline-flex items-center gap-1 shadow-xs transition-colors ${
+                  className={`min-w-[44px] min-h-[44px] px-3 rounded-full border font-label text-[12px] inline-flex items-center gap-1 shadow-xs transition-colors ${
                     loupeEnabled
                       ? 'bg-primary text-on-primary border-antique-gold'
                       : 'bg-surface/90 border-antique-gold/50 text-primary hover:bg-surface'
@@ -198,8 +200,9 @@ export default function LookDetailStudio({
                     setLoupeEnabled(false);
                     setZoomed((z) => !z);
                   }}
+                  aria-pressed={zoomed}
                   aria-label={zoomed ? 'Zoom out image' : 'Zoom in to inspect pleats'}
-                  className="min-w-[40px] min-h-[40px] px-3 rounded-full bg-surface/90 border border-antique-gold/50 text-primary font-label text-[12px] inline-flex items-center gap-1 shadow-xs hover:bg-surface"
+                  className="min-w-[44px] min-h-[44px] px-3 rounded-full bg-surface/90 border border-antique-gold/50 text-primary font-label text-[12px] inline-flex items-center gap-1 shadow-xs hover:bg-surface"
                 >
                   <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
                     {zoomed ? 'zoom_out' : 'zoom_in'}
@@ -214,7 +217,7 @@ export default function LookDetailStudio({
               type="button"
               onClick={() => stepImage(-1)}
               aria-label="Previous saree look"
-              className="absolute left-2.5 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-surface/90 border border-antique-gold/40 text-primary flex items-center justify-center shadow-sm hover:bg-surface"
+              className="absolute left-2.5 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-surface/90 border border-antique-gold/40 text-primary flex items-center justify-center shadow-sm hover:bg-surface"
             >
               <span className="material-symbols-outlined" aria-hidden="true">chevron_left</span>
             </button>
@@ -222,7 +225,7 @@ export default function LookDetailStudio({
               type="button"
               onClick={() => stepImage(1)}
               aria-label="Next saree look"
-              className="absolute right-2.5 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-surface/90 border border-antique-gold/40 text-primary flex items-center justify-center shadow-sm hover:bg-surface"
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-surface/90 border border-antique-gold/40 text-primary flex items-center justify-center shadow-sm hover:bg-surface"
             >
               <span className="material-symbols-outlined" aria-hidden="true">chevron_right</span>
             </button>
@@ -237,6 +240,7 @@ export default function LookDetailStudio({
                   thumbRefs.current[i] = el;
                 }}
                 type="button"
+                aria-current={i === safeIdx ? 'true' : undefined}
                 onClick={() => onSelectIndex(i)}
                 aria-label={`View ${it.title}`}
                 className={`shrink-0 w-14 h-[74px] rounded overflow-hidden border transition-all ${

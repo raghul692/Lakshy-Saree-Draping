@@ -51,13 +51,19 @@ export default function SareeCategoryGrid({ compact = false }) {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex flex-wrap items-end justify-between gap-3 mb-5">
           <div>
-            <p className="font-label text-label-sm uppercase tracking-[0.18em] text-antique-gold-text">
-              Explore by Saree Category
-            </p>
-            {!compact && (
-              <h2 className="font-display text-display-md-mobile md:text-headline-lg text-on-surface mt-0.5">
-                Choose Your Draping Style
+            {compact ? (
+              <h2 className="font-label text-label-sm uppercase tracking-[0.18em] text-antique-gold-text">
+                Explore by Saree Category
               </h2>
+            ) : (
+              <>
+                <p className="font-label text-label-sm uppercase tracking-[0.18em] text-antique-gold-text">
+                  Explore by Saree Category
+                </p>
+                <h2 className="font-display text-display-md-mobile md:text-headline-lg text-on-surface mt-0.5">
+                  Choose Your Draping Style
+                </h2>
+              </>
             )}
           </div>
           <Link

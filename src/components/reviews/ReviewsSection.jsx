@@ -25,14 +25,14 @@ function formatRelativeDate(iso) {
   const days = Math.floor(hrs / 24);
   if (days === 1) return '1 day ago';
   if (days < 30) return `${days} days ago`;
-  return new Date(iso).toLocaleDateString();
+  return new Date(iso).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
 }
 
 function StarRow({ rating, size = 'text-[18px]' }) {
   return (
     <div
       role="img"
-      className="inline-flex items-center gap-0.5 text-[#9C7634]"
+      className="inline-flex items-center gap-0.5 text-antique-gold-text"
       aria-label={`${rating} out of 5 stars`}
     >
       {[1, 2, 3, 4, 5].map((n) => (
@@ -57,6 +57,7 @@ export default function ReviewsSection({ defaultService = 'All', compact = false
   const [starFilter, setStarFilter] = useState(null);
   const [serviceFilter, setServiceFilter] = useState(defaultService);
   const [verifiedOnly, setVerifiedOnly] = useState(false);
+  const [expandedIds, setExpandedIds] = useState({});
   const [activeSlide, setActiveSlide] = useState(0);
   const trackRef = useRef(null);
   const dragRef = useRef({ down: false, startX: 0, scrollLeft: 0 });
@@ -170,8 +171,9 @@ export default function ReviewsSection({ defaultService = 'All', compact = false
                 <button
                   key={row.star}
                   type="button"
+                  aria-pressed={isSelected}
                   onClick={() => setStarFilter((prev) => (prev === row.star ? null : row.star))}
-                  className={`w-full flex items-center gap-3 px-2 py-1 rounded transition-colors text-left ${
+                  className={`w-full min-h-[44px] flex items-center gap-3 px-2 py-1.5 rounded transition-colors text-left ${
                     isSelected ? 'bg-silk-warm ring-1 ring-antique-gold' : 'hover:bg-surface-container-low'
                   }`}
                 >
@@ -197,11 +199,12 @@ export default function ReviewsSection({ defaultService = 'All', compact = false
             <button
               key={cat}
               type="button"
+              aria-pressed={serviceFilter === cat}
               onClick={() => setServiceFilter(cat)}
               className={
                 serviceFilter === cat
-                  ? 'min-h-[40px] px-4 rounded-full bg-primary text-on-primary font-label text-label-sm'
-                  : 'min-h-[40px] px-4 rounded-full bg-surface border border-outline text-on-surface-muted font-label text-label-sm hover:border-antique-gold'
+                  ? 'min-h-[44px] px-4 rounded-full bg-primary text-on-primary font-label text-label-sm'
+                  : 'min-h-[44px] px-4 rounded-full bg-surface border border-outline text-on-surface-muted font-label text-label-sm hover:border-antique-gold'
               }
             >
               {cat}
@@ -209,11 +212,12 @@ export default function ReviewsSection({ defaultService = 'All', compact = false
           ))}
           <button
             type="button"
+            aria-pressed={verifiedOnly}
             onClick={() => setVerifiedOnly((v) => !v)}
             className={
               verifiedOnly
-                ? 'min-h-[40px] px-4 rounded-full bg-success text-on-success font-label text-label-sm inline-flex items-center gap-1.5'
-                : 'min-h-[40px] px-4 rounded-full bg-surface border border-outline text-on-surface-muted font-label text-label-sm hover:border-success inline-flex items-center gap-1.5'
+                ? 'min-h-[44px] px-4 rounded-full bg-success text-on-success font-label text-label-sm inline-flex items-center gap-1.5'
+                : 'min-h-[44px] px-4 rounded-full bg-surface border border-outline text-on-surface-muted font-label text-label-sm hover:border-success inline-flex items-center gap-1.5'
             }
           >
             <span className="material-symbols-outlined text-[16px]" aria-hidden="true">verified_user</span>
@@ -223,7 +227,7 @@ export default function ReviewsSection({ defaultService = 'All', compact = false
             <button
               type="button"
               onClick={() => setStarFilter(null)}
-              className="min-h-[40px] px-3 rounded-full border border-antique-gold text-primary font-label text-label-sm"
+              className="min-h-[44px] px-3 rounded-full border border-antique-gold text-primary font-label text-label-sm"
             >
               Clear {starFilter}★ Filter ×
             </button>
@@ -245,7 +249,7 @@ export default function ReviewsSection({ defaultService = 'All', compact = false
                 setServiceFilter('All');
                 setVerifiedOnly(false);
               }}
-              className="min-h-[40px] px-4 rounded border border-outline-strong text-primary font-label text-label-sm"
+              className="min-h-[44px] px-4 rounded border border-outline-strong text-primary font-label text-label-sm"
             >
               Reset Filters
             </button>
@@ -253,6 +257,8 @@ export default function ReviewsSection({ defaultService = 'All', compact = false
         ) : (() => {
           const renderCard = (rev, key, isMarquee) => {
             const isHelpful = helpfulIds.includes(rev.id);
+            const isExpanded = Boolean(expandedIds[rev.id]);
+            const isLong = String(rev.review_text || '').length > 180 || String(rev.owner_reply || '').length > 110;
             const initial = (rev.name || 'L').trim().charAt(0).toUpperCase();
             return (
               <article
@@ -289,7 +295,7 @@ export default function ReviewsSection({ defaultService = 'All', compact = false
                     </h3>
                   </div>
 
-                  <p className="font-body text-body-md text-on-surface-muted text-pretty line-clamp-4">
+                  <p className={`font-body text-body-md text-on-surface-muted text-pretty ${isExpanded ? '' : 'line-clamp-4'}`}>
                     {rev.review_text}
                   </p>
 
@@ -298,8 +304,19 @@ export default function ReviewsSection({ defaultService = 'All', compact = false
                       <span className="font-label text-[10px] uppercase tracking-wider text-antique-gold-text block">
                         Reply from Mrs. Poonguzhali
                       </span>
-                      <p className="font-body text-on-surface line-clamp-2">{rev.owner_reply}</p>
+                      <p className={`font-body text-on-surface ${isExpanded ? '' : 'line-clamp-2'}`}>{rev.owner_reply}</p>
                     </div>
+                  )}
+
+                  {isLong && (
+                    <button
+                      type="button"
+                      aria-expanded={isExpanded}
+                      onClick={() => setExpandedIds((prev) => ({ ...prev, [rev.id]: !prev[rev.id] }))}
+                      className="self-start min-h-[44px] -my-2 font-label text-label-sm text-primary hover:underline"
+                    >
+                      {isExpanded ? 'Show less' : 'Read full review'}
+                    </button>
                   )}
                 </div>
 
@@ -320,8 +337,10 @@ export default function ReviewsSection({ defaultService = 'All', compact = false
                   </div>
                   <button
                     type="button"
+                    aria-pressed={isHelpful}
+                    aria-label={`Mark review by ${rev.name} as helpful (${rev.helpful_count || 0})`}
                     onClick={() => toggleHelpful(rev.id)}
-                    className={`min-h-[36px] px-3 rounded-full border font-label text-[12px] inline-flex items-center gap-1 shrink-0 transition-colors ${
+                    className={`min-h-[44px] px-3 rounded-full border font-label text-[12px] inline-flex items-center gap-1 shrink-0 transition-colors ${
                       isHelpful
                         ? 'bg-primary text-on-primary border-primary'
                         : 'bg-surface border-outline-strong text-on-surface-muted hover:border-antique-gold hover:text-primary'
@@ -508,17 +527,19 @@ export default function ReviewsSection({ defaultService = 'All', compact = false
           <div>
             <span className="font-label text-label-md text-on-surface block mb-1.5">Your Rating *</span>
             <div className="flex items-center gap-2">
-              <div className="flex items-center gap-1" onMouseLeave={() => setHoverRating(0)}>
+              <div role="radiogroup" aria-label="Star rating" className="flex items-center gap-1" onMouseLeave={() => setHoverRating(0)}>
                 {[1, 2, 3, 4, 5].map((star) => {
                   const active = star <= (hoverRating || rating);
                   return (
                     <button
                       key={star}
                       type="button"
+                      role="radio"
+                      aria-checked={rating === star}
                       onMouseEnter={() => setHoverRating(star)}
                       onClick={() => setRating(star)}
                       aria-label={`Rate ${star} stars`}
-                      className="min-w-[44px] min-h-[44px] inline-flex items-center justify-center text-[#9C7634] transition-transform hover:scale-110"
+                      className="min-w-[44px] min-h-[44px] inline-flex items-center justify-center text-antique-gold-text transition-transform hover:scale-110"
                     >
                           <span
                             className="material-symbols-outlined text-[28px]"

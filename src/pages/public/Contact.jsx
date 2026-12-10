@@ -1,11 +1,13 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import PublicLayout from '../../components/layout/PublicLayout';
+import Breadcrumb from '../../components/common/Breadcrumb';
 import usePageMeta from '../../hooks/usePageMeta';
 import { useToast } from '../../context/ToastContext';
 import { useSiteConfig } from '../../context/SiteConfigContext';
 import { trackEvent, trackFirstPartyEvent } from '../../lib/analytics';
 import { getSupabase, isSupabaseConfigured } from '../../lib/supabaseClient';
+import { buildMapsSearchUrl, focusFieldById } from '../../lib/validation';
 
 export default function Contact() {
   const { settings } = useSiteConfig();
@@ -17,27 +19,40 @@ export default function Contact() {
   const [phone, setPhone] = useState('');
   const [message, setMessage] = useState('');
   const [formErr, setFormErr] = useState('');
+  const [fieldErrors, setFieldErrors] = useState({ name: false, phone: false, message: false });
   const [submitting, setSubmitting] = useState(false);
   const navigate = useNavigate();
   const { showToast } = useToast();
+
+  const displayPhone = settings.studio_phone || '8946092718';
+  const telDigits = String(displayPhone).replace(/\D/g, '') || '8946092718';
+  const waNum = String(settings.studio_whatsapp || '918946092718').replace(/\D/g, '') || '918946092718';
+  const studioAddress =
+    settings.studio_address || 'No. 38, 7th Street, West Anna Nagar, Narayanapuram, Pallikaranai, Chennai - 600100';
+  const mapsUrl = buildMapsSearchUrl(studioAddress);
+  const embedMapUrl = `https://maps.google.com/maps?q=${encodeURIComponent(studioAddress)}&z=15&output=embed`;
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (submitting) return;
     const rawDigits = phone.replace(/\D/g, '');
     const digits = rawDigits.length === 12 && rawDigits.startsWith('91') ? rawDigits.slice(2) : rawDigits;
-    if (name.trim().length < 2) {
-      setFormErr('Please enter your name.');
+    const nameBad = name.trim().length < 2;
+    const phoneBad = !/^[6-9]\d{9}$/.test(digits);
+    const msgBad = message.trim().length < 5;
+    if (nameBad || phoneBad || msgBad) {
+      setFieldErrors({ name: nameBad, phone: phoneBad, message: msgBad });
+      setFormErr(
+        nameBad
+          ? 'Please enter your name (at least 2 characters).'
+          : phoneBad
+          ? 'Please enter a valid 10-digit Indian mobile number.'
+          : 'Please enter your enquiry message (at least 5 characters).'
+      );
+      focusFieldById(nameBad ? 'contact-name' : phoneBad ? 'contact-phone' : 'contact-message');
       return;
     }
-    if (!/^[6-9]\d{9}$/.test(digits)) {
-      setFormErr('Please enter a valid 10-digit Indian mobile number.');
-      return;
-    }
-    if (message.trim().length < 5) {
-      setFormErr('Please enter your enquiry message (at least 5 characters).');
-      return;
-    }
+    setFieldErrors({ name: false, phone: false, message: false });
     setFormErr('');
     setSubmitting(true);
 
@@ -71,15 +86,16 @@ export default function Contact() {
     } catch (err) {
       setSubmitting(false);
       const msg = err?.message || 'Could not send enquiry right now.';
+      setFormErr(`${msg} Your message below has been preserved — please retry or message us directly on WhatsApp.`);
       showToast(msg, 'error');
-      navigate('/enquiry-result?status=error&code=network');
     }
   };
 
   return (
-    <PublicLayout>
+    <PublicLayout showMobileCta>
       <div className="py-12 md:py-16">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col gap-6">
+          <Breadcrumb items={[{ label: 'Home', to: '/' }, { label: 'Contact' }]} />
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10">
           <div className="lg:col-span-5 flex flex-col gap-6">
             <div>
@@ -101,8 +117,8 @@ export default function Contact() {
                   <div className="min-w-0 flex-1 break-words">
                     <h2 className="font-label text-label-md uppercase text-on-surface-muted">Phone &amp; WhatsApp</h2>
                     <p className="font-mono text-mono-md text-on-surface tabular-nums mt-0.5">
-                      <a href={`tel:+91${String(settings.studio_phone || '8946092718').replace(/\D/g, '')}`} className="hover:text-primary hover:underline">
-                        {settings.studio_phone || '8946092718'}
+                      <a href={`tel:+91${telDigits}`} className="hover:text-primary hover:underline">
+                        {displayPhone}
                       </a>
                     </p>
                   </div>
@@ -114,10 +130,10 @@ export default function Contact() {
                   <div className="min-w-0 flex-1 break-words">
                     <h2 className="font-label text-label-md uppercase text-on-surface-muted">Studio Address &amp; Map</h2>
                     <p className="font-body text-body-md text-on-surface mt-0.5">
-                      {settings.studio_address || 'No. 38, 7th Street, West Anna Nagar, Narayanapuram, Pallikaranai, Chennai - 600100'}
+                      {studioAddress}
                     </p>
                     <a
-                      href="https://www.google.com/maps/search/?api=1&query=No.+38,+7th+Street,+West+Anna+Nagar,+Narayanapuram,+Pallikaranai,+Chennai+600100"
+                      href={mapsUrl}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="inline-flex items-center min-h-[44px] font-label text-label-sm text-primary hover:underline mt-0.5"
@@ -143,18 +159,18 @@ export default function Contact() {
               <div className="rounded overflow-hidden border border-outline bg-surface-container">
                 <iframe
                   title="Lakshy Saree Draping Studio Map — Pallikaranai, Chennai"
-                  src="https://maps.google.com/maps?q=No.+38,+7th+Street,+West+Anna+Nagar,+Narayanapuram,+Pallikaranai,+Chennai+600100&z=15&output=embed"
+                  src={embedMapUrl}
                   className="w-full h-44 border-0"
                   loading="lazy"
                   referrerPolicy="no-referrer-when-downgrade"
                 />
-                <div className="px-3 py-2 border-t border-outline bg-surface flex items-center justify-between gap-2">
+                <div className="px-3 py-1.5 border-t border-outline bg-surface flex items-center justify-between gap-2">
                   <span className="font-mono text-body-sm text-on-surface-muted truncate">Pallikaranai, Chennai - 600100</span>
                   <a
-                    href="https://www.google.com/maps/search/?api=1&query=No.+38,+7th+Street,+West+Anna+Nagar,+Narayanapuram,+Pallikaranai,+Chennai+600100"
+                    href={mapsUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="font-label text-label-sm text-primary hover:underline shrink-0"
+                    className="min-h-[44px] inline-flex items-center font-label text-label-sm text-primary hover:underline shrink-0"
                   >
                     Open in Google Maps
                   </a>
@@ -163,7 +179,7 @@ export default function Contact() {
 
               <div className="pt-3 border-t border-outline flex flex-col gap-3">
                 <a
-                  href="https://wa.me/918946092718?text=Hello%20Lakshy%20Saree%20Draping%2C%20I%20have%20an%20enquiry."
+                  href={`https://wa.me/${waNum}?text=Hello%20Lakshy%20Saree%20Draping%2C%20I%20have%20an%20enquiry.`}
                   target="_blank"
                   rel="noopener noreferrer"
                   onClick={() => trackEvent('whatsapp_cta_click', { source_page: 'contact' })}
@@ -173,11 +189,11 @@ export default function Contact() {
                   <span>Message on WhatsApp</span>
                 </a>
                 <a
-                  href="tel:+918946092718"
+                  href={`tel:+91${telDigits}`}
                   className="min-h-[44px] w-full inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded border border-outline-strong bg-surface text-primary font-label text-label-lg hover:bg-surface-container"
                 >
                   <span className="material-symbols-outlined text-title-md shrink-0" aria-hidden="true">call</span>
-                  <span>Call 8946092718</span>
+                  <span>Call {displayPhone}</span>
                 </a>
               </div>
             </div>
@@ -188,54 +204,81 @@ export default function Contact() {
             <p className="font-body text-body-sm text-on-surface-muted mb-6">
               For service bookings, please use our dedicated{' '}
               <Link to="/booking/pre-pleating/step-1" className="text-primary underline">Pre-Pleating</Link> or{' '}
-              <Link to="/booking/draping" className="text-primary underline">Bridal &amp; Event Draping</Link> forms.
+              <Link to="/booking/draping/step-1" className="text-primary underline">Bridal &amp; Event Draping</Link> forms.
             </p>
 
             <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-5">
               {formErr && (
-                <div role="alert" className="bg-error-container border border-error rounded-lg p-3.5 text-body-sm text-on-error-container">
+                <div id="contact-form-err" role="alert" className="bg-error-container border border-error rounded-lg p-3.5 text-body-sm text-on-error-container">
                   {formErr}
                 </div>
               )}
               <label className="flex flex-col gap-1.5">
                 <span className="font-label text-label-md text-on-surface">Your Name *</span>
                 <input
+                  id="contact-name"
                   type="text"
                   required
                   autoComplete="name"
+                  aria-invalid={fieldErrors.name ? 'true' : undefined}
+                  aria-describedby={formErr ? 'contact-form-err' : undefined}
                   value={name}
-                  onChange={(e) => setName(e.target.value)}
+                  onChange={(e) => {
+                    setName(e.target.value);
+                    if (fieldErrors.name) {
+                      setFieldErrors((p) => ({ ...p, name: false }));
+                      setFormErr('');
+                    }
+                  }}
                   placeholder="e.g., Priya Sundar"
                   className="w-full min-h-[44px] px-3.5 py-2.5 rounded bg-surface border border-outline-strong text-on-surface font-body text-body-md focus:border-primary focus:ring-1 focus:ring-primary"
                 />
               </label>
 
-              <label className="flex flex-col gap-1.5">
-                <span className="font-label text-label-md text-on-surface">Mobile Number *</span>
+              <div className="flex flex-col gap-1.5">
+                <label htmlFor="contact-phone" className="font-label text-label-md text-on-surface">Mobile Number *</label>
                 <div className="flex items-center">
                   <span className="inline-flex items-center min-h-[44px] px-3 rounded-l border border-r-0 border-outline-strong bg-surface-container text-on-surface font-mono text-mono-md">
                     +91
                   </span>
                   <input
+                    id="contact-phone"
                     type="tel"
                     inputMode="tel"
                     autoComplete="tel"
                     required
+                    aria-invalid={fieldErrors.phone ? 'true' : undefined}
+                    aria-describedby={formErr ? 'contact-form-err' : undefined}
                     value={phone}
-                    onChange={(e) => setPhone(e.target.value)}
+                    onChange={(e) => {
+                      setPhone(e.target.value);
+                      if (fieldErrors.phone) {
+                        setFieldErrors((p) => ({ ...p, phone: false }));
+                        setFormErr('');
+                      }
+                    }}
                     placeholder="e.g., 98765 43210"
                     className="w-full min-h-[44px] px-3.5 py-2.5 rounded-r bg-surface border border-outline-strong text-on-surface font-mono text-mono-md focus:border-primary focus:ring-1 focus:ring-primary"
                   />
                 </div>
-              </label>
+              </div>
 
               <label className="flex flex-col gap-1.5">
                 <span className="font-label text-label-md text-on-surface">Message *</span>
                 <textarea
+                  id="contact-message"
                   rows={4}
                   required
+                  aria-invalid={fieldErrors.message ? 'true' : undefined}
+                  aria-describedby={formErr ? 'contact-form-err' : undefined}
                   value={message}
-                  onChange={(e) => setMessage(e.target.value)}
+                  onChange={(e) => {
+                    setMessage(e.target.value);
+                    if (fieldErrors.message) {
+                      setFieldErrors((p) => ({ ...p, message: false }));
+                      setFormErr('');
+                    }
+                  }}
                   placeholder="Share your event date, saree count, or question..."
                   className="w-full px-3.5 py-2.5 rounded bg-surface border border-outline-strong text-on-surface font-body text-body-md focus:border-primary focus:ring-1 focus:ring-primary"
                 />

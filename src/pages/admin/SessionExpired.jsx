@@ -9,10 +9,10 @@ export default function SessionExpired() {
       </a>
       <header className="bg-surface border-b border-outline">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
-          <Link to="/" className="font-display text-headline-md text-primary">
+          <Link to="/" className="min-h-[44px] inline-flex items-center font-display text-headline-md text-primary">
             Lakshy Saree Draping · Admin
           </Link>
-          <Link to="/admin/login" className="font-label text-label-md text-primary hover:underline">
+          <Link to="/admin/login" className="min-h-[44px] inline-flex items-center font-label text-label-md text-primary hover:underline">
             Admin Sign In
           </Link>
         </div>

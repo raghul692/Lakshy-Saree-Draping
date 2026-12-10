@@ -1,12 +1,13 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import PublicLayout from '../../components/layout/PublicLayout';
+import Breadcrumb from '../../components/common/Breadcrumb';
 import SkeletonLoader from '../../components/loaders/SkeletonLoader';
 import { getSupabase, isSupabaseConfigured } from '../../lib/supabaseClient';
 import { useBooking } from '../../context/BookingContext';
 import { useSiteConfig } from '../../context/SiteConfigContext';
 import { useToast } from '../../context/ToastContext';
-import { safeDecodeURIComponent } from '../../lib/validation';
+import { formatDisplayDateIST, formatDisplayTime, safeDecodeURIComponent } from '../../lib/validation';
 import usePageMeta from '../../hooks/usePageMeta';
 
 const PREP_CHECKLIST = [
@@ -104,8 +105,9 @@ export default function ShareBookingPass() {
   };
 
   return (
-    <PublicLayout>
+    <PublicLayout showMobileCta>
       <section className="py-12 md:py-16 px-4 sm:px-6 max-w-3xl mx-auto flex flex-col gap-6">
+        <Breadcrumb items={[{ label: 'Home', to: '/' }, { label: 'Track Booking', to: '/track-booking' }, { label: cleanRef || 'Bridal Pass' }]} />
         <div className="text-center flex flex-col gap-2">
           <span className="font-label text-label-md uppercase tracking-[0.2em] text-antique-gold-text">
             Read-Only Family &amp; MUA Pass
@@ -173,8 +175,8 @@ export default function ShareBookingPass() {
                 <div>
                   <span className="font-label text-label-sm uppercase text-on-surface-muted block">Scheduled Date &amp; Time</span>
                   <p className="font-mono text-title-md text-primary tabular-nums">
-                    {passData.requested_date || 'To be confirmed'}
-                    {passData.time_slot ? ` · ${passData.time_slot}` : ''}
+                    {formatDisplayDateIST(passData.requested_date)}
+                    {passData.time_slot ? ` · ${formatDisplayTime(passData.time_slot)}` : ''}
                   </p>
                 </div>
                 <div>
@@ -201,8 +203,8 @@ export default function ShareBookingPass() {
                         <div>
                           <p className="font-title text-body-md text-on-surface">{s.session_label}</p>
                           <p className="font-mono text-[12px] text-on-surface-muted tabular-nums">
-                            {s.session_date} · {s.start_time}–{s.end_time}
-                            {s.muhurtham_time ? ` · Muhurtham ${s.muhurtham_time}` : ''}
+                            {formatDisplayDateIST(s.session_date)} · {formatDisplayTime(s.start_time)}–{formatDisplayTime(s.end_time)}
+                            {s.muhurtham_time ? ` · Muhurtham ${formatDisplayTime(s.muhurtham_time)}` : ''}
                           </p>
                           {s.venue_name && <p className="font-body text-[12px] text-on-surface-muted">{s.venue_name}</p>}
                         </div>
@@ -233,7 +235,7 @@ export default function ShareBookingPass() {
                 <button
                   type="button"
                   onClick={handleCopyLink}
-                  className="min-h-[42px] px-4 rounded border border-antique-gold bg-surface text-primary font-label text-label-md inline-flex items-center gap-2 hover:bg-silk-warm"
+                  className="min-h-[44px] px-4 rounded border border-antique-gold bg-surface text-primary font-label text-label-md inline-flex items-center gap-2 hover:bg-silk-warm"
                 >
                   <span className="material-symbols-outlined text-[18px]" aria-hidden="true">content_copy</span>
                   <span>Copy Pass Link</span>
@@ -242,7 +244,7 @@ export default function ShareBookingPass() {
                   href={waPassHref}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="min-h-[42px] px-4 rounded bg-success text-on-success font-label text-label-md inline-flex items-center gap-2 hover:opacity-90"
+                  className="min-h-[44px] px-4 rounded bg-success text-on-success font-label text-label-md inline-flex items-center gap-2 hover:opacity-90"
                 >
                   <span className="material-symbols-outlined text-[18px]" aria-hidden="true">chat</span>
                   <span>Share Pass on WhatsApp</span>

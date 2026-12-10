@@ -8,12 +8,36 @@ import usePageMeta from '../../hooks/usePageMeta';
 
 export default function GuideArticle() {
   const { slug } = useParams();
-  const guide = BRIDAL_GUIDES.find((g) => g.slug === slug) || BRIDAL_GUIDES[0];
+  const guide = BRIDAL_GUIDES.find((g) => g.slug === slug) || null;
 
   usePageMeta({
-    title: `${guide.title} | Lakshy Saree Draping`,
-    description: guide.summary,
+    title: guide ? `${guide.title} | Lakshy Saree Draping` : 'Bridal Guide Not Found | Lakshy Saree Draping',
+    description: guide ? guide.summary : 'Explore curated South Indian bridal saree care and styling guides.',
   });
+
+  if (!guide) {
+    return (
+      <PublicLayout showMobileCta>
+        <div className="py-16 px-4 sm:px-6 lg:px-8 max-w-3xl mx-auto flex flex-col gap-6">
+          <Breadcrumb items={[{ label: 'Home', to: '/' }, { label: 'Bridal Guides', to: '/guides' }, { label: 'Not Found' }]} />
+          <div className="bg-surface border border-outline rounded-lg p-8 text-center flex flex-col items-center gap-4">
+            <h1 className="font-display text-display-md-mobile md:text-display-md text-on-surface">
+              We Could Not Find That Guide
+            </h1>
+            <p className="font-body text-body-md text-on-surface-muted max-w-md">
+              This bridal guide link may have been updated. Browse all care and Muhurtham guides below.
+            </p>
+            <Link
+              to="/guides"
+              className="min-h-[44px] px-6 inline-flex items-center justify-center rounded bg-primary text-on-primary font-label text-label-md hover:bg-secondary"
+            >
+              Browse All Bridal Guides
+            </Link>
+          </div>
+        </div>
+      </PublicLayout>
+    );
+  }
 
   return (
     <PublicLayout showMobileCta>
@@ -35,12 +59,12 @@ export default function GuideArticle() {
               </span>
               <h2 className="font-headline text-headline-sm text-on-surface mt-1">{guide.category}</h2>
             </div>
-            <nav aria-label="Guide sections" className="flex flex-col gap-2">
+            <nav aria-label="Guide sections" className="flex flex-col gap-1">
               {guide.sections.map((sec) => (
                 <a
                   key={sec.id}
                   href={`#${sec.id}`}
-                  className="font-body text-body-sm text-on-surface-muted hover:text-primary transition-colors"
+                  className="min-h-[44px] inline-flex items-center font-body text-body-sm text-on-surface-muted hover:text-primary transition-colors"
                 >
                   {sec.heading}
                 </a>
@@ -49,13 +73,13 @@ export default function GuideArticle() {
             <div className="pt-3 border-t border-outline flex flex-col gap-2">
               <Link
                 to="/booking/pre-pleating/step-1"
-                className="min-h-[42px] px-4 rounded bg-primary text-on-primary font-label text-label-md inline-flex items-center justify-center hover:bg-secondary"
+                className="min-h-[44px] px-4 rounded bg-primary text-on-primary font-label text-label-md inline-flex items-center justify-center hover:bg-secondary"
               >
                 Book Pre-Pleating
               </Link>
               <Link
                 to="/booking/draping/step-1"
-                className="min-h-[42px] px-4 rounded border border-antique-gold bg-silk-warm text-primary font-label text-label-md inline-flex items-center justify-center hover:bg-gold-container/50"
+                className="min-h-[44px] px-4 rounded border border-antique-gold bg-silk-warm text-primary font-label text-label-md inline-flex items-center justify-center hover:bg-gold-container/50"
               >
                 Book Bridal Draping
               </Link>
@@ -86,10 +110,10 @@ export default function GuideArticle() {
               ))}
 
               <div className="pt-4 border-t border-outline flex items-center justify-between gap-3">
-                <Link to="/guides" className="font-label text-label-md text-primary hover:underline">
+                <Link to="/guides" className="min-h-[44px] inline-flex items-center font-label text-label-md text-primary hover:underline">
                   ← All Bridal Guides
                 </Link>
-                <Link to="/services" className="font-label text-label-md text-primary hover:underline">
+                <Link to="/services" className="min-h-[44px] inline-flex items-center font-label text-label-md text-primary hover:underline">
                   Compare Services →
                 </Link>
               </div>

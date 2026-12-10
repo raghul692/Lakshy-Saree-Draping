@@ -1,8 +1,13 @@
 import React from 'react';
 import PublicLayout from '../../components/layout/PublicLayout';
 import Breadcrumb from '../../components/common/Breadcrumb';
+import usePageMeta from '../../hooks/usePageMeta';
 
 export default function TermsConditions() {
+  usePageMeta({
+    title: 'Terms & Conditions | Lakshy Saree Draping',
+    description: 'Terms and conditions for Lakshy Saree Draping pre-pleating and bridal draping bookings.',
+  });
   return (
     <PublicLayout>
       <div className="py-12 md:py-16">

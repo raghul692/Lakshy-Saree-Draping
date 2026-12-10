@@ -144,10 +144,31 @@ export default function JourneyScrollytelling({ steps = [] }) {
             </div>
           </div>
 
+          {/* Mobile Compact Visual + Draping-Time Meter (<768px) */}
+          <div className="md:hidden flex flex-col gap-3">
+            <div className="relative aspect-[16/10] w-full rounded-lg overflow-hidden border border-antique-gold/50 bg-surface-container">
+              <BoutiqueImage
+                src={activeMedia.src}
+                alt={activeMedia.alt}
+                className="w-full h-full object-cover"
+                loading="lazy"
+              />
+              <div className="absolute bottom-2.5 left-2.5 right-2.5 bg-plum-deep/90 backdrop-blur-xs border border-antique-gold/50 rounded-md px-3 py-2 text-on-primary flex items-center justify-between gap-2">
+                <span className="font-label text-[10px] uppercase tracking-[0.14em] text-antique-gold">
+                  Stage 0{activeIndex + 1} · {activeMedia.timeTag}
+                </span>
+                <span className="font-mono text-body-sm text-gold-container tabular-nums font-semibold">
+                  45 min → {activeMedia.timeMins} min
+                </span>
+              </div>
+            </div>
+          </div>
+
           {/* Right Stage Cards */}
           <div className="md:col-span-6 flex flex-col gap-5 md:gap-8">
             {(steps || []).map((s, idx) => {
               const isActive = idx === activeIndex;
+              const stageMedia = STAGE_MEDIA[idx] || STAGE_MEDIA[0];
               return (
                 <button
                   key={s.num}
@@ -161,8 +182,11 @@ export default function JourneyScrollytelling({ steps = [] }) {
                       : 'bg-background border-outline-strong hover:border-antique-gold/60'
                   }`}
                 >
-                  <div className="w-full flex items-center justify-between">
+                  <div className="w-full flex items-center justify-between gap-2">
                     <span className="font-mono text-title-md text-antique-gold-text">{s.num}</span>
+                    <span className="md:hidden font-mono text-[11px] text-primary bg-surface px-2 py-0.5 rounded-full border border-antique-gold/40 tabular-nums">
+                      {stageMedia.timeTag}
+                    </span>
                     <span className="material-symbols-outlined text-primary" aria-hidden="true">
                       {s.icon}
                     </span>

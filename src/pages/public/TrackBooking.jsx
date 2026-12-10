@@ -1,10 +1,13 @@
 import React, { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import PublicLayout from '../../components/layout/PublicLayout';
+import Breadcrumb from '../../components/common/Breadcrumb';
 import SkeletonLoader from '../../components/loaders/SkeletonLoader';
 import BookingCsatWidget from '../../components/booking/BookingCsatWidget';
 import { getSupabase, isSupabaseConfigured } from '../../lib/supabaseClient';
 import { useBooking } from '../../context/BookingContext';
+import { useSiteConfig } from '../../context/SiteConfigContext';
+import { formatDisplayDateIST, formatDisplayTime, parseInrAmount } from '../../lib/validation';
 import usePageMeta from '../../hooks/usePageMeta';
 
 const STAGES = [
@@ -30,6 +33,8 @@ export default function TrackBooking() {
 
   const [searchParams] = useSearchParams();
   const { bookings } = useBooking();
+  const { settings } = useSiteConfig();
+  const waNum = String(settings.studio_whatsapp || '918946092718').replace(/\D/g, '') || '918946092718';
   const [refInput, setRefInput] = useState(searchParams.get('ref') || '');
   const [phoneInput, setPhoneInput] = useState('');
   const [loading, setLoading] = useState(false);
@@ -40,8 +45,8 @@ export default function TrackBooking() {
     e.preventDefault();
     const cleanRef = refInput.trim().toUpperCase();
     const cleanDigits = phoneInput.replace(/\D/g, '').slice(-10);
-    if (!cleanRef || cleanDigits.length < 7) {
-      setError('Please enter your Booking Reference (e.g., LSD-2026-0042) and registered 10-digit mobile number.');
+    if (!cleanRef || cleanDigits.length < 8) {
+      setError('Please enter your Booking Reference (e.g., LSD-2026-0042) and registered mobile number (8 to 15 digits).');
       setResult(null);
       return;
     }
@@ -100,10 +105,18 @@ export default function TrackBooking() {
   };
 
   const activeIdx = result ? getStageIndex(result.status) : 0;
+  const statusLower = String(result?.status || '').toLowerCase();
+  const isTerminalNotice =
+    statusLower.includes('cancel') ||
+    statusLower.includes('reject') ||
+    statusLower.includes('reschedule') ||
+    Boolean(result?.archived);
+  const quotedInr = parseInrAmount(result?.quoted_amount);
 
   return (
-    <PublicLayout>
+    <PublicLayout showMobileCta>
       <section className="py-12 md:py-16 px-4 sm:px-6 lg:px-8 max-w-4xl mx-auto flex flex-col gap-8">
+        <Breadcrumb items={[{ label: 'Home', to: '/' }, { label: 'Track Booking' }]} />
         <div className="text-center max-w-2xl mx-auto flex flex-col gap-3">
           <p className="font-label text-label-md uppercase tracking-[0.2em] text-antique-gold-text">
             Live Concierge Tracker
@@ -190,19 +203,19 @@ export default function TrackBooking() {
               </div>
               <div>
                 <span className="font-label text-label-sm uppercase text-on-surface-muted block">Requested Date</span>
-                <p className="font-mono text-mono-md text-on-surface">
-                  {result.requested_date || 'To be confirmed'}
-                  {result.time_slot ? ` · ${result.time_slot}` : ''}
+                <p className="font-mono text-mono-md text-on-surface tabular-nums">
+                  {formatDisplayDateIST(result.requested_date)}
+                  {result.time_slot ? ` · ${formatDisplayTime(result.time_slot)}` : ''}
                 </p>
               </div>
               <div>
                 <span className="font-label text-label-sm uppercase text-on-surface-muted block">
-                  {result.quoted_amount ? 'Quoted & Balance' : 'Submitted'}
+                  {quotedInr > 0 ? 'Quoted & Balance' : 'Submitted'}
                 </span>
                 <p className="font-mono text-mono-md text-on-surface tabular-nums">
-                  {result.quoted_amount
-                    ? `₹${Number(String(result.quoted_amount).replace(/\D/g, '') || 0).toLocaleString('en-IN')}${typeof result.balance_due === 'number' ? ` · Bal ₹${result.balance_due.toLocaleString('en-IN')}` : ''}`
-                    : result.submitted_at}
+                  {quotedInr > 0
+                    ? `₹${quotedInr.toLocaleString('en-IN')}${typeof result.balance_due === 'number' ? ` · Bal ₹${result.balance_due.toLocaleString('en-IN')}` : ''}`
+                    : formatDisplayDateIST(result.submitted_at, result.submitted_at || 'Recorded')}
                 </p>
               </div>
             </div>
@@ -229,7 +242,35 @@ export default function TrackBooking() {
               </div>
             )}
 
-            <ol aria-label="Booking progress timeline" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            {isTerminalNotice ? (
+              <div
+                role="status"
+                className={`rounded-lg border p-5 flex items-start gap-3 ${
+                  statusLower.includes('reschedule')
+                    ? 'bg-warning-container border-warning text-on-warning-container'
+                    : 'bg-error-container border-error text-on-error-container'
+                }`}
+              >
+                <span className="material-symbols-outlined shrink-0 mt-0.5" aria-hidden="true">
+                  {statusLower.includes('reschedule') ? 'edit_calendar' : 'event_busy'}
+                </span>
+                <div className="flex flex-col gap-1">
+                  <h2 className="font-headline text-headline-sm">
+                    {statusLower.includes('reschedule')
+                      ? 'Reschedule Requested'
+                      : result.archived
+                      ? 'Archived Booking Record'
+                      : `Booking ${result.status}`}
+                  </h2>
+                  <p className="font-body text-body-sm">
+                    {statusLower.includes('reschedule')
+                      ? 'Our team is checking alternate slots for your updated date. Message us on WhatsApp if you have a preferred Muhurtham window.'
+                      : 'This request is no longer active on the live schedule. Need to book a new date or restore this enquiry? Reach Mrs. Poonguzhali on WhatsApp.'}
+                  </p>
+                </div>
+              </div>
+            ) : (
+              <ol aria-label="Booking progress timeline" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
               {STAGES.map((stage, idx) => {
                 const done = idx <= activeIdx;
                 const current = idx === activeIdx;
@@ -262,6 +303,7 @@ export default function TrackBooking() {
                 );
               })}
             </ol>
+            )}
 
             <div className="pt-2 border-t border-outline flex flex-wrap items-center justify-between gap-3">
               <p className="font-body text-body-sm text-on-surface-muted">
@@ -276,7 +318,7 @@ export default function TrackBooking() {
                   <span>Share Bridal Pass</span>
                 </Link>
                 <a
-                  href={`https://wa.me/918946092718?text=${encodeURIComponent(`Hello Lakshy Saree Draping, I am checking on my booking ${result.ref}.`)}`}
+                  href={`https://wa.me/${waNum}?text=${encodeURIComponent(`Hello Lakshy Saree Draping, I am checking on my booking ${result.ref}.`)}`}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="min-h-[44px] px-4 py-2 inline-flex items-center gap-2 rounded bg-success text-on-success font-label text-label-md hover:opacity-90"
