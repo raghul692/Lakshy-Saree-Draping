@@ -124,18 +124,14 @@ export function ReviewsProvider({ children }) {
     }
 
     const cleanRef = (payload.booking_ref || '').trim().toUpperCase();
-    let verifiedBooking = false;
-    if (cleanRef) {
-      const { data: exists } = await supabase.rpc('verify_booking_ref_exists', { p_ref: cleanRef });
-      verifiedBooking = Boolean(exists);
-    }
 
+    // Server-side trigger enforce_review_insert_defaults computes verified_booking authoritatively
     const insertPayload = {
       name: payload.name.trim(),
       occasion_city: payload.occasion_city.trim(),
       service_type: payload.service_type,
       booking_ref: cleanRef,
-      verified_booking: verifiedBooking,
+      verified_booking: false,
       rating: Number(payload.rating),
       headline: payload.headline.trim(),
       review_text: payload.review_text.trim(),

@@ -60,8 +60,29 @@ export default function AuditLogs() {
     if (!isSupabaseConfigured || !supabase || exporting) return;
     setExporting(true);
     try {
-      const [bRes, rRes, gRes, oRes, sRes, bdRes] = await Promise.all([
+      const [
+        bRes,
+        siRes,
+        bsRes,
+        bqRes,
+        bpRes,
+        taRes,
+        fqRes,
+        csatRes,
+        rRes,
+        gRes,
+        oRes,
+        sRes,
+        bdRes,
+      ] = await Promise.all([
         supabase.from('bookings').select('*').order('created_at', { ascending: false }),
+        supabase.from('booking_saree_items').select('*').order('created_at', { ascending: false }),
+        supabase.from('booking_sessions').select('*').order('session_date', { ascending: true }),
+        supabase.from('booking_quotes').select('*').order('created_at', { ascending: false }),
+        supabase.from('booking_payments').select('*').order('created_at', { ascending: false }),
+        supabase.from('team_artists').select('*').order('name', { ascending: true }),
+        supabase.from('faq_items').select('*').order('sort_order', { ascending: true }),
+        supabase.from('booking_csat').select('*').order('created_at', { ascending: false }),
         supabase.from('reviews').select('*').order('created_at', { ascending: false }),
         supabase.from('gallery_items').select('*').order('created_at', { ascending: false }),
         supabase.from('seasonal_offers').select('*').order('created_at', { ascending: false }),
@@ -74,6 +95,13 @@ export default function AuditLogs() {
         project: 'Lakshy Saree Draping',
         tables: {
           bookings: bRes.data || [],
+          booking_saree_items: siRes.data || [],
+          booking_sessions: bsRes.data || [],
+          booking_quotes: bqRes.data || [],
+          booking_payments: bpRes.data || [],
+          team_artists: taRes.data || [],
+          faq_items: fqRes.data || [],
+          booking_csat: csatRes.data || [],
           reviews: rRes.data || [],
           gallery_items: gRes.data || [],
           seasonal_offers: oRes.data || [],

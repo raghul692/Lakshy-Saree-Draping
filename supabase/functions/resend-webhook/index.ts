@@ -1,17 +1,13 @@
 import { serve } from 'https://deno.land/std@0.224.0/http/server.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.49.1';
-
-const corsHeaders = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, svix-id, svix-timestamp, svix-signature',
-};
-
-function jsonRes(body: Record<string, unknown>, status = 200) {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-  });
-}
+import {
+  buildCorsHeaders,
+  jsonResponse,
+  logStructuredError,
+  readTextWithLimit,
+  safeErrorResponse,
+  timingSafeEqualStr,
+} from '../_shared/security.ts';
 
 function base64ToBytes(b64: string): Uint8Array {
   const bin = atob(b64);
@@ -28,15 +24,6 @@ function bytesToBase64(bytes: Uint8Array): string {
     bin += String.fromCharCode(bytes[i]);
   }
   return btoa(bin);
-}
-
-function timingSafeEqualStr(a: string, b: string): boolean {
-  if (a.length !== b.length) return false;
-  let diff = 0;
-  for (let i = 0; i < a.length; i += 1) {
-    diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
-  }
-  return diff === 0;
 }
 
 async function verifySvixSignature(
@@ -82,92 +69,155 @@ async function verifySvixSignature(
 }
 
 serve(async (req) => {
+  const requestId = crypto.randomUUID();
+  const corsHeaders = buildCorsHeaders(
+    req,
+    'svix-id, svix-timestamp, svix-signature',
+    Deno.env.get('ALLOWED_ORIGINS')
+  );
+
   if (req.method === 'OPTIONS') {
-    return new Response('ok', { headers: corsHeaders });
+    return new Response('ok', { status: 204, headers: corsHeaders });
   }
   if (req.method !== 'POST') {
-    return jsonRes({ ok: false, error: 'Method not allowed' }, 405);
+    return safeErrorResponse(corsHeaders, 405, 'Method not allowed', 'METHOD_NOT_ALLOWED', requestId);
   }
 
   const webhookSecret = Deno.env.get('RESEND_WEBHOOK_SECRET') || '';
   if (!webhookSecret) {
-    return jsonRes(
-      {
-        ok: false,
-        configured: false,
-        error: 'RESEND_WEBHOOK_SECRET is not configured yet in Supabase secrets.',
-      },
-      503
+    return safeErrorResponse(
+      corsHeaders,
+      503,
+      'Webhook verification secret is not configured.',
+      'WEBHOOK_SECRET_MISSING',
+      requestId
     );
   }
 
   try {
-    const rawBody = await req.text();
+    // Cap raw webhook body at 256 KB
+    const rawRes = await readTextWithLimit(req, 262144);
+    if (!rawRes.ok) {
+      return safeErrorResponse(corsHeaders, rawRes.status, rawRes.error, rawRes.code, requestId);
+    }
+    const rawBody = rawRes.text;
+
     const svixId = req.headers.get('svix-id') || '';
     const svixTimestamp = req.headers.get('svix-timestamp') || '';
     const svixSignature = req.headers.get('svix-signature') || '';
 
     const valid = await verifySvixSignature(rawBody, svixId, svixTimestamp, svixSignature, webhookSecret);
     if (!valid) {
-      return jsonRes({ ok: false, error: 'Invalid webhook signature or expired timestamp.' }, 401);
+      return safeErrorResponse(
+        corsHeaders,
+        401,
+        'Invalid webhook signature or expired timestamp.',
+        'INVALID_SIGNATURE',
+        requestId
+      );
     }
 
-    const event = JSON.parse(rawBody);
-    const eventType = String(event?.type || '');
-    const emailId = String(event?.data?.email_id || '').trim();
+    let event: Record<string, unknown>;
+    try {
+      const parsed = JSON.parse(rawBody);
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+        return safeErrorResponse(corsHeaders, 400, 'Malformed webhook payload.', 'INVALID_JSON', requestId);
+      }
+      event = parsed as Record<string, unknown>;
+    } catch {
+      return safeErrorResponse(corsHeaders, 400, 'Malformed webhook JSON.', 'INVALID_JSON', requestId);
+    }
+
+    const eventType = String(event.type || '');
+    const dataObj = event.data && typeof event.data === 'object' ? (event.data as Record<string, unknown>) : {};
+    const emailId = String(dataObj.email_id || '').trim();
 
     if (!emailId) {
-      return jsonRes({ ok: true, ignored: true, reason: 'No email_id in webhook payload' });
+      return jsonResponse({ ok: true, ignored: true, reason: 'No email_id in webhook payload' }, 200, corsHeaders);
     }
 
     const supabaseUrl = Deno.env.get('SUPABASE_URL') || '';
     const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || '';
     if (!supabaseUrl || !serviceRoleKey) {
-      return jsonRes({ ok: false, error: 'Server configuration incomplete' }, 500);
+      return safeErrorResponse(corsHeaders, 500, 'Server configuration incomplete.', 'SERVER_CONFIG_ERROR', requestId);
     }
 
     const admin = createClient(supabaseUrl, serviceRoleKey, {
       auth: { autoRefreshToken: false, persistSession: false },
     });
 
+    // Idempotent webhook inbox deduplication on svix-id
+    const { error: inboxErr } = await admin.from('webhook_inbox_events').insert([
+      {
+        svix_id: svixId.slice(0, 160),
+        provider: 'resend',
+        event_type: eventType.slice(0, 80),
+        email_id: emailId.slice(0, 120),
+      },
+    ]);
+
+    if (inboxErr) {
+      if (inboxErr.code === '23505') {
+        return jsonResponse(
+          { ok: true, deduplicated: true, eventType, emailId },
+          200,
+          corsHeaders
+        );
+      }
+      logStructuredError('resend-webhook', requestId, 'INBOX_INSERT_FAILED', inboxErr);
+      return safeErrorResponse(corsHeaders, 500, 'Failed to record webhook event.', 'INBOX_ERROR', requestId);
+    }
+
     const nowIso = new Date().toISOString();
     const patch: Record<string, unknown> = {};
+    let allowedPrevStatuses: string[] = [];
 
     if (eventType === 'email.delivered') {
       patch.status = 'delivered';
       patch.delivered_at = nowIso;
+      allowedPrevStatuses = ['pending', 'queued', 'sent'];
     } else if (eventType === 'email.bounced' || eventType === 'email.complained') {
       patch.status = 'bounced';
       patch.bounced_at = nowIso;
-      patch.error_message = String(
-        event?.data?.bounce?.message || event?.data?.reason || eventType
-      ).slice(0, 400);
+      const bounceObj = dataObj.bounce && typeof dataObj.bounce === 'object' ? (dataObj.bounce as Record<string, unknown>) : {};
+      patch.error_message = String(bounceObj.message || dataObj.reason || eventType).slice(0, 400);
+      allowedPrevStatuses = ['pending', 'queued', 'sent', 'delivered'];
     } else if (eventType === 'email.delivery_delayed') {
       patch.status = 'queued';
       patch.error_message = 'Provider reported delivery delay';
+      allowedPrevStatuses = ['pending', 'queued', 'sent'];
     } else if (eventType === 'email.sent') {
       patch.status = 'sent';
+      allowedPrevStatuses = ['pending', 'queued'];
     } else {
-      return jsonRes({ ok: true, ignored: true, eventType });
+      return jsonResponse({ ok: true, ignored: true, eventType }, 200, corsHeaders);
     }
 
+    // Monotonic transition guard: delayed events never overwrite delivered/bounced
     const { data: updatedRows, error: updErr } = await admin
       .from('notification_logs')
       .update(patch)
       .eq('provider_message_id', emailId)
+      .in('status', allowedPrevStatuses)
       .select('id, status');
 
     if (updErr) {
-      return jsonRes({ ok: false, error: updErr.message }, 500);
+      logStructuredError('resend-webhook', requestId, 'STATUS_UPDATE_FAILED', updErr);
+      return safeErrorResponse(corsHeaders, 500, 'Failed to update notification state.', 'UPDATE_FAILED', requestId);
     }
 
-    return jsonRes({
-      ok: true,
-      eventType,
-      emailId,
-      matched: (updatedRows || []).length,
-    });
+    return jsonResponse(
+      {
+        ok: true,
+        eventType,
+        emailId,
+        matched: (updatedRows || []).length,
+      },
+      200,
+      corsHeaders
+    );
   } catch (err) {
-    return jsonRes({ ok: false, error: err instanceof Error ? err.message : 'Invalid webhook request' }, 400);
+    logStructuredError('resend-webhook', requestId, 'UNHANDLED', err);
+    return safeErrorResponse(corsHeaders, 400, 'Invalid webhook request.', 'INVALID_REQUEST', requestId);
   }
 });

@@ -1,17 +1,15 @@
 import { serve } from 'https://deno.land/std@0.224.0/http/server.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.49.1';
-
-const corsHeaders = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-};
-
-function jsonRes(body: Record<string, unknown>, status = 200) {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-  });
-}
+import {
+  buildCorsHeaders,
+  fetchWithTimeout,
+  hmacSha256Hex,
+  isValidEmail,
+  jsonResponse,
+  logStructuredError,
+  readTextWithLimit,
+  safeErrorResponse,
+} from '../_shared/security.ts';
 
 function maskEmail(email: string): string {
   const [local, domain] = String(email || '').split('@');
@@ -33,43 +31,53 @@ function decodeJwtClaims(token: string): { session_id?: string; aal?: string } {
   }
 }
 
-async function sha256Hex(input: string): Promise<string> {
-  const data = new TextEncoder().encode(input);
-  const digest = await crypto.subtle.digest('SHA-256', data);
-  return Array.from(new Uint8Array(digest))
-    .map((b) => b.toString(16).padStart(2, '0'))
-    .join('');
-}
-
-function timingSafeEqualStr(a: string, b: string): boolean {
-  if (a.length !== b.length) return false;
-  let diff = 0;
-  for (let i = 0; i < a.length; i += 1) {
-    diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
-  }
-  return diff === 0;
-}
-
 serve(async (req) => {
+  const requestId = crypto.randomUUID();
+  const corsHeaders = buildCorsHeaders(req, '', Deno.env.get('ALLOWED_ORIGINS'));
+
   if (req.method === 'OPTIONS') {
-    return new Response('ok', { headers: corsHeaders });
+    return new Response('ok', { status: 204, headers: corsHeaders });
+  }
+  if (req.method !== 'POST') {
+    return safeErrorResponse(corsHeaders, 405, 'Method not allowed', 'METHOD_NOT_ALLOWED', requestId);
   }
 
   try {
     const supabaseUrl = Deno.env.get('SUPABASE_URL') || '';
     const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || '';
     const resendKey = Deno.env.get('RESEND_API_KEY') || '';
-    const otpPepper = Deno.env.get('OTP_PEPPER') || serviceRoleKey.slice(0, 32);
+    const rawOtpPepper = Deno.env.get('OTP_PEPPER') || '';
     const fromEmail = Deno.env.get('RESEND_FROM_EMAIL') || 'Lakshy Saree Draping <onboarding@resend.dev>';
-    const ownerOtpTargetEmail =
-      Deno.env.get('ADMIN_OTP_EMAIL') ||
-      Deno.env.get('OWNER_ALERT_EMAIL') ||
-      'raghulraja2006@gmail.com';
+
+    if (!supabaseUrl || !serviceRoleKey) {
+      return safeErrorResponse(corsHeaders, 500, 'Authentication service is temporarily unavailable.', 'SERVER_CONFIG_ERROR', requestId);
+    }
+
+    const bodyRes = await readTextWithLimit(req, 65536);
+    if (!bodyRes.ok) {
+      return safeErrorResponse(corsHeaders, bodyRes.status, bodyRes.error, bodyRes.code, requestId);
+    }
+
+    let body: Record<string, unknown> = {};
+    if (bodyRes.text.trim()) {
+      try {
+        const parsed = JSON.parse(bodyRes.text);
+        if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+          return safeErrorResponse(corsHeaders, 400, 'Invalid JSON payload.', 'INVALID_JSON', requestId);
+        }
+        body = parsed as Record<string, unknown>;
+      } catch {
+        return safeErrorResponse(corsHeaders, 400, 'Invalid JSON payload.', 'INVALID_JSON', requestId);
+      }
+    }
+
+    const otpHmacSecret =
+      rawOtpPepper || (await hmacSha256Hex(serviceRoleKey, 'lakshy-admin-otp-pepper-v2'));
 
     const authHeader = req.headers.get('Authorization') || '';
     const jwt = authHeader.replace(/^Bearer\s+/i, '').trim();
     if (!jwt) {
-      return jsonRes({ ok: false, error: 'Missing Authorization token' }, 401);
+      return safeErrorResponse(corsHeaders, 401, 'Missing Authorization token.', 'UNAUTHORIZED', requestId);
     }
 
     const admin = createClient(supabaseUrl, serviceRoleKey, {
@@ -78,7 +86,7 @@ serve(async (req) => {
 
     const { data: userData, error: userErr } = await admin.auth.getUser(jwt);
     if (userErr || !userData?.user?.email) {
-      return jsonRes({ ok: false, error: 'Invalid or expired Supabase session' }, 401);
+      return safeErrorResponse(corsHeaders, 401, 'Invalid or expired authentication session.', 'UNAUTHORIZED', requestId);
     }
 
     const user = userData.user;
@@ -87,10 +95,10 @@ serve(async (req) => {
     const aal = claims.aal || 'aal1';
 
     if (!sessionId) {
-      return jsonRes({ ok: false, error: 'Missing session_id in auth token' }, 401);
+      return safeErrorResponse(corsHeaders, 401, 'Missing session identifier in auth token.', 'MISSING_SESSION', requestId);
     }
 
-    // Look up staff_accounts (and fallback to admin_allowlist for owner migration safety)
+    // Look up staff_accounts (with owner allowlist bootstrap fallback)
     let { data: staffRow } = await admin
       .from('staff_accounts')
       .select('id, user_id, email, display_name, role, artist_id, is_active, require_2fa, revoked_at')
@@ -125,10 +133,9 @@ serve(async (req) => {
     }
 
     if (!staffRow || !staffRow.is_active || staffRow.revoked_at) {
-      return jsonRes({ ok: false, error: 'Account is disabled or not authorized for studio access.' }, 403);
+      return safeErrorResponse(corsHeaders, 403, 'Account is disabled or not authorized for studio access.', 'FORBIDDEN', requestId);
     }
 
-    // Bind user_id & activated_at on first login
     if (!staffRow.user_id) {
       await admin
         .from('staff_accounts')
@@ -137,6 +144,10 @@ serve(async (req) => {
       staffRow.user_id = user.id;
     }
 
+    const ownerOtpTargetEmail =
+      Deno.env.get('OWNER_ALERT_EMAIL') ||
+      Deno.env.get('ADMIN_OTP_EMAIL') ||
+      staffRow.email;
     const otpTargetEmail = staffRow.role === 'owner' ? ownerOtpTargetEmail : user.email;
     const staffProfile = {
       id: staffRow.id,
@@ -157,28 +168,31 @@ serve(async (req) => {
 
     const nowMs = Date.now();
     const idleCutoff = nowMs - 35 * 60 * 1000;
-    const verified =
-      aal === 'aal2' ||
-      Boolean(
-        sess &&
-          !sess.revoked_at &&
-          new Date(sess.expires_at).getTime() > nowMs &&
-          new Date(sess.last_activity_at).getTime() > idleCutoff
-      );
+    // Active, non-revoked, non-idle session row is required even when AAL == aal2
+    const verified = Boolean(
+      sess &&
+        !sess.revoked_at &&
+        new Date(sess.expires_at).getTime() > nowMs &&
+        new Date(sess.last_activity_at).getTime() >= idleCutoff &&
+        (aal === 'aal2' || sess.method === 'email_otp' || sess.method === 'totp')
+    );
 
-    const body = await req.json().catch(() => ({}));
-    const action = String(body?.action || 'status');
+    const action = String(body.action || 'status');
 
     if (action === 'status') {
-      return jsonRes({
-        ok: true,
-        isAdmin: true,
-        verified,
-        aal,
-        maskedTarget: maskEmail(otpTargetEmail),
-        expiresAt: sess?.expires_at || null,
-        staffProfile,
-      });
+      return jsonResponse(
+        {
+          ok: true,
+          isAdmin: true,
+          verified,
+          aal,
+          maskedTarget: maskEmail(otpTargetEmail),
+          expiresAt: sess?.expires_at || null,
+          staffProfile,
+        },
+        200,
+        corsHeaders
+      );
     }
 
     if (action === 'ping') {
@@ -191,20 +205,24 @@ serve(async (req) => {
         .eq('user_id', user.id)
         .is('revoked_at', null)
         .gt('expires_at', nowIso)
-        .gt('last_activity_at', cutoffIso)
+        .gte('last_activity_at', cutoffIso)
         .select('session_id, expires_at')
         .maybeSingle();
 
-      return jsonRes({
-        ok: true,
-        active: Boolean(updated),
-        expiresAt: updated?.expires_at || null,
-        staffProfile,
-      });
+      return jsonResponse(
+        {
+          ok: true,
+          active: Boolean(updated),
+          expiresAt: updated?.expires_at || null,
+          staffProfile,
+        },
+        200,
+        corsHeaders
+      );
     }
 
     if (action === 'revoke') {
-      const scope = body?.scope === 'global' ? 'global' : 'current';
+      const scope = body.scope === 'global' ? 'global' : 'current';
       const nowIso = new Date().toISOString();
       const q = admin.from('admin_2fa_sessions').update({ revoked_at: nowIso }).eq('user_id', user.id);
       if (scope !== 'global') {
@@ -223,12 +241,12 @@ serve(async (req) => {
           summary: scope === 'global' ? 'Signed out all studio devices globally' : 'Signed out current studio session',
         },
       ]);
-      return jsonRes({ ok: true, scope });
+      return jsonResponse({ ok: true, scope }, 200, corsHeaders);
     }
 
     if (action === 'list_active_sessions') {
       if (!verified) {
-        return jsonRes({ ok: false, error: '2FA verification required' }, 403);
+        return safeErrorResponse(corsHeaders, 403, '2FA verification required.', 'TWO_FA_REQUIRED', requestId);
       }
       let q = admin
         .from('admin_2fa_sessions')
@@ -238,28 +256,33 @@ serve(async (req) => {
         .order('last_activity_at', { ascending: false })
         .limit(30);
 
-      if (staffRow.role !== 'owner' || body?.scope !== 'all') {
+      if (staffRow.role !== 'owner' || body.scope !== 'all') {
         q = q.eq('user_id', user.id);
       }
 
       const { data: sessionsList, error: sessErr } = await q;
       if (sessErr) {
-        return jsonRes({ ok: false, error: sessErr.message }, 500);
+        logStructuredError('admin-otp', requestId, 'LIST_SESSIONS_FAILED', sessErr);
+        return safeErrorResponse(corsHeaders, 500, 'Unable to load active sessions.', 'LIST_SESSIONS_FAILED', requestId);
       }
-      return jsonRes({
-        ok: true,
-        currentSessionId: sessionId,
-        sessions: sessionsList || [],
-      });
+      return jsonResponse(
+        {
+          ok: true,
+          currentSessionId: sessionId,
+          sessions: sessionsList || [],
+        },
+        200,
+        corsHeaders
+      );
     }
 
     if (action === 'revoke_session_id') {
       if (!verified) {
-        return jsonRes({ ok: false, error: '2FA verification required' }, 403);
+        return safeErrorResponse(corsHeaders, 403, '2FA verification required.', 'TWO_FA_REQUIRED', requestId);
       }
-      const targetSid = String(body?.targetSessionId || '').trim();
+      const targetSid = String(body.targetSessionId || '').trim();
       if (!targetSid) {
-        return jsonRes({ ok: false, error: 'Missing targetSessionId' }, 400);
+        return safeErrorResponse(corsHeaders, 400, 'Missing targetSessionId.', 'MISSING_PARAM', requestId);
       }
       let q = admin
         .from('admin_2fa_sessions')
@@ -280,13 +303,18 @@ serve(async (req) => {
           summary: `Revoked active 2FA session ${targetSid}`,
         },
       ]);
-      return jsonRes({ ok: true, revokedSessionId: targetSid });
+      return jsonResponse({ ok: true, revokedSessionId: targetSid }, 200, corsHeaders);
     }
 
     // Owner-only Staff Lifecycle Actions
-    if (action === 'list_staff' || action === 'invite_staff' || action === 'update_staff' || action === 'revoke_staff') {
+    if (
+      action === 'list_staff' ||
+      action === 'invite_staff' ||
+      action === 'update_staff' ||
+      action === 'revoke_staff'
+    ) {
       if (!verified || staffRow.role !== 'owner') {
-        return jsonRes({ ok: false, error: 'Forbidden: verified owner privileges required' }, 403);
+        return safeErrorResponse(corsHeaders, 403, 'Forbidden: verified owner privileges required.', 'FORBIDDEN', requestId);
       }
 
       if (action === 'list_staff') {
@@ -300,32 +328,43 @@ serve(async (req) => {
             .select('id, name, role, specialties, is_active')
             .order('name', { ascending: true }),
         ]);
-        return jsonRes({ ok: true, staff: staff || [], artists: artists || [] });
+        return jsonResponse({ ok: true, staff: staff || [], artists: artists || [] }, 200, corsHeaders);
       }
 
       if (action === 'invite_staff') {
-        const inviteEmail = String(body?.email || '').trim().toLowerCase();
-        const displayName = String(body?.displayName || '').trim() || inviteEmail.split('@')[0];
-        const role = String(body?.role || '').trim();
-        const artistId = body?.artistId ? String(body.artistId).trim() : null;
+        const inviteEmail = String(body.email || '').trim().toLowerCase();
+        const displayName = (String(body.displayName || '').trim() || inviteEmail.split('@')[0]).slice(0, 120);
+        const role = String(body.role || '').trim();
+        const artistId = body.artistId ? String(body.artistId).trim() : null;
 
-        if (!inviteEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(inviteEmail)) {
-          return jsonRes({ ok: false, error: 'Please provide a valid staff email address.' }, 400);
+        if (!isValidEmail(inviteEmail)) {
+          return safeErrorResponse(corsHeaders, 400, 'Please provide a valid staff email address.', 'INVALID_EMAIL', requestId);
         }
         if (!['owner', 'draping_artist', 'studio_artisan'].includes(role)) {
-          return jsonRes({ ok: false, error: 'Invalid role selected.' }, 400);
+          return safeErrorResponse(corsHeaders, 400, 'Invalid role selected.', 'INVALID_ROLE', requestId);
         }
 
-        // Check existing auth user or send Supabase invite
+        // Paginate Auth users up to 10 pages of 1000 so existing users are never missed
+        let existingAuthUserId: string | null = null;
+        for (let page = 1; page <= 10; page += 1) {
+          const { data: listUsersData, error: listErr } = await admin.auth.admin.listUsers({
+            page,
+            perPage: 1000,
+          });
+          if (listErr) break;
+          const usersPage = listUsersData?.users || [];
+          const match = usersPage.find((u) => String(u.email || '').toLowerCase() === inviteEmail);
+          if (match) {
+            existingAuthUserId = match.id;
+            break;
+          }
+          if (usersPage.length < 1000) break;
+        }
+
         let invitedUserId: string | null = null;
         let inviteNote = 'Staff record ready';
-        const { data: listUsersData } = await admin.auth.admin.listUsers({ page: 1, perPage: 200 });
-        const existingAuthUser = (listUsersData?.users || []).find(
-          (u) => String(u.email || '').toLowerCase() === inviteEmail
-        );
-
-        if (existingAuthUser) {
-          invitedUserId = existingAuthUser.id;
+        if (existingAuthUserId) {
+          invitedUserId = existingAuthUserId;
           inviteNote = 'Linked existing Supabase Auth user';
         } else {
           const { data: invData, error: invErr } = await admin.auth.admin.inviteUserByEmail(inviteEmail, {
@@ -333,7 +372,8 @@ serve(async (req) => {
             data: { display_name: displayName, studio_role: role },
           });
           if (invErr) {
-            return jsonRes({ ok: false, error: `Could not send invite email: ${invErr.message}` }, 400);
+            logStructuredError('admin-otp', requestId, 'INVITE_EMAIL_FAILED', invErr);
+            return safeErrorResponse(corsHeaders, 400, 'Could not send invitation email to that address.', 'INVITE_FAILED', requestId);
           }
           invitedUserId = invData?.user?.id || null;
           inviteNote = 'Sent time-limited Supabase Auth invitation email';
@@ -362,7 +402,8 @@ serve(async (req) => {
           .single();
 
         if (staffErr) {
-          return jsonRes({ ok: false, error: staffErr.message }, 500);
+          logStructuredError('admin-otp', requestId, 'STAFF_UPSERT_FAILED', staffErr);
+          return safeErrorResponse(corsHeaders, 500, 'Unable to save staff record.', 'STAFF_SAVE_FAILED', requestId);
         }
 
         await admin.from('admin_audit_logs').insert([
@@ -378,14 +419,14 @@ serve(async (req) => {
           },
         ]);
 
-        return jsonRes({ ok: true, staff: upsertedStaff, message: inviteNote });
+        return jsonResponse({ ok: true, staff: upsertedStaff, message: inviteNote }, 200, corsHeaders);
       }
 
       if (action === 'update_staff') {
-        const staffId = String(body?.staffId || '').trim();
-        const role = String(body?.role || '').trim();
-        const artistId = body?.artistId ? String(body.artistId).trim() : null;
-        const displayName = String(body?.displayName || '').trim();
+        const staffId = String(body.staffId || '').trim();
+        const role = String(body.role || '').trim();
+        const artistId = body.artistId ? String(body.artistId).trim() : null;
+        const displayName = String(body.displayName || '').trim().slice(0, 120);
 
         const { data: target } = await admin
           .from('staff_accounts')
@@ -394,10 +435,10 @@ serve(async (req) => {
           .maybeSingle();
 
         if (!target) {
-          return jsonRes({ ok: false, error: 'Staff record not found.' }, 404);
+          return safeErrorResponse(corsHeaders, 404, 'Staff record not found.', 'NOT_FOUND', requestId);
         }
         if (target.id === staffRow.id && role && role !== 'owner') {
-          return jsonRes({ ok: false, error: 'You cannot downgrade your own owner role.' }, 400);
+          return safeErrorResponse(corsHeaders, 400, 'You cannot downgrade your own owner role.', 'SELF_DOWNGRADE_FORBIDDEN', requestId);
         }
 
         const patch: Record<string, unknown> = {};
@@ -413,7 +454,8 @@ serve(async (req) => {
           .single();
 
         if (updErr) {
-          return jsonRes({ ok: false, error: updErr.message }, 500);
+          logStructuredError('admin-otp', requestId, 'STAFF_UPDATE_FAILED', updErr);
+          return safeErrorResponse(corsHeaders, 500, 'Unable to update staff record.', 'STAFF_UPDATE_FAILED', requestId);
         }
 
         await admin.from('admin_audit_logs').insert([
@@ -430,12 +472,12 @@ serve(async (req) => {
           },
         ]);
 
-        return jsonRes({ ok: true, staff: updatedStaff });
+        return jsonResponse({ ok: true, staff: updatedStaff }, 200, corsHeaders);
       }
 
       if (action === 'revoke_staff') {
-        const staffId = String(body?.staffId || '').trim();
-        const reactivate = body?.reactivate === true;
+        const staffId = String(body.staffId || '').trim();
+        const reactivate = body.reactivate === true;
         const { data: target } = await admin
           .from('staff_accounts')
           .select('*')
@@ -443,10 +485,10 @@ serve(async (req) => {
           .maybeSingle();
 
         if (!target) {
-          return jsonRes({ ok: false, error: 'Staff record not found.' }, 404);
+          return safeErrorResponse(corsHeaders, 404, 'Staff record not found.', 'NOT_FOUND', requestId);
         }
         if (target.id === staffRow.id && !reactivate) {
-          return jsonRes({ ok: false, error: 'You cannot revoke your own active owner account.' }, 400);
+          return safeErrorResponse(corsHeaders, 400, 'You cannot revoke your own active owner account.', 'SELF_REVOKE_FORBIDDEN', requestId);
         }
 
         const nowIso = new Date().toISOString();
@@ -461,7 +503,8 @@ serve(async (req) => {
           .single();
 
         if (updErr) {
-          return jsonRes({ ok: false, error: updErr.message }, 500);
+          logStructuredError('admin-otp', requestId, 'STAFF_REVOKE_FAILED', updErr);
+          return safeErrorResponse(corsHeaders, 500, 'Unable to update staff access status.', 'STAFF_REVOKE_FAILED', requestId);
         }
 
         if (!reactivate && target.user_id) {
@@ -487,14 +530,15 @@ serve(async (req) => {
           },
         ]);
 
-        return jsonRes({ ok: true, staff: updatedStaff });
+        return jsonResponse({ ok: true, staff: updatedStaff }, 200, corsHeaders);
       }
     }
 
     if (action === 'totp_verified') {
       if (aal !== 'aal2') {
-        return jsonRes({ ok: false, error: 'AAL2 session required for TOTP verification' }, 403);
+        return safeErrorResponse(corsHeaders, 403, 'AAL2 session required for TOTP verification.', 'AAL2_REQUIRED', requestId);
       }
+      const nowIso = new Date().toISOString();
       const expiresAt = new Date(Date.now() + 12 * 60 * 60 * 1000).toISOString();
       await admin.from('admin_2fa_sessions').upsert(
         [
@@ -502,8 +546,8 @@ serve(async (req) => {
             session_id: sessionId,
             user_id: user.id,
             method: 'totp',
-            verified_at: new Date().toISOString(),
-            last_activity_at: new Date().toISOString(),
+            verified_at: nowIso,
+            last_activity_at: nowIso,
             expires_at: expiresAt,
             revoked_at: null,
           },
@@ -521,7 +565,7 @@ serve(async (req) => {
           summary: `${staffRow.role} verified Step 2 via Authenticator App (TOTP)`,
         },
       ]);
-      return jsonRes({ ok: true, verified: true, expiresAt, staffProfile });
+      return jsonResponse({ ok: true, verified: true, expiresAt, staffProfile }, 200, corsHeaders);
     }
 
     if (action === 'send') {
@@ -537,39 +581,40 @@ serve(async (req) => {
         (r) => r.locked_until && new Date(r.locked_until).getTime() > now
       );
       if (lockedRow) {
-        const retrySec = Math.ceil((new Date(lockedRow.locked_until).getTime() - now) / 1000);
-        return jsonRes(
-          {
-            ok: false,
-            error: `Too many failed attempts. Verification locked for ${Math.ceil(retrySec / 60)} min.`,
-            retryAfterSeconds: retrySec,
-          },
-          429
+        const retrySec = Math.max(1, Math.ceil((new Date(lockedRow.locked_until).getTime() - now) / 1000));
+        return safeErrorResponse(
+          corsHeaders,
+          429,
+          `Too many failed attempts. Verification locked for ${Math.ceil(retrySec / 60)} min.`,
+          'OTP_LOCKED',
+          requestId,
+          { retryAfterSeconds: retrySec }
         );
       }
 
       const lastSameSession = (recentOtps || []).find((r) => r.session_id === sessionId);
       if (lastSameSession) {
         const elapsed = Math.floor((now - new Date(lastSameSession.created_at).getTime()) / 1000);
-        if (elapsed < 60 && body?.force !== true) {
-          return jsonRes(
+        if (elapsed < 60 && body.force !== true) {
+          return jsonResponse(
             {
               ok: true,
               alreadySent: true,
               cooldownSeconds: 60 - elapsed,
               maskedTarget: maskEmail(otpTargetEmail),
             },
-            200
+            200,
+            corsHeaders
           );
         }
-        if (elapsed < 60 && body?.force === true) {
-          return jsonRes(
-            {
-              ok: false,
-              error: `Please wait ${60 - elapsed}s before requesting another code.`,
-              retryAfterSeconds: 60 - elapsed,
-            },
-            429
+        if (elapsed < 60 && body.force === true) {
+          return safeErrorResponse(
+            corsHeaders,
+            429,
+            `Please wait ${60 - elapsed}s before requesting another code.`,
+            'OTP_COOLDOWN',
+            requestId,
+            { retryAfterSeconds: 60 - elapsed }
           );
         }
       }
@@ -579,15 +624,19 @@ serve(async (req) => {
         (r) => new Date(r.created_at).getTime() > fifteenMinAgo
       ).length;
       if (sendsInWindow >= 5) {
-        return jsonRes(
-          { ok: false, error: 'OTP send rate limit reached. Please wait 15 minutes.', retryAfterSeconds: 900 },
-          429
+        return safeErrorResponse(
+          corsHeaders,
+          429,
+          'OTP send rate limit reached. Please wait 15 minutes.',
+          'OTP_RATE_LIMITED',
+          requestId,
+          { retryAfterSeconds: 900 }
         );
       }
 
       const rand = crypto.getRandomValues(new Uint32Array(1))[0];
       const otpCode = String(100000 + (rand % 900000));
-      const codeHash = await sha256Hex(`${otpCode}:${otpPepper}:${sessionId}`);
+      const codeHash = await hmacSha256Hex(otpHmacSecret, `${otpCode}:${sessionId}:${user.id}`);
       const expiresAt = new Date(now + 5 * 60 * 1000).toISOString();
 
       await admin
@@ -608,7 +657,8 @@ serve(async (req) => {
         },
       ]);
       if (insertErr) {
-        return jsonRes({ ok: false, error: 'Failed to create OTP challenge' }, 500);
+        logStructuredError('admin-otp', requestId, 'OTP_CREATE_FAILED', insertErr);
+        return safeErrorResponse(corsHeaders, 500, 'Failed to create OTP challenge.', 'OTP_CREATE_FAILED', requestId);
       }
 
       let emailOk = false;
@@ -630,25 +680,34 @@ serve(async (req) => {
             </p>
           </div>
         `;
-        const resendResp = await fetch('https://api.resend.com/emails', {
-          method: 'POST',
-          headers: {
-            Authorization: `Bearer ${resendKey}`,
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({
-            from: fromEmail,
-            to: [otpTargetEmail],
-            subject: `${otpCode} — Lakshy Studio Verification Code`,
-            html,
-          }),
-        });
-        emailOk = resendResp.ok;
-        if (resendResp.ok) {
-          const rJson = await resendResp.json().catch(() => ({}));
-          providerId = String(rJson?.id || '');
-        } else {
-          emailError = await resendResp.text().catch(() => `HTTP ${resendResp.status}`);
+        try {
+          const resendResp = await fetchWithTimeout(
+            'https://api.resend.com/emails',
+            {
+              method: 'POST',
+              headers: {
+                Authorization: `Bearer ${resendKey}`,
+                'Content-Type': 'application/json',
+              },
+              body: JSON.stringify({
+                from: fromEmail,
+                to: [otpTargetEmail],
+                subject: `${otpCode} — Lakshy Studio Verification Code`,
+                html,
+              }),
+            },
+            8000
+          );
+          emailOk = resendResp.ok;
+          if (resendResp.ok) {
+            const rJson = await resendResp.json().catch(() => ({}));
+            providerId = String(rJson?.id || '');
+          } else {
+            emailError = `Provider HTTP ${resendResp.status}`;
+          }
+        } catch (err) {
+          emailError = 'Provider timeout';
+          logStructuredError('admin-otp', requestId, 'OTP_EMAIL_TIMEOUT', err);
         }
       } else {
         emailError = 'RESEND_API_KEY not configured';
@@ -663,7 +722,7 @@ serve(async (req) => {
           provider: 'resend',
           provider_message_id: providerId,
           status: emailOk ? 'sent' : 'failed',
-          error_message: emailError.slice(0, 400),
+          error_message: emailError.slice(0, 200),
           is_read: true,
           actor_email: user.email,
           payload: { adminEmail: user.email, role: staffRow.role },
@@ -680,95 +739,86 @@ serve(async (req) => {
           target_id: sessionId,
           summary: emailOk
             ? `Sent 6-digit login OTP to ${maskEmail(otpTargetEmail)}`
-            : `Failed to send login OTP email: ${emailError.slice(0, 120)}`,
+            : 'Failed to deliver login OTP email',
         },
       ]);
 
       if (!emailOk) {
-        return jsonRes({ ok: false, error: `Email delivery failed: ${emailError}` }, 502);
+        return safeErrorResponse(corsHeaders, 502, 'Verification email delivery failed. Please retry shortly.', 'EMAIL_DELIVERY_FAILED', requestId);
       }
 
-      return jsonRes({
-        ok: true,
-        maskedTarget: maskEmail(otpTargetEmail),
-        expiresInSeconds: 300,
-        cooldownSeconds: 60,
-      });
+      return jsonResponse(
+        {
+          ok: true,
+          maskedTarget: maskEmail(otpTargetEmail),
+          expiresInSeconds: 300,
+          cooldownSeconds: 60,
+        },
+        200,
+        corsHeaders
+      );
     }
 
     if (action === 'verify') {
-      const code = String(body?.code || '').replace(/\D/g, '');
+      const code = String(body.code || '').replace(/\D/g, '');
       if (code.length !== 6) {
-        return jsonRes({ ok: false, error: 'Please enter the 6-digit numeric verification code.' }, 400);
+        return safeErrorResponse(corsHeaders, 400, 'Please enter the 6-digit numeric verification code.', 'INVALID_OTP_FORMAT', requestId);
       }
 
-      const now = Date.now();
-      const { data: challenge } = await admin
-        .from('admin_otp_codes')
-        .select('*')
-        .eq('user_id', user.id)
-        .eq('session_id', sessionId)
-        .is('consumed_at', null)
-        .order('created_at', { ascending: false })
-        .limit(1)
-        .maybeSingle();
+      const expectedHash = await hmacSha256Hex(otpHmacSecret, `${code}:${sessionId}:${user.id}`);
+      const { data: verifyRes, error: verifyErr } = await admin.rpc('verify_admin_otp_atomic', {
+        p_user_id: user.id,
+        p_session_id: sessionId,
+        p_expected_hash: expectedHash,
+      });
 
-      if (!challenge) {
-        return jsonRes({ ok: false, error: 'No active OTP challenge found. Request a new code.' }, 400);
+      if (verifyErr || !verifyRes || typeof verifyRes !== 'object') {
+        logStructuredError('admin-otp', requestId, 'OTP_VERIFY_RPC_FAILED', verifyErr || 'Empty RPC response');
+        return safeErrorResponse(corsHeaders, 500, 'Unable to verify code right now. Please retry.', 'OTP_VERIFY_FAILED', requestId);
       }
 
-      if (challenge.locked_until && new Date(challenge.locked_until).getTime() > now) {
-        const mins = Math.ceil((new Date(challenge.locked_until).getTime() - now) / 60000);
-        return jsonRes({ ok: false, error: `Verification temporarily locked. Try again in ${mins} min.` }, 429);
-      }
+      const outcome = verifyRes as Record<string, unknown>;
+      if (!outcome.ok) {
+        const statusCode =
+          outcome.status === 'locked' ? 429 : outcome.status === 'not_found' ? 400 : 401;
 
-      if (new Date(challenge.expires_at).getTime() < now) {
-        await admin.from('admin_otp_codes').update({ consumed_at: new Date(now).toISOString() }).eq('id', challenge.id);
-        return jsonRes({ ok: false, error: 'Verification code expired. Please request a new 6-digit code.' }, 401);
-      }
+        if (outcome.status === 'mismatch' || outcome.status === 'locked') {
+          await admin.from('admin_audit_logs').insert([
+            {
+              actor_id: user.id,
+              actor_email: user.email,
+              actor_role: staffRow.role,
+              action: 'AUTH_OTP_FAILED',
+              target_type: 'auth_session',
+              target_id: sessionId,
+              summary:
+                outcome.status === 'locked'
+                  ? 'Invalid OTP attempt limit reached — Session locked 15m'
+                  : `Invalid OTP attempt (${outcome.attempts_remaining} remaining)`,
+            },
+          ]);
+        }
 
-      const expectedHash = await sha256Hex(`${code}:${otpPepper}:${sessionId}`);
-      if (!timingSafeEqualStr(expectedHash, challenge.code_hash)) {
-        const nextAttempts = Number(challenge.attempts || 0) + 1;
-        const lockUntil = nextAttempts >= 3 ? new Date(now + 15 * 60 * 1000).toISOString() : null;
-        await admin
-          .from('admin_otp_codes')
-          .update({
-            attempts: nextAttempts,
-            locked_until: lockUntil,
-            consumed_at: nextAttempts >= 3 ? new Date(now).toISOString() : null,
-          })
-          .eq('id', challenge.id);
+        const extra: Record<string, unknown> = {};
+        if (outcome.attempts_remaining !== undefined) {
+          extra.attemptsRemaining = Number(outcome.attempts_remaining);
+        }
+        if (outcome.retry_after_seconds !== undefined) {
+          extra.retryAfterSeconds = Number(outcome.retry_after_seconds);
+        }
 
-        await admin.from('admin_audit_logs').insert([
-          {
-            actor_id: user.id,
-            actor_email: user.email,
-            actor_role: staffRow.role,
-            action: 'AUTH_OTP_FAILED',
-            target_type: 'auth_session',
-            target_id: sessionId,
-            summary: `Invalid OTP attempt (${nextAttempts}/3)${lockUntil ? ' — Session locked 15m' : ''}`,
-          },
-        ]);
-
-        const remaining = Math.max(0, 3 - nextAttempts);
-        return jsonRes(
-          {
-            ok: false,
-            error:
-              remaining === 0
-                ? 'Maximum attempts reached. Verification locked for 15 minutes.'
-                : `Invalid code. ${remaining} attempt${remaining === 1 ? '' : 's'} remaining.`,
-            attemptsRemaining: remaining,
-          },
-          remaining === 0 ? 429 : 401
+        return safeErrorResponse(
+          corsHeaders,
+          statusCode,
+          String(outcome.error || 'Verification failed.'),
+          String(outcome.status || 'OTP_INVALID').toUpperCase(),
+          requestId,
+          extra
         );
       }
 
-      const nowIso = new Date(now).toISOString();
-      const expiresAt = new Date(now + 12 * 60 * 60 * 1000).toISOString();
-      await admin.from('admin_otp_codes').update({ consumed_at: nowIso }).eq('id', challenge.id);
+      const nowIso = new Date().toISOString();
+      const expiresAt = new Date(Date.now() + 12 * 60 * 60 * 1000).toISOString();
       await admin.from('admin_2fa_sessions').upsert(
         [
           {
@@ -796,11 +846,12 @@ serve(async (req) => {
         },
       ]);
 
-      return jsonRes({ ok: true, verified: true, expiresAt, staffProfile });
+      return jsonResponse({ ok: true, verified: true, expiresAt, staffProfile }, 200, corsHeaders);
     }
 
-    return jsonRes({ ok: false, error: 'Unsupported action' }, 400);
+    return safeErrorResponse(corsHeaders, 400, 'Unsupported action.', 'UNSUPPORTED_ACTION', requestId);
   } catch (err) {
-    return jsonRes({ ok: false, error: String(err) }, 500);
+    logStructuredError('admin-otp', requestId, 'UNHANDLED', err);
+    return safeErrorResponse(corsHeaders, 500, 'An unexpected authentication error occurred.', 'INTERNAL_ERROR', requestId);
   }
 });

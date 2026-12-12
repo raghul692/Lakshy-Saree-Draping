@@ -397,19 +397,28 @@ export function BookingProvider({ children }) {
         prev.map((b) => (b.ref === ref ? { ...b, ...optimisticPatch } : b))
       );
 
-      const { data, error } = await supabase
-        .from('bookings')
-        .update({ ...dbFields, timeline: nextTimeline })
-        .eq('ref', ref)
-        .select()
-        .single();
+      const hasVersion = typeof prevBooking?.version === 'number';
+      const nextVersion = hasVersion ? prevBooking.version + 1 : 2;
+      const updateBody = { ...dbFields, timeline: nextTimeline, version: nextVersion };
+
+      let query = supabase.from('bookings').update(updateBody).eq('ref', ref);
+      if (hasVersion) {
+        query = query.eq('version', prevBooking.version);
+      }
+
+      const { data, error } = await query.select().maybeSingle();
 
       if (error || !data) {
-        // Rollback optimistic update on failure
+        // Rollback optimistic update on failure or optimistic lock conflict
         if (prevBooking) {
           setBookings((prev) => prev.map((b) => (b.ref === ref ? prevBooking : b)));
         }
-        return { ok: false, error: error?.message || 'Server rejected update' };
+        return {
+          ok: false,
+          error:
+            error?.message ||
+            'This booking was modified in another session. Refresh to load the latest state.',
+        };
       }
 
       const synced = mapDbRowToBooking(data);
@@ -652,6 +661,47 @@ export function BookingProvider({ children }) {
       const refSet = new Set(refs);
       setBookings((prev) => prev.map((b) => (refSet.has(b.ref) ? { ...b, ...dbPatch } : b)));
 
+      // Route bulk status transitions through the state-machine RPC for transition & audit integrity
+      if (status !== undefined) {
+        let updatedCount = 0;
+        const errors = [];
+
+        for (const r of refs) {
+          const prevItem = previous.find((b) => b.ref === r);
+          const { data: rpcData, error: rpcErr } = await supabase.rpc('transition_booking_status', {
+            p_ref: r,
+            p_target_status: status,
+            p_reason:
+              status === 'Cancelled' || status === 'Rejected'
+                ? 'Bulk status update by Owner'
+                : 'Bulk status update',
+            p_expected_version: typeof prevItem?.version === 'number' ? prevItem.version : null,
+          });
+
+          if (rpcErr || !rpcData?.ok) {
+            errors.push(`${r}: ${rpcErr?.message || rpcData?.error || 'Transition rejected'}`);
+            continue;
+          }
+          updatedCount += 1;
+        }
+
+        if (archived !== undefined && updatedCount > 0) {
+          await supabase.from('bookings').update({ archived: Boolean(archived) }).in('ref', refs);
+        }
+
+        await fetchAdminBookings();
+
+        if (errors.length > 0 && updatedCount === 0) {
+          setBookings(previous);
+          return { ok: false, error: errors[0] };
+        }
+        return {
+          ok: errors.length === 0,
+          count: updatedCount,
+          error: errors.length > 0 ? errors.slice(0, 2).join(' · ') : undefined,
+        };
+      }
+
       const { data, error } = await supabase
         .from('bookings')
         .update(dbPatch)
@@ -678,7 +728,7 @@ export function BookingProvider({ children }) {
 
       return { ok: true, count: data.length };
     },
-    [bookings]
+    [bookings, fetchAdminBookings]
   );
 
   const getBookingByRef = useCallback(
