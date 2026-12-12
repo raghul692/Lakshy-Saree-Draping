@@ -133,7 +133,7 @@ serve(async (req) => {
   const corsHeaders = buildCorsHeaders(req, '', Deno.env.get('ALLOWED_ORIGINS'));
 
   if (req.method === 'OPTIONS') {
-    return new Response('ok', { status: 204, headers: corsHeaders });
+    return new Response(null, { status: 204, headers: corsHeaders });
   }
   if (req.method !== 'POST') {
     return safeErrorResponse(corsHeaders, 405, 'Method not allowed', 'METHOD_NOT_ALLOWED', requestId);
