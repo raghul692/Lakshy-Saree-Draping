@@ -1,202 +1,288 @@
 # Lakshy Saree Draping
 
-> **Bespoke Indian Saree Pre-Pleating, Bridal Saree Draping & Event Styling Platform**
-> Led by **Saree Drapist Mrs. Poonguzhali** — a request-based luxury bridal storefront paired with a 2FA-protected operations & analytics admin portal.
->
-> **Live Production:** [https://lakshysareedraping.vercel.app](https://lakshysareedraping.vercel.app)
+> **South Indian Luxury Bridal Saree Draping & Pre-Pleating Atelier Platform**
+> Pallikaranai, Chennai · Led by **Saree Drapist Mrs. Poonguzhali**
+
+[![Live Production](https://img.shields.io/badge/Live-lakshysareedraping.vercel.app-632C43?style=flat-square)](https://lakshysareedraping.vercel.app/)
+[![React](https://img.shields.io/badge/React-19-61DAFB?style=flat-square&logo=react&logoColor=black)](https://react.dev/)
+[![Vite](https://img.shields.io/badge/Vite-6-646CFF?style=flat-square&logo=vite&logoColor=white)](https://vite.dev/)
+[![Supabase](https://img.shields.io/badge/Supabase-PostgreSQL%2017%20%7C%20Deno%20Edge-3ECF8E?style=flat-square&logo=supabase&logoColor=white)](https://supabase.com/)
+[![WCAG 2.2 AA](https://img.shields.io/badge/Accessibility-WCAG%202.2%20AA-2E6B4E?style=flat-square)](https://www.w3.org/WAI/standards-guidelines/wcag/)
+
+**Live Production URL:** [https://lakshysareedraping.vercel.app/](https://lakshysareedraping.vercel.app/)
+
+**Lakshy Saree Draping** pairs an editorial public storefront and request-based booking platform with a 2FA-protected, 3-role internal studio operations portal. Customers pay **₹0 online**—every Pre-Pleating and Bridal/Event Draping request (`LSD-YYYY-XXXX`) is scheduled in `Asia/Kolkata` (IST), guarded against daily capacity exhaustion and `blocked_dates`, confirmed personally by the studio owner, and tracked end-to-end with `.ics` calendar export, WhatsApp pre-filled handoffs, a live status tracker (`/track-booking`), and a zero-PII shareable bridal pass (`/share/:ref`).
 
 ---
 
 ## Table of Contents
 
-1. [Project Overview](#project-overview)
-2. [Key Features](#key-features)
-3. [Tech Stack & Architecture](#tech-stack--architecture)
-4. [Design System & Typography](#design-system--typography)
-5. [Project Structure](#project-structure)
-6. [Complete Route Inventory](#complete-route-inventory)
-7. [Supabase Backend, RLS & Edge Functions](#supabase-backend-rls--edge-functions)
-8. [Local Development, Scripts & Deployment](#local-development-scripts--deployment)
+1. [Core Product Capabilities](#core-product-capabilities)
+2. [System Architecture & Trust Boundaries](#system-architecture--trust-boundaries)
+3. [Tech Stack](#tech-stack)
+4. [Repository Structure](#repository-structure)
+5. [Database Schema, RPCs & Edge Functions Reference](#database-schema-rpcs--edge-functions-reference)
+6. [Local Development & Environment Configuration](#local-development--environment-configuration)
+7. [Database Migrations & Edge Function Deployment](#database-migrations--edge-function-deployment)
+8. [Security, Accessibility & Quality Standards](#security-accessibility--quality-standards)
 
 ---
 
-## Project Overview
+## Core Product Capabilities
 
-**Lakshy Saree Draping** separates **public customer discovery & booking requests** (`PublicLayout`) from **internal studio operations** (`AdminLayout` behind Supabase Auth + 2FA):
+### Public Storefront & Self-Service Tools
+- **Editorial Storefront (`Home`, `About`, `Services`, `ServiceDetail`, `Offers`):** Asymmetric couture hero with craft hotspot pins, desktop-pinned GSAP scrollytelling (`45 min → 3 min` bridal readiness), procedural Three.js `SilkWaveCanvas` with WebGL fallback, Founder spotlight, and dynamic rates/copy loaded from `site_settings`.
+- **Interactive Planning & Pricing Tools:**
+  - `PriceEstimator`: Live INR quote preview across Pre-Pleating vs. Bridal & Group Draping, fabric complexity add-ons (Heavy Zari, 9-Yard Madisar), 12h Express priority, and automatic `5+` / `10+` saree tier discounts.
+  - `TrousseauBuilder`: Multi-saree wedding bundle builder that pre-fills booking wizard drafts directly.
+- **Responsive Lookbook Gallery (`Gallery`, `GalleryViewer`):** Filterable portfolio powered by responsive `<picture>` assets (`480w` / `800w` AVIF + WebP), `LookDetailStudio` with a `2.2×` magnifier loupe, and URL-shareable shortlists (`ShortlistDrawer`).
+- **Concierge, Tracking & Post-Service Care:**
+  - `TrackBooking`: Lookup by booking reference (`LSD-YYYY-XXXX`) and registered phone digits via `track_booking_status`, displaying individual saree progress (`booking_saree_items`) and status timeline.
+  - `ShareBookingPass` (`/share/:ref`): Read-only schedule pass for family and makeup artists via `get_shareable_booking_pass` (hides phone, email, street address, and billing).
+  - `BookingCsatWidget`: 1-tap post-booking/tracking feedback (`submit_booking_csat`).
+  - `Contact`, `FAQ`, `BookingHelp`, `GuidesHub`/`GuideArticle`, `OccasionLanding`, `PartnerBrandKit`, and `LegalHub` (`/legal/privacy-policy`, `/legal/terms-conditions`, `/legal/cancellation-policy`).
 
-- **Public Storefront:** Editorial landing page with vibrant red & gold Kanjeevaram bridal showcase, interactive craft hotspot pins, desktop-pinned GSAP scrollytelling, procedural Three.js silk-and-zari wave, filterable Lookbook Gallery with `2.2×` magnifier loupe & shareable wishlist, Interactive Price Estimator, Bridal Trousseau Bundle Builder, real-time 28-day slot availability preview, occasion SEO landing pages, bridal care guides, MUA/partner brand kit, read-only shareable bridal pass (`/share/:ref`), and two 4-step booking wizards.
-- **Admin Control Center:** Two-step 2FA sign-in (Email OTP or TOTP Authenticator), Operations Overview with 6-month charts & peak-season heatmap, Table & Drag-and-Drop Kanban booking pipeline, Revenue & Season Analytics (`/admin/analytics`), Booking Inspector with artist assignment, conflict detection & printable quotes/invoices, Calendar & Date Blocks, CMS Media Dropzone & Drag-Reorder, Reviews Moderation, Audit Logs, `Ctrl/Cmd+K` Command Palette, and `?` Keyboard Shortcuts modal.
+### Multi-Step Booking Wizards
+- **Pre-Pleating (`/booking/pre-pleating/step-1`..`4`)** and **Bridal & Event Draping (`/booking/draping/step-1`..`4`)** wizards with `localStorage` draft preservation, unbundled consent checkboxes (optional marketing opt-in unchecked by default), Cloudflare Turnstile + honeypot anti-spam (`TurnstileWidget`), `SlotAvailabilityPreview` (real-time 28-day IST capacity + `blocked_dates`), client `idempotencyKey` deduplication, and `BookingSuccess` (`.ics` download + WhatsApp prefill) / `ErrorRecovery`.
 
-Because this is a **request-based boutique service**, submitting any booking generates a tracked `LSD-2026-XXXX` request (`New`) reviewed personally by Mrs. Poonguzhali for Muhurtham timing, venue logistics, and turnaround feasibility.
+### 3-Role Studio Operations & ERP (`/admin/*`)
+Protected by Supabase Auth, allowlist/staff verification (`staff_accounts`), and mandatory 2FA (`admin-otp` Email OTP or TOTP `aal2`) with 30-minute client / 35-minute server idle timeout:
 
----
-
-## Key Features
-
-### Customer Experience & Conversion
-- **Interactive Motion & 3D:**
-  - **Lenis Smooth Scroll + Antique Gold Zari Progress Bar** scoped strictly to `PublicLayout` (auto-pauses when modals/drawers open; respects `prefers-reduced-motion`).
-  - **Hero Saree Craft Hotspot Pins** (`Zero-Damage Micro-Pinning`, `Calibrated 6-Pleat Fold`, `Waist & Pallu Contour`) with direct **Book This Style →** CTAs.
-  - **Desktop-Pinned `45 min → 3 min` GSAP Scrollytelling** (`gsap.matchMedia()` for `>= 768px`, stacked cards on mobile).
-  - **Procedural Three.js `SilkWaveCanvas`** with `WebGLErrorBoundary`, `webglcontextlost` CSS fallback, and `IntersectionObserver` off-screen pause.
-  - **Gold-Rimmed `2.2×` Magnifier Loupe** inside `LookDetailStudio` Quick-View.
-- **Conversion & Planning Tools:**
-  - **Interactive Price Estimator** & **Bridal Trousseau Bundle Builder** with automatic `5+` / `10+` saree tier discounts.
-  - **Real-Time Slot Availability Preview** (`get_public_slot_availability` RPC showing Available, Filling Fast, and Blocked dates).
-  - **Shareable Shortlist** (`/gallery?shortlist=...`) & **Read-Only Bridal Schedule Pass** (`/share/:ref` via zero-PII `get_shareable_booking_pass` RPC).
-  - **Manual Swipe + Prev/Next Client Reviews Carousel** & **1-Tap CSAT Feedback Widget**.
-- **Resilience & SEO:**
-  - Global `AppErrorBoundary`, offline/low-signal `NetworkStatusBanner`, branded `/404` smart recovery, `/maintenance` waitlist screen, unified Legal Hub (`/legal/privacy-policy`, `/legal/terms-conditions`, `/legal/cancellation-policy`), automated `sitemap.xml` (24 routes), `robots.txt`, and `llms.txt` / `.well-known/ard.json`.
-
-### Admin Operations
-- **Table & Drag-and-Drop Kanban Pipeline** (`New` → `Contacted` → `Confirmed` → `Pre-Pleating` → `Ready for Pickup` → `Completed`).
-- **Revenue & Muhurtham Season Analytics** (`/admin/analytics`) with date-range filters, `tabular-nums` KPIs, CSV export, and printable summaries.
-- **Team / Artist Roster & Same-Date Conflict Detection** in `SiteSettings`, `BookingDetails`, and `CalendarConflicts`.
-- **Direct CMS Drag-and-Drop Image Upload** with client-side WebP compression (`imageCompress.js`) and drag-to-reorder persistence.
+| Role | Access Scope & Workspace |
+| :--- | :--- |
+| **`owner`** | Full Studio Control Center: **Overview** KPIs & 6-month charts, **Bookings** table & drag-and-drop Kanban (`New` → `Completed`/`Cancelled`/`Rejected`), **BookingDetails** with optimistic `version` locking, **QuoteLedgerPanel** (integer paise accounting `B = A - P + R - C`, versioned `QT-YYYY-XXXXX` quotes, append-only `RCP-YYYY-XXXXX` receipts, over-refund guards), **PrintableInvoiceModal**, **CalendarConflicts** (artist travel-buffer overlap check), **CmsManager** (`gallery-media` image upload + FAQ/offer management), **SiteSettings** (live tariffs, WhatsApp templates, artist roster), **StaffManagement** (invite/update/revoke staff), **Notifications** (Resend outbox + 1-click retry), **ReviewsModeration**, **Analytics** (`get_analytics_summary`), and **AuditLogs** (`get_system_health` strip + 13-table full JSON backup export). |
+| **`draping_artist`** | Isolated **ArtistSchedule** (`/admin/artist-schedule`): sees only sessions assigned to their `team_artists` profile (`get_artist_assigned_sessions`), first-name client display only, `buildMapsSearchUrl` Google Maps fallback, 1-tap address copy, checklist toggles, and guided stage transitions (`Confirmed` → `En Route` → `Arrived` → `In Progress` → `Completed`) with completion confirmation modal. Zero access to unassigned PII or financials. |
+| **`studio_artisan`** | Isolated **ArtisanQueue** (`/admin/artisan-queue`): sees only assigned saree serials (`LSD-YYYY-XXXX-S01` via `get_artisan_work_queue`), intake condition warning badges, rework notes, standalone workshop notes persistence, and `Start Work` → `Submit for Quality Check` transitions. Zero access to customer PII or billing. |
 
 ---
 
-## Tech Stack & Architecture
+## System Architecture & Trust Boundaries
 
-- **Frontend:** React 19, Vite 6, React Router 7, Tailwind CSS 3 (`@tailwindcss/forms`)
-- **Typography (Self-Hosted):** `@fontsource/cormorant-garamond`, `@fontsource/manrope`, `@fontsource/red-hat-mono` + async `Material Symbols Outlined`
-- **Motion & 3D:** `lenis`, `gsap` (`ScrollTrigger`), `three` (isolated in `vendor-three` & `vendor-motion` chunks via `vite.config.js`)
-- **Backend & Auth:** `@supabase/supabase-js` (Postgres, RLS, `SECURITY DEFINER` RPCs, Storage `gallery-media`, Deno Edge Functions)
-- **Media & PWA:** `sharp` AVIF + WebP responsive `<picture>` pipeline (`scripts/generate-avif.mjs`), `vite-plugin-pwa` (Workbox service worker)
-- **Hosting & Telemetry:** Vercel (`vercel.json` CSP, HSTS, COOP, `X-Frame-Options: DENY`), `@vercel/analytics`, `@vercel/speed-insights`
+```mermaid
+flowchart TB
+  subgraph Client["Browser SPA (Vercel · React 19 + Vite 6 + PWA)"]
+    PublicUI["Public Storefront & Booking Wizards<br/>(Zero direct bookings table writes)"]
+    AdminUI["3-Role Studio Portal (/admin/*)<br/>(ProtectedRoute + 2FA Idle Guard)"]
+  end
+
+  subgraph Edge["Supabase Deno Edge Functions"]
+    BookingSubmit["booking-submit (--no-verify-jwt)<br/>Validation · Honeypot · 64 KB cap · 8s timeout"]
+    AdminOtp["admin-otp<br/>JWT + Session Check · HMAC OTP · Staff RBAC"]
+    BookingNotify["booking-notify<br/>Owner/Service Auth · Rate-Limited Enquiry · Outbox"]
+    ResendWebhook["resend-webhook<br/>Svix HMAC-SHA256 · 300s Window · 256 KB cap"]
+  end
+
+  subgraph DB["Supabase PostgreSQL 17 & Storage (ap-northeast-2)"]
+    RPCs["SECURITY DEFINER RPCs<br/>create_booking_atomic · verify_admin_otp_atomic<br/>transition_booking_status · confirm_booking_atomic<br/>track_booking_status · get_shareable_booking_pass"]
+    Tables["22 RLS-Protected Tables<br/>bookings · ledger · sessions · saree_items<br/>staff_accounts · admin_2fa_sessions · audit_logs"]
+    Storage["Storage: gallery-media<br/>Public read · 5 MiB image-only · Owner write/delete"]
+  end
+
+  subgraph External["External Providers"]
+    Turnstile["Cloudflare Turnstile<br/>(Fail-closed 503 on outage)"]
+    Resend["Resend Email API<br/>(Non-blocking outbox + Svix webhooks)"]
+    MapsGA["Google Maps · GA4 · Vercel Analytics"]
+  end
+
+  PublicUI -->|"HTTPS PostgREST GET / Public RPCs"| DB
+  PublicUI -->|"POST + idempotencyKey"| BookingSubmit
+  PublicUI -->|"POST general_enquiry"| BookingNotify
+  PublicUI -.->|"Lazy / Iframe"| MapsGA
+  AdminUI -->|"Authenticated JWT + 2FA"| Tables
+  AdminUI -->|"POST OTP / Staff actions"| AdminOtp
+  AdminUI -->|"POST status_update / retry"| BookingNotify
+
+  BookingSubmit -->|"8s AbortController"| Turnstile
+  BookingSubmit -->|"service_role RPC"| RPCs
+  BookingSubmit -.->|"5s non-blocking"| BookingNotify
+  AdminOtp -->|"service_role RPC + 2FA"| RPCs
+  AdminOtp -->|"8s AbortController"| Resend
+  BookingNotify -->|"8s AbortController"| Resend
+  Resend -->|"Signed Svix Event"| ResendWebhook
+  ResendWebhook -->|"Monotonic outbox update"| Tables
+  RPCs --> Tables
+```
 
 ---
 
-## Design System & Typography
+## Tech Stack
 
-| Token | Hex | Usage |
-| :--- | :--- | :--- |
-| `primary` | `#632C43` | Deep plum-burgundy primary CTAs, active tabs, brand wordmark |
-| `secondary` | `#81445B` | Hover states and secondary burgundy accents |
-| `plum-deep` | `#380820` | Guarantee band, pass header, footer ground |
-| `antique-gold` | `#B79A68` | Hairline borders, zari accents, hotspot pins, loupe rim |
-| `antique-gold-text` | `#5C4520` | Accessible uppercase section eyebrows and labels |
-| `background` | `#F8F5EF` | Warm ivory silk page ground |
-| `surface` | `#FFFEFA` | Elevated card, header, and form surfaces |
-| `on-surface` / `on-surface-muted` | `#292522` / `#57514A` | Editorial charcoal body copy (`450` weight) & muted metadata |
-| `success` / `warning` / `error` / `info` | `#2E6B4E` / `#8F6014` / `#9E2A2B` / `#3D5A73` | WhatsApp CTAs, overlap alerts, form validation, status badges |
+| Layer | Technologies & Libraries |
+| :--- | :--- |
+| **Frontend & UI** | `react` `^19.0.0`, `react-dom` `^19.0.0`, `react-router-dom` `^7.1.0`, `tailwindcss` `^3.4.17`, `@tailwindcss/forms` `^0.5.10` |
+| **Design System & Motion** | Self-hosted `@fontsource/playfair-display`, `@fontsource/plus-jakarta-sans`, `@fontsource/cormorant-garamond`, `@fontsource/manrope`, `@fontsource/red-hat-mono`; `gsap` `^3.15.1`, `lenis` `^1.3.30`, `three` `^0.187.0` |
+| **Media & PWA** | `sharp` `^0.35.6` (`scripts/generate-avif.mjs`), `vite-plugin-pwa` `^2.0.0` (Workbox SW + `lakshy-media-cache`) |
+| **Backend & Database** | Supabase PostgreSQL 17, `@supabase/supabase-js` `^2.120.0`, Row-Level Security (RLS), PL/pgSQL `SECURITY DEFINER` RPCs, Supabase Storage (`gallery-media`) |
+| **Serverless & Integrations** | 4 Deno Edge Functions (`std@0.224.0`), Cloudflare Turnstile, Resend API + Svix HMAC-SHA256 webhooks |
+| **Hosting, Telemetry & QA** | Vercel (`vercel.json` strict headers & SPA rewrites), `@vercel/analytics` `^2.0.1`, `@vercel/speed-insights` `^2.1.1`, `@playwright/test`, `@axe-core/playwright` |
 
 ---
 
-## Project Structure
+## Repository Structure
 
 ```text
 .
-├── index.html                                # Entry HTML, AVIF hero preload & OG/Twitter meta
-├── package.json                              # Scripts: dev, prebuild, build, preview, optimize:images
-├── tailwind.config.js                        # Theme tokens, typography scale & motion curves
-├── vite.config.js                            # PWA Workbox config & vendor-react/supabase/motion/three chunks
-├── vercel.json                               # Security headers (CSP, HSTS, X-Frame-Options) & SPA rewrites
+├── index.html                           # Entry HTML, AVIF hero preload, async Material Symbols, JSON-LD
+├── package.json                         # Scripts: dev, prebuild, build, preview, optimize:images
+├── tailwind.config.js                   # Plum (#632C43), Gold (#B79A68), Ivory (#F8F5EF) tokens & type scale
+├── vite.config.js                       # Workbox PWA config & manualChunks (react, supabase, motion, three)
+├── vercel.json                          # CSP, HSTS, COOP, X-Frame-Options: DENY, SPA rewrites
 ├── scripts/
-│   ├── generate-avif.mjs                     # Converts public/assets/images/*.webp -> .avif via sharp
-│   └── generate-sitemap.mjs                  # Prebuild generator for public/sitemap.xml (24 routes)
+│   ├── generate-avif.mjs                # Generates 480w/800w AVIF & WebP derivatives via sharp
+│   └── generate-sitemap.mjs             # Prebuild script generating public/sitemap.xml (24 routes)
 ├── public/
-│   ├── assets/images/                        # Responsive AVIF & WebP portfolio/editorial images
-│   ├── assets/logo/                          # Brand mark, full crest & OG banner
-│   ├── manifest.json                         # PWA manifest
-│   ├── robots.txt                            # Crawler rules (disallows /admin/, /share/, /maintenance)
-│   ├── sitemap.xml                           # Auto-generated XML sitemap
-│   ├── llms.txt                              # AI discovery summary
-│   └── .well-known/                          # ard.json & agent-card.json
+│   ├── assets/images/                   # Responsive AVIF & WebP portfolio/editorial assets
+│   ├── assets/logo/                     # Frameless transparent logo mark, full crest & OG banner
+│   ├── manifest.json                    # PWA web manifest
+│   ├── robots.txt                       # Crawler policy (blocks /admin/, /share/, /maintenance)
+│   ├── sitemap.xml                      # Generated XML sitemap
+│   ├── llms.txt                         # AI discovery summary
+│   └── .well-known/                     # ard.json & agent-card.json
 ├── supabase/
-│   └── functions/
-│       ├── booking-submit/index.ts           # Turnstile, honeypot, rate-limit & blocked_dates booking intake
-│       ├── booking-notify/index.ts           # Resend transactional emails (HTML-escaped & auth-guarded)
-│       └── admin-otp/index.ts                # 2FA Email OTP & TOTP AAL2 session verification
-├── supabase_*.sql                            # Idempotent schema, RLS hardening, team artists & share pass SQL
+│   ├── functions/
+│   │   ├── _shared/security.ts          # CORS allowlist, payload caps, 8s timeout, PII-redacting logger
+│   │   ├── booking-submit/index.ts      # Turnstile, honeypot, IST validation & create_booking_atomic
+│   │   ├── admin-otp/index.ts           # 2FA OTP/TOTP verification, session ping/revoke & staff RBAC
+│   │   ├── booking-notify/index.ts      # Resend email dispatch, general enquiry & outbox retry
+│   │   └── resend-webhook/index.ts      # Svix HMAC-SHA256 verification, replay dedupe & delivery updates
+│   └── migrations/                      # 21 chronological PostgreSQL migrations (20261201–20261212)
 └── src/
-    ├── App.jsx                               # AppErrorBoundary, ViewTransitionObserver & lazy routes
-    ├── main.jsx                              # Self-hosted @fontsource imports & SW registration
-    ├── index.css                             # Lenis rules, view-transition crossfades, print & a11y styles
+    ├── App.jsx                          # Lazy routes, ProtectedRoute RBAC, ViewTransitionObserver, ErrorBoundary
+    ├── main.jsx                         # Self-hosted @fontsource imports & deferred SW registration
+    ├── index.css                        # Typography, Lenis smooth scroll, print & reduced-motion rules
     ├── components/
-    │   ├── admin/                            # Analytics charts, Kanban, CommandPalette, ShortcutsModal, Invoice
-    │   ├── auth/                             # ProtectedRoute (2FA gate)
-    │   ├── booking/                          # SlotAvailabilityPreview, BookingSummarySidebar, BookingCsatWidget
-    │   ├── common/                           # AppErrorBoundary, BoutiqueImage, NetworkStatusBanner, TurnstileWidget, BeforeAfterSlider
-    │   ├── gallery/                          # LookDetailStudio (2.2x Loupe), ShortlistDrawer
-    │   ├── layout/                           # PublicLayout (Lenis + Zari bar), AdminLayout (Cmd+K + ? shortcuts)
-    │   ├── loaders/                          # FullScreenLoader, LoadingButton, PulseBadge, SkeletonLoader, TopProgressBar
-    │   ├── motion/                           # HeroParallax, HeroHotspots, JourneyScrollytelling, SilkWaveCanvas, TiltCard, PullToRefresh
-    │   └── services/                         # PriceEstimator, TrousseauBuilder
-    ├── context/                              # AdminAuthContext, BookingContext, ReviewsContext, ShortlistContext, SiteConfigContext, ToastContext
-    ├── data/                                 # galleryItems.js, bridalGuides.js
-    ├── hooks/                                # useInfiniteScroll, usePageMeta, usePortfolioLookbook, useRevealOnScroll
-    ├── lib/                                  # analytics.js, auditLogger.js, csvExport.js, imageCompress.js, supabaseClient.js, whatsappTemplates.js
+    │   ├── admin/                       # AdminAnalyticsCharts, BookingKanbanBoard, BridalSessionsPanel, CmsSiteContentTab, CommandPalette, CustomerHistoryPanel, PrintableInvoiceModal, QuoteLedgerPanel, SareeItemsPanel, ShortcutsModal
+    │   ├── auth/                        # ProtectedRoute (2FA + role guard)
+    │   ├── booking/                     # BookingCsatWidget, BookingSummarySidebar, SlotAvailabilityPreview
+    │   ├── common/                      # AppErrorBoundary, BeforeAfterSlider, BoutiqueImage, Breadcrumb, ModalDialog, NetworkStatusBanner, SareeCategoryGrid, ScrollToTop, TurnstileWidget, ZariDivider
+    │   ├── gallery/                     # LookDetailStudio (2.2x loupe), ShortlistDrawer
+    │   ├── layout/                      # PublicLayout, AdminLayout
+    │   ├── loaders/                     # FullScreenLoader, LoadingButton, PulseBadge, SkeletonLoader, TopProgressBar
+    │   ├── motion/                      # AnimatedAccordion, HeroHotspots, HeroParallax, JourneyScrollytelling, PullToRefresh, SilkWaveCanvas, TiltCard, ZariConfetti
+    │   ├── reviews/                     # ReviewsSection
+    │   ├── seo/                         # JsonLd
+    │   └── services/                    # PriceEstimator, TrousseauBuilder
+    ├── context/                         # AdminAuthContext, BookingContext, ReviewsContext, ShortlistContext, SiteConfigContext, ToastContext
+    ├── data/                            # bridalGuides.js, galleryItems.js
+    ├── hooks/                           # useInfiniteScroll, usePageMeta, usePortfolioLookbook, useRevealOnScroll, useSimulatedHydration
+    ├── lib/                             # analytics.js, auditLogger.js, csvExport.js, imageCompress.js, scrollLock.js, supabaseClient.js, validation.js, whatsappTemplates.js
     └── pages/
-        ├── public/                           # Home, Services, Gallery, OccasionLanding, GuidesHub/Article, PartnerBrandKit, ShareBookingPass, LegalHub, Maintenance, TrackBooking, Contact, FAQ, About, Offers, NotFound
-        ├── booking/                          # PrePleatingStep1-4, DrapingStep1-4, DrapingForm, BookingSuccess, ErrorRecovery
-        └── admin/                            # AdminLogin, Overview, Analytics, Bookings, BookingDetails, CalendarConflicts, CmsManager, ReviewsModeration, Notifications, SiteSettings, AuditLogs, ArchivedBookings, ProfileSettings
+        ├── public/                      # About, BookingHelp, Contact, EnquiryResult, FAQ, Gallery, GalleryViewer, GuideArticle, GuidesHub, Home, LegalHub, Maintenance, NotFound, OccasionLanding, Offers, PartnerBrandKit, ServiceDetail, Services, ShareBookingPass, TrackBooking
+        ├── booking/                     # PrePleatingStep1–4, DrapingStep1–4, DrapingForm, BookingSuccess, ErrorRecovery
+        └── admin/                       # AdminLogin, ForgotPassword, SessionExpired, Overview, Analytics, Bookings, BookingDetails, ArchivedBookings, CalendarConflicts, ArtisanQueue, ArtistSchedule, Notifications, ReviewsModeration, CmsManager, StaffManagement, SiteSettings, AuditLogs, ProfileSettings
 ```
 
 ---
 
-## Complete Route Inventory
+## Database Schema, RPCs & Edge Functions Reference
 
-### Public, SEO & Booking Routes
-- `/` — Editorial Home (Bright Red Hero + Hotspots, Procedural 3D Silk Wave, Pinned Scrollytelling, Before/After Slider, Manual Reviews Carousel)
-- `/services`, `/services/pre-pleating`, `/services/bridal-draping`, `/services/wedding-event-draping` — Services, Price Estimator, Trousseau Builder & 28-Day Slot Preview
-- `/occasions/bridal-muhurtham`, `/occasions/reception-styling`, `/occasions/bridesmaid-group-draping` — Occasion SEO Landing Pages
-- `/gallery`, `/gallery/viewer` — Curated Lookbook (`?look=`, `?shortlist=`, `2.2×` Loupe)
-- `/guides`, `/guides/:slug` — Bridal Saree Care & Styling Guides Hub
-- `/partners` (`/brand`) — Wedding Planner & MUA Partner Brand Kit
-- `/booking/pre-pleating/step-1`..`4` & `/booking/draping/step-1`..`4` (`/booking/draping`) — Multi-step Booking Wizards
-- `/booking/success`, `/booking/error-recovery`, `/track-booking`, `/share/:ref` — Confirmation, Live Tracker & Zero-PII Shareable Bridal Pass
-- `/offers`, `/about`, `/contact`, `/enquiry-result`, `/faq`, `/booking-help`, `/maintenance`
-- `/legal/privacy-policy`, `/legal/terms-conditions`, `/legal/cancellation-policy` (plus `/privacy-policy` & `/terms` redirects)
-- `/404` & `*` — Branded Smart Recovery 404 Page
+### 22 RLS-Protected Tables (`public` schema)
+- **Core Booking & Scheduling:** `bookings`, `booking_sessions`, `booking_saree_items`, `blocked_dates`, `team_artists`
+- **Financial Ledger:** `booking_quotes` (versioned `QT-YYYY-XXXXX`, immutable once `Sent`/`Accepted`), `booking_payments` (append-only `RCP-YYYY-XXXXX` receipts & refunds)
+- **Auth, 2FA & Security:** `staff_accounts`, `admin_allowlist`, `admin_otp_codes`, `admin_2fa_sessions`, `admin_audit_logs` (append-only trigger), `booking_rate_limits`, `webhook_inbox_events`
+- **CMS, Reviews & Telemetry:** `site_settings` (`id = 1`), `gallery_items`, `seasonal_offers`, `faq_items`, `reviews`, `booking_csat`, `notification_logs`, `site_events`
 
-### Admin Control Center (`/admin/*`, protected by 2FA)
-- `/admin/login`, `/admin/forgot-password`, `/admin/session-expired`
-- `/admin/overview`, `/admin/analytics`, `/admin/bookings`, `/admin/booking-details`, `/admin/archived-bookings`
-- `/admin/calendar-conflicts`, `/admin/cms`, `/admin/reviews`, `/admin/notifications`, `/admin/settings`, `/admin/audit-logs`, `/admin/account`
+### Key `SECURITY DEFINER` RPCs (`SET search_path = 'public', 'pg_temp'`)
+| RPC | Caller | Purpose |
+| :--- | :--- | :--- |
+| `create_booking_atomic` | `service_role` | Acquires `pg_advisory_xact_lock` on rate limits & sorted booking/session dates (`"One Slot, One Winner"`), checks `blocked_dates` & `daily_max_bookings`, inserts parent booking + child `booking_sessions` / `booking_saree_items` atomically. |
+| `verify_admin_otp_atomic` | `service_role` | Row-locked (`FOR UPDATE`) 6-digit HMAC OTP verification with 3-attempt lockout (`15m`), eliminating TOCTOU brute-force races. |
+| `transition_booking_status` | `authenticated` (Owner) | Enforces valid state-machine transitions, optimistic `version` check, timeline append, and `admin_audit_logs` entry. |
+| `confirm_booking_atomic` | `authenticated` (Owner) | Acquires date/artist advisory locks, runs `check_session_conflicts`, requires explicit override reason on conflicts, and confirms booking + sessions atomically. |
+| `has_verified_2fa` | `authenticated` | Verifies active, non-revoked `admin_2fa_sessions` row within the 35-minute idle window (for both Email OTP and `aal2` TOTP). |
+| `track_booking_status` | `anon`, `authenticated` | Public lookup requiring booking `ref` + 8+ matching phone digits; returns status, balance, and saree item progress without leaking PII. |
+| `get_shareable_booking_pass` | `anon`, `authenticated` | Returns sanitized schedule & session summary for `/share/:ref` (masks phone, email, street address, and billing). |
+| `prune_expired_security_records` | `service_role` | Purges expired `booking_rate_limits` (>7d), `admin_otp_codes` (>7d), `admin_2fa_sessions` (>30d), and `webhook_inbox_events` (>30d). |
 
----
-
-## Supabase Backend, RLS & Edge Functions
-
-- **Security & RLS:**
-  - `public.is_admin_user()` restricts privileged reads/writes on `bookings`, `gallery_items`, `seasonal_offers`, `team_artists`, and `gallery-media` storage to emails in `public.admin_allowlist`.
-  - Public status & schedule lookups use `SECURITY DEFINER` RPCs (`track_booking_status`, `get_public_slot_availability`, `get_shareable_booking_pass`) so zero customer PII is exposed to `anon`.
-- **Edge Functions (`supabase/functions/`):**
-  - `booking-submit`: Validates payload, honeypot, optional Cloudflare Turnstile (`TURNSTILE_SECRET_KEY`), IP rate limit (`booking_rate_limits`), and `blocked_dates` (`block_date`).
-  - `booking-notify`: Sends HTML-escaped transactional emails via Resend (`RESEND_API_KEY`) for verified `new_booking` records and admin-authenticated `status_update` events.
-  - `admin-otp`: Manages Email OTP & enforces `aal === 'aal2'` before persisting `admin_2fa_sessions` on `totp_verified`.
+### Edge Functions (`supabase/functions/`)
+| Function | Auth Requirement | Payload Cap | External Dependencies | Notes |
+| :--- | :--- | :--- | :--- | :--- |
+| `booking-submit` | Public (`--no-verify-jwt`) + Turnstile + Honeypot | `64 KB` | Cloudflare Turnstile (`siteverify`), `create_booking_atomic`, `booking-notify` | Must be deployed with `--no-verify-jwt`; fails closed (`503`) if Turnstile times out. |
+| `admin-otp` | Supabase Auth `Bearer` JWT + `staff_accounts` / `admin_allowlist` | `64 KB` | Resend API (`8s` timeout), `verify_admin_otp_atomic` | Handles `status`, `ping`, `send`, `verify`, `totp_verified`, `revoke`, `list_active_sessions`, `revoke_session_id`, and owner staff lifecycle actions. |
+| `booking-notify` | `service_role` or verified 2FA `owner` JWT (public `general_enquiry` w/ IP rate limit `5/15m`) | `64 KB` | Resend API (`8s` timeout) | Persists delivery attempts to `notification_logs` outbox and supports owner 1-click retry (max 3 attempts). |
+| `resend-webhook` | Svix HMAC-SHA256 (`svix-id`, `svix-timestamp`, `svix-signature`, `±300s`) | `256 KB` | Resend Webhook (`RESEND_WEBHOOK_SECRET`) | Deduplicates on `webhook_inbox_events.svix_id` and enforces monotonic status updates (`sent` → `delivered`/`bounced`). |
 
 ---
 
-## Local Development, Scripts & Deployment
+## Local Development & Environment Configuration
 
-### Environment Variables (`.env`)
-```env
-VITE_SUPABASE_URL=https://your-project.supabase.co
-VITE_SUPABASE_ANON_KEY=your-supabase-anon-key
-VITE_GA_MEASUREMENT_ID=G-XXXXXXXXXX
-# Optional: enables visible/managed Cloudflare Turnstile on Step 4
-VITE_TURNSTILE_SITE_KEY=
-```
+### Prerequisites
+- **Node.js** `20+` (Vercel project configured for `26.x`) and **npm**
+- **Supabase CLI** (`npx supabase`)
 
-### Commands
+### Installation & Scripts
 ```bash
-# Install dependencies
+# 1. Install dependencies
 npm install
 
-# Start local dev server
+# 2. Start local Vite development server
 npm run dev
 
-# Generate AVIF images from WebP assets
+# 3. Generate 480w/800w AVIF & WebP derivatives from public/assets/images/
 npm run optimize:images
 
-# Generate sitemap.xml (via prebuild) & create production bundle
+# 4. Generate sitemap.xml (runs automatically via prebuild) and build dist/
 npm run build
 
-# Preview production build locally
+# 5. Preview the production bundle locally
 npm run preview
-
-# Deploy Supabase Edge Functions
-npx supabase functions deploy booking-submit booking-notify admin-otp
 ```
+
+### Environment Variables
+
+#### Frontend (`.env` / Vercel Environment Variables)
+| Variable | Required | Example Placeholder | Purpose |
+| :--- | :--- | :--- | :--- |
+| `VITE_SUPABASE_URL` | Yes | `https://your-project-ref.supabase.co` | Supabase project REST & Auth URL |
+| `VITE_SUPABASE_ANON_KEY` | Yes | `your-supabase-anon-publishable-key` | Public anonymous PostgREST/Auth key |
+| `VITE_GA_MEASUREMENT_ID` | Optional | `G-XXXXXXXXXX` | Lazy-loaded Google Analytics 4 measurement ID |
+| `VITE_TURNSTILE_SITE_KEY` | Optional | `0x4AAAAAAAxxxxxxxxxxxxxxxx` | Cloudflare Turnstile site key for booking Step 4 |
+
+#### Supabase Edge Function Secrets (`supabase secrets set`)
+| Secret | Used By | Example Placeholder | Purpose |
+| :--- | :--- | :--- | :--- |
+| `SUPABASE_URL` | All 4 functions | `https://your-project-ref.supabase.co` | Auto-injected in Supabase hosted runtime |
+| `SUPABASE_SERVICE_ROLE_KEY` | All 4 functions | `your-supabase-service-role-key` | Privileged RPC & outbox writes (server-side only) |
+| `RESEND_API_KEY` | `admin-otp`, `booking-notify` | `re_xxxxxxxxxxxxxxxxxxxxxxxxx` | Transactional email & 2FA OTP dispatch |
+| `RESEND_FROM_EMAIL` | `admin-otp`, `booking-notify` | `Lakshy Saree Draping <bookings@yourdomain.com>` | Verified sender identity |
+| `RESEND_WEBHOOK_SECRET` | `resend-webhook` | `whsec_xxxxxxxxxxxxxxxxxxxxxxxxx` | Svix HMAC-SHA256 webhook verification secret |
+| `TURNSTILE_SECRET_KEY` | `booking-submit` | `0x4AAAAAAAxxxxxxxxxxxxxxxx` | Server-side Turnstile verification (fail-closed) |
+| `OTP_PEPPER` | `admin-otp` | `your-random-hex-pepper` | Optional HMAC pepper for 6-digit OTP hashes |
+| `OWNER_ALERT_EMAIL` | `admin-otp`, `booking-notify` | `owner@yourdomain.com` | Destination for owner booking alerts & OTPs |
+| `ALLOWED_ORIGINS` | All 4 functions | `https://lakshysareedraping.vercel.app` | Comma-separated extra CORS origins |
+
+---
+
+## Database Migrations & Edge Function Deployment
+
+```bash
+# Check local vs. remote migration alignment
+npx supabase migration list --remote=<your-project-ref>
+
+# Preview pending migrations
+npx supabase db push --remote=<your-project-ref> --dry-run
+
+# Apply pending migrations to remote PostgreSQL
+npx supabase db push --remote=<your-project-ref>
+
+# Deploy all 4 Edge Functions (note --no-verify-jwt on booking-submit)
+npx supabase functions deploy booking-submit --no-verify-jwt
+npx supabase functions deploy admin-otp
+npx supabase functions deploy booking-notify
+npx supabase functions deploy resend-webhook
+```
+
+### Operational Maintenance
+- **Transient Security Cleanup:** Run `SELECT public.prune_expired_security_records();` periodically via `service_role` to purge expired OTP challenges (>7d), rate-limit records (>7d), stale 2FA sessions (>30d), and webhook inbox receipts (>30d).
+- **Database Snapshot Export:** Signed-in owners can download a 13-table JSON backup snapshot anytime from `/admin/audit-logs` (**Download Full DB Backup (JSON)**).
+
+---
+
+## Security, Accessibility & Quality Standards
+
+- **Row-Level Security & Least Privilege:** RLS is enabled on all `22` `public` tables and `storage.objects`. Direct `anon` `INSERT`/`UPDATE`/`DELETE` on `bookings` is revoked (`booking-submit` → `create_booking_atomic` is the single intake path).
+- **Dual-Factor Admin Session Security:** Mandatory Email OTP (`3` attempt lockout, `60s` resend cooldown) or TOTP `aal2` backed by `admin_2fa_sessions`, with 30-minute client / 35-minute server idle timeout and global session revocation.
+- **Concurrency & Financial Ledger Integrity:** Advisory transaction locks prevent final-slot double bookings (`"One Slot, One Winner"`); `booking_quotes` and `booking_payments` use integer-paise arithmetic (`B = A - P + R - C`), sequential receipt/quote numbers, and trigger-enforced over-refund & immutability guards.
+- **HTTP Hardening & Secret Hygiene:** Strict `Content-Security-Policy` (`frame-ancestors 'none'`, `object-src 'none'`), `Strict-Transport-Security`, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy`, and `Permissions-Policy` in `vercel.json`, with `0` production sourcemaps and PII-redacting Edge logs (`logStructuredError`).
+- **Accessibility & Performance:** Verified with `@axe-core/playwright` (`0` WCAG 2.2 AA critical/serious violations), `0 px` horizontal overflow (`320px`–`1440px` + `200%` zoom reflow), self-hosted `@fontsource` fonts, and responsive AVIF/WebP `<picture>` delivery.
+- **Privacy by Design:** Unbundled marketing consent (`mktConsent` unchecked by default), zero PII in `track_public_event` telemetry, PII-masked `/share/:ref` pass, and append-only `admin_audit_logs` aligned with India DPDP Act 2023 data-minimization principles.
